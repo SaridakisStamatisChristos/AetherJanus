@@ -1,5 +1,5 @@
 #![forbid(unsafe_code)]
-use janus_ir::{Instr, Value, VerifiedProgram};
+use janus_ir::{Instr, Value, VerifiedProgram, sha256};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -17,6 +17,7 @@ pub enum Status { Running, Halted, Fault(Fault), AssertFailed, FuelExhausted }
 pub struct Item { pub channel: u32, pub value: Value }
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct State {
+    program_digest:[u8;32], tape_digest:[u8;32],
     pub pc:u32, pub registers:Vec<Value>, pub heap:BTreeMap<u32,Value>,
     pub cursor:u64, pub output:Vec<Item>, pub step:u64, pub fuel:u64, pub status:Status,
 }
@@ -29,11 +30,14 @@ pub struct Event { pub pc:u32, pub reads:Vec<(Location,Value)>, pub writes:Vec<(
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct Trace { pub states:Vec<State>, pub events:Vec<Event> }
 
-pub struct Machine { program:VerifiedProgram, tape:Vec<Item> }
+pub struct Machine { program:VerifiedProgram, tape:Vec<Item>, tape_digest:[u8;32] }
 impl Machine {
     pub fn new(program:VerifiedProgram,tape:Vec<Item>)->Result<Self,Error>{
         if tape.len()>MAX_TAPE {return Err(Error::Limit);}
-        Ok(Self{program,tape})
+        let mut bytes=b"janus:tape:v1\0".to_vec();
+        bytes.extend((tape.len() as u64).to_be_bytes());
+        for item in &tape { item.encode(&mut bytes); }
+        Ok(Self{program,tape,tape_digest:sha256(&bytes)})
     }
     pub fn program(&self)->&VerifiedProgram{&self.program}
     pub fn initial(&self,registers:Option<Vec<Value>>,mut heap:BTreeMap<u32,Value>,fuel:u64)->Result<State,Error>{
@@ -43,14 +47,14 @@ impl Machine {
         if registers.len()!=p.registers.len() || registers.iter().zip(&p.registers).any(|(v,t)|v.ty()!=*t) ||
             heap.iter().any(|(k,v)|*k>=p.heap.capacity||v.ty()!=p.heap.ty){return Err(Error::InvalidInitial);}
         heap.retain(|_,v|*v!=p.heap.default);
-        Ok(State{pc:0,registers,heap,cursor:0,output:vec![],step:0,fuel,status:if fuel==0{Status::FuelExhausted}else{Status::Running}})
+        Ok(State{program_digest:self.program.digest(),tape_digest:self.tape_digest,pc:0,registers,heap,cursor:0,output:vec![],step:0,fuel,status:if fuel==0{Status::FuelExhausted}else{Status::Running}})
     }
     fn validate(&self,s:&State)->Result<(),Error>{
         let p=self.program.program();
-        if s.registers.len()!=p.registers.len() || s.registers.iter().zip(&p.registers).any(|(v,t)|v.ty()!=*t) ||
+        if s.program_digest!=self.program.digest() || s.tape_digest!=self.tape_digest || s.registers.len()!=p.registers.len() || s.registers.iter().zip(&p.registers).any(|(v,t)|v.ty()!=*t) ||
            s.heap.iter().any(|(k,v)|*k>=p.heap.capacity||v.ty()!=p.heap.ty||*v==p.heap.default) ||
            s.pc as usize>=p.instructions.len() || s.cursor>self.tape.len() as u64 ||
-           s.output.len()>MAX_OUTPUT || s.fuel>MAX_FUEL || s.step.checked_add(s.fuel).is_none() ||
+           s.output.len()>MAX_OUTPUT || s.output.iter().any(|o|p.channels.get(o.channel as usize).map(|c|c.ty)!=Some(o.value.ty())) || s.fuel>MAX_FUEL || s.step.checked_add(s.fuel).is_none() ||
            (s.status==Status::Running && s.fuel==0) {return Err(Error::Invariant);}
         Ok(())
     }
@@ -138,4 +142,28 @@ fn arithmetic(i:&Instr,a:Value,b:Value)->Result<Result<Value,Fault>,Error>{
         }
     }};}
     Ok(match(a,b){(Value::I64(a),Value::I64(b))=>checked!(a,b,Value::I64),(Value::U64(a),Value::U64(b))=>checked!(a,b,Value::U64),_=>return Err(Error::Invariant)})
+}
+
+impl Item {
+    fn encode(self, b:&mut Vec<u8>){ b.extend(self.channel.to_be_bytes());self.value.encode(b); }
+}
+impl State {
+    pub fn context(&self)->([u8;32],[u8;32]){(self.program_digest,self.tape_digest)}
+    pub fn canonical_bytes(&self)->Vec<u8>{
+        let mut b=b"janus:state:v1\0".to_vec();
+        b.extend(self.program_digest);b.extend(self.tape_digest);b.extend(self.pc.to_be_bytes());
+        b.extend((self.registers.len() as u64).to_be_bytes());
+        for v in &self.registers{v.encode(&mut b);}
+        b.extend((self.heap.len() as u64).to_be_bytes());
+        for (k,v) in &self.heap{b.extend(k.to_be_bytes());v.encode(&mut b);}
+        b.extend(self.cursor.to_be_bytes());b.extend((self.output.len() as u64).to_be_bytes());
+        for o in &self.output{o.encode(&mut b);}
+        b.extend(self.step.to_be_bytes());b.extend(self.fuel.to_be_bytes());
+        match self.status{
+            Status::Running=>b.push(0),Status::Halted=>b.push(1),Status::AssertFailed=>b.push(2),Status::FuelExhausted=>b.push(3),
+            Status::Fault(f)=>{b.push(4);b.push(match f{Fault::Overflow=>0,Fault::DivideByZero=>1,Fault::InvalidShift=>2,Fault::Address=>3,Fault::TapeExhausted=>4,Fault::TapeMismatch=>5});}
+        }
+        b
+    }
+    pub fn digest(&self)->[u8;32]{sha256(&self.canonical_bytes())}
 }
