@@ -63,7 +63,7 @@ impl Problem{
         machine.validate(&root).map_err(|_|SearchError::Invalid)?;
         if manifest.domains.len()>limits.max_domains{return Err(SearchError::Limit);}
         if manifest.goal.allowed.is_empty()||manifest.goal.allowed.contains(&Status::Running){return Err(SearchError::Invalid);}
-        let mut allowed=manifest.goal.allowed.clone();allowed.sort_by_key(|s|format!("{s:?}"));allowed.dedup();if allowed.len()!=manifest.goal.allowed.len(){return Err(SearchError::Invalid);}
+        if manifest.goal.allowed.iter().enumerate().any(|(i,s)|manifest.goal.allowed[..i].contains(s)){return Err(SearchError::Invalid);}
         validate_predicate(&machine,&manifest.goal.predicate,&mut 0,limits.max_predicate_nodes,0)?;
         let mut seen=BTreeSet::new();let mut choices=0usize;let mut max_cost=0u128;
         for d in &manifest.domains{
@@ -71,9 +71,9 @@ impl Problem{
             let ty=target_ty(&machine,d.target).ok_or(SearchError::Invalid)?;
             choices=choices.checked_add(d.choices.len()).ok_or(SearchError::Overflow)?;
             if choices>limits.max_choices{return Err(SearchError::Limit);}
-            let mut max=0;let mut values=Vec::new();
+            let mut max=0;let mut values=BTreeSet::new();
             for c in &d.choices[1..]{
-                match *c{Choice::Set{value,cost} if value.ty()==ty&&!values.contains(&value)=>{values.push(value);max=max.max(cost);},_=>return Err(SearchError::Invalid)}
+                match *c{Choice::Set{value,cost} if value.ty()==ty=>{let mut encoded=Vec::new();value.encode(&mut encoded);if !values.insert(encoded){return Err(SearchError::Invalid);}max=max.max(cost);},_=>return Err(SearchError::Invalid)}
             }
             max_cost=max_cost.checked_add(max).ok_or(SearchError::Overflow)?;
         }
@@ -146,10 +146,10 @@ pub struct Pending{pub lower_bound:u128,pub first_rank:u128,pub prefix:Vec<usize
 pub struct Report{
     pub verdict:Verdict,pub witness:Option<Witness>,pub lower_bound:u128,pub cardinality:u128,
     pub considered:u64,pub expanded:u64,pub reference_steps:u64,pub pruned:u128,pub unresolved:u64,
-    pub ledger:Vec<Ledger>,pub pending:Vec<Pending>,pub reuse:Stats,pub elapsed_ns:u128,
+    pub ledger:Vec<Ledger>,pub pending:Vec<Pending>,pub unexplored_tail:Option<(u128,u128)>,pub reuse:Stats,pub elapsed_ns:u128,
 }
 impl Report{
-    fn new(p:&Problem)->Self{Self{verdict:Verdict::Unknown,witness:None,lower_bound:0,cardinality:p.cardinality(),considered:0,expanded:0,reference_steps:0,pruned:0,unresolved:0,ledger:Vec::new(),pending:Vec::new(),reuse:Stats::default(),elapsed_ns:0}}
+    fn new(p:&Problem)->Self{Self{verdict:Verdict::Unknown,witness:None,lower_bound:0,cardinality:p.cardinality(),considered:0,expanded:0,reference_steps:0,pruned:0,unresolved:0,ledger:Vec::new(),pending:Vec::new(),unexplored_tail:None,reuse:Stats::default(),elapsed_ns:0}}
     fn incumbent(&self)->Option<(u128,u128)>{self.witness.as_ref().map(|w|(w.cost,w.rank))}
     fn leaf(&mut self,choices:Vec<usize>,cost:u128,rank:u128,replay:Replay){
         self.considered+=1;
@@ -161,10 +161,10 @@ impl Report{
     }
     fn finish(&mut self,begin:Instant){
         let unresolved=self.ledger.iter().filter_map(|l|match l{Ledger::Leaf{rank,cost,outcome:Outcome::Unresolved}=>Some((*cost,*rank)),_=>None});
-        let open=self.pending.iter().map(|p|(p.lower_bound,p.first_rank)).chain(unresolved).min();
+        let open=self.pending.iter().map(|p|(p.lower_bound,p.first_rank)).chain(unresolved).chain(self.unexplored_tail.map(|(rank,_)|(0,rank))).min();
         let best=self.incumbent();
         self.lower_bound=best.into_iter().chain(open).map(|x|x.0).min().unwrap_or(0);
-        self.verdict=match(best,open){(Some(w),None)=>{let _=w;Verdict::Optimal},(Some(w),Some(o)) if o>=w=>Verdict::Optimal,(Some(_),_)=>Verdict::FeasibleNotProven,(None,None)=>Verdict::Infeasible,_=>Verdict::Unknown};
+        self.verdict=match(best,open){(Some(_),None)=>Verdict::Optimal,(Some(w),Some(o)) if o>=w=>Verdict::Optimal,(Some(_),_)=>Verdict::FeasibleNotProven,(None,None)=>Verdict::Infeasible,_=>Verdict::Unknown};
         self.elapsed_ns=begin.elapsed().as_nanos();
     }
 }
@@ -176,7 +176,7 @@ pub fn exhaustive(p:&Problem,budget:Budget)->Result<Report,SearchError>{
         let replay=reference_replay(p,&choices,budget.max_steps_per_candidate.min(budget.max_reference_steps-report.reference_steps))?;
         report.reference_steps+=replay.instructions;report.leaf(choices,cost,rank,replay);rank+=1;
     }
-    if rank<p.cardinality(){report.pending.push(Pending{lower_bound:p.suffix_min[0],first_rank:rank,prefix:vec![],count:p.cardinality()-rank});}
+    if rank<p.cardinality(){report.unexplored_tail=Some((rank,p.cardinality()-rank));}
     report.finish(begin);Ok(report)
 }
 fn optimized_replay(p:&Problem,e:&mut Engine,root:&super::Root,choices:&[usize],budget:Budget)->Result<Replay,SearchError>{
