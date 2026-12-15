@@ -4,7 +4,9 @@ pub mod decode;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
-pub fn sha256(bytes: &[u8]) -> [u8;32] { Sha256::digest(bytes).into() }
+pub fn sha256(bytes: &[u8]) -> [u8; 32] {
+    Sha256::digest(bytes).into()
+}
 
 pub const VERSION: &str = "janus-program-v1";
 pub const MAX_JSON: usize = 16 * 1024 * 1024;
@@ -15,32 +17,52 @@ pub const MAX_CHANNELS: usize = 65536;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum Ty { Bool, I64, U64 }
+pub enum Ty {
+    Bool,
+    I64,
+    U64,
+}
 impl Ty {
     pub fn zero(self) -> Value {
-        match self { Self::Bool => Value::Bool(false), Self::I64 => Value::I64(0), Self::U64 => Value::U64(0) }
+        match self {
+            Self::Bool => Value::Bool(false),
+            Self::I64 => Value::I64(0),
+            Self::U64 => Value::U64(0),
+        }
     }
-    fn tag(self) -> u8 { match self { Self::Bool => 0, Self::I64 => 1, Self::U64 => 2 } }
-    fn numeric(self) -> bool { self != Self::Bool }
+    fn tag(self) -> u8 {
+        match self {
+            Self::Bool => 0,
+            Self::I64 => 1,
+            Self::U64 => 2,
+        }
+    }
+    fn numeric(self) -> bool {
+        self != Self::Bool
+    }
 }
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Value {
     Bool(bool),
-    #[serde(with = "signed")] I64(i64),
-    #[serde(with = "unsigned")] U64(u64),
+    #[serde(with = "signed")]
+    I64(i64),
+    #[serde(with = "unsigned")]
+    U64(u64),
 }
 macro_rules! decimal {
     ($module:ident, $ty:ty) => {
         mod $module {
-            use serde::{Deserialize, Deserializer, Serializer, de::Error};
+            use serde::{de::Error, Deserialize, Deserializer, Serializer};
             pub fn serialize<S: Serializer>(v: &$ty, s: S) -> Result<S::Ok, S::Error> {
                 s.serialize_str(&v.to_string())
             }
             pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<$ty, D::Error> {
                 let s = String::deserialize(d)?;
                 let v: $ty = s.parse().map_err(D::Error::custom)?;
-                if v.to_string() != s { return Err(D::Error::custom("noncanonical decimal")); }
+                if v.to_string() != s {
+                    return Err(D::Error::custom("noncanonical decimal"));
+                }
                 Ok(v)
             }
         }
@@ -49,59 +71,221 @@ macro_rules! decimal {
 decimal!(signed, i64);
 decimal!(unsigned, u64);
 impl Value {
-    pub fn ty(self) -> Ty { match self { Self::Bool(_) => Ty::Bool, Self::I64(_) => Ty::I64, Self::U64(_) => Ty::U64 } }
+    pub fn ty(self) -> Ty {
+        match self {
+            Self::Bool(_) => Ty::Bool,
+            Self::I64(_) => Ty::I64,
+            Self::U64(_) => Ty::U64,
+        }
+    }
     pub fn encode(self, b: &mut Vec<u8>) {
         b.push(self.ty().tag());
-        match self { Self::Bool(x) => b.push(u8::from(x)), Self::I64(x) => b.extend(x.to_be_bytes()), Self::U64(x) => b.extend(x.to_be_bytes()) }
+        match self {
+            Self::Bool(x) => b.push(u8::from(x)),
+            Self::I64(x) => b.extend(x.to_be_bytes()),
+            Self::U64(x) => b.extend(x.to_be_bytes()),
+        }
     }
 }
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Heap { #[serde(rename = "type")] pub ty: Ty, pub capacity: u32, pub default: Value }
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Channel { pub name: String, #[serde(rename = "type")] pub ty: Ty }
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields, tag = "op", rename_all = "UPPERCASE")]
-pub enum Instr {
-    Nop {}, Const { dst: u32, value: Value }, Mov { dst: u32, src: u32 },
-    Add { dst: u32, lhs: u32, rhs: u32 }, Sub { dst: u32, lhs: u32, rhs: u32 },
-    Mul { dst: u32, lhs: u32, rhs: u32 }, Div { dst: u32, lhs: u32, rhs: u32 }, Rem { dst: u32, lhs: u32, rhs: u32 },
-    Neg { dst: u32, src: u32 },
-    And { dst: u32, lhs: u32, rhs: u32 }, Or { dst: u32, lhs: u32, rhs: u32 }, Xor { dst: u32, lhs: u32, rhs: u32 },
-    Not { dst: u32, src: u32 }, Shl { dst: u32, value: u32, count: u32 }, Shr { dst: u32, value: u32, count: u32 },
-    Eq { dst: u32, lhs: u32, rhs: u32 }, Ne { dst: u32, lhs: u32, rhs: u32 },
-    Lt { dst: u32, lhs: u32, rhs: u32 }, Le { dst: u32, lhs: u32, rhs: u32 },
-    Gt { dst: u32, lhs: u32, rhs: u32 }, Ge { dst: u32, lhs: u32, rhs: u32 },
-    Select { dst: u32, cond: u32, yes: u32, no: u32 },
-    Load { dst: u32, index: u32 }, Store { index: u32, src: u32 },
-    Read { dst: u32, channel: u32 }, Emit { channel: u32, src: u32 },
-    Jmp { target: u32 }, Br { cond: u32, yes: u32, no: u32 }, Assert { cond: u32 }, Halt {},
+pub struct Heap {
+    #[serde(rename = "type")]
+    pub ty: Ty,
+    pub capacity: u32,
+    pub default: Value,
 }
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Program { pub format: String, pub registers: Vec<Ty>, pub heap: Heap, pub channels: Vec<Channel>, pub instructions: Vec<Instr> }
+pub struct Channel {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub ty: Ty,
+}
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, tag = "op", rename_all = "UPPERCASE")]
+pub enum Instr {
+    Nop {},
+    Const {
+        dst: u32,
+        value: Value,
+    },
+    Mov {
+        dst: u32,
+        src: u32,
+    },
+    Add {
+        dst: u32,
+        lhs: u32,
+        rhs: u32,
+    },
+    Sub {
+        dst: u32,
+        lhs: u32,
+        rhs: u32,
+    },
+    Mul {
+        dst: u32,
+        lhs: u32,
+        rhs: u32,
+    },
+    Div {
+        dst: u32,
+        lhs: u32,
+        rhs: u32,
+    },
+    Rem {
+        dst: u32,
+        lhs: u32,
+        rhs: u32,
+    },
+    Neg {
+        dst: u32,
+        src: u32,
+    },
+    And {
+        dst: u32,
+        lhs: u32,
+        rhs: u32,
+    },
+    Or {
+        dst: u32,
+        lhs: u32,
+        rhs: u32,
+    },
+    Xor {
+        dst: u32,
+        lhs: u32,
+        rhs: u32,
+    },
+    Not {
+        dst: u32,
+        src: u32,
+    },
+    Shl {
+        dst: u32,
+        value: u32,
+        count: u32,
+    },
+    Shr {
+        dst: u32,
+        value: u32,
+        count: u32,
+    },
+    Eq {
+        dst: u32,
+        lhs: u32,
+        rhs: u32,
+    },
+    Ne {
+        dst: u32,
+        lhs: u32,
+        rhs: u32,
+    },
+    Lt {
+        dst: u32,
+        lhs: u32,
+        rhs: u32,
+    },
+    Le {
+        dst: u32,
+        lhs: u32,
+        rhs: u32,
+    },
+    Gt {
+        dst: u32,
+        lhs: u32,
+        rhs: u32,
+    },
+    Ge {
+        dst: u32,
+        lhs: u32,
+        rhs: u32,
+    },
+    Select {
+        dst: u32,
+        cond: u32,
+        yes: u32,
+        no: u32,
+    },
+    Load {
+        dst: u32,
+        index: u32,
+    },
+    Store {
+        index: u32,
+        src: u32,
+    },
+    Read {
+        dst: u32,
+        channel: u32,
+    },
+    Emit {
+        channel: u32,
+        src: u32,
+    },
+    Jmp {
+        target: u32,
+    },
+    Br {
+        cond: u32,
+        yes: u32,
+        no: u32,
+    },
+    Assert {
+        cond: u32,
+    },
+    Halt {},
+}
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Program {
+    pub format: String,
+    pub registers: Vec<Ty>,
+    pub heap: Heap,
+    pub channels: Vec<Channel>,
+    pub instructions: Vec<Instr>,
+}
 
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub struct VerifiedProgram { program: Program, digest: [u8; 32] }
+pub struct VerifiedProgram {
+    program: Program,
+    digest: [u8; 32],
+}
 impl VerifiedProgram {
-    pub fn from_canonical(bytes:&[u8])->decode::Result<Self>{decode::program(bytes)}
+    pub fn from_canonical(bytes: &[u8]) -> decode::Result<Self> {
+        decode::program(bytes)
+    }
     pub fn parse(bytes: &[u8]) -> Result<Self, String> {
-        if bytes.len() > MAX_JSON { return Err("program input limit".into()); }
+        if bytes.len() > MAX_JSON {
+            return Err("program input limit".into());
+        }
         let p: Program = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
         Self::verify(p)
     }
     pub fn verify(p: Program) -> Result<Self, String> {
-        if p.format != VERSION || p.registers.len() > MAX_REGISTERS ||
-            p.instructions.is_empty() || p.instructions.len() > MAX_INSTRUCTIONS ||
-            p.heap.capacity > MAX_HEAP || p.heap.default.ty() != p.heap.ty ||
-            p.channels.len() > MAX_CHANNELS { return Err("invalid program manifest".into()); }
+        if p.format != VERSION
+            || p.registers.len() > MAX_REGISTERS
+            || p.instructions.is_empty()
+            || p.instructions.len() > MAX_INSTRUCTIONS
+            || p.heap.capacity > MAX_HEAP
+            || p.heap.default.ty() != p.heap.ty
+            || p.channels.len() > MAX_CHANNELS
+        {
+            return Err("invalid program manifest".into());
+        }
         let mut names = std::collections::BTreeSet::new();
         for ch in &p.channels {
-            if ch.name.is_empty() || ch.name.len() > 256 || !names.insert(&ch.name) { return Err("invalid or duplicate channel".into()); }
+            if ch.name.is_empty() || ch.name.len() > 256 || !names.insert(&ch.name) {
+                return Err("invalid or duplicate channel".into());
+            }
         }
         for (pc, ins) in p.instructions.iter().enumerate() {
-            if !matches!(ins, Instr::Halt { .. } | Instr::Jmp { .. } | Instr::Br { .. }) && pc+1 == p.instructions.len() {
+            if !matches!(
+                ins,
+                Instr::Halt { .. } | Instr::Jmp { .. } | Instr::Br { .. }
+            ) && pc + 1 == p.instructions.len()
+            {
                 return Err(format!("invalid fallthrough at {pc}"));
             }
             check(&p, ins).map_err(|e| format!("pc {pc}: {e}"))?;
@@ -109,89 +293,174 @@ impl VerifiedProgram {
         let digest = Sha256::digest(p.canonical_bytes()).into();
         Ok(Self { program: p, digest })
     }
-    pub fn program(&self) -> &Program { &self.program }
-    pub fn digest(&self) -> [u8;32] { self.digest }
-    pub fn canonical_bytes(&self) -> Vec<u8> { self.program.canonical_bytes() }
-    pub fn digest_hex(&self) -> String { self.digest.iter().map(|b| format!("{b:02x}")).collect() }
+    pub fn program(&self) -> &Program {
+        &self.program
+    }
+    pub fn digest(&self) -> [u8; 32] {
+        self.digest
+    }
+    pub fn canonical_bytes(&self) -> Vec<u8> {
+        self.program.canonical_bytes()
+    }
+    pub fn digest_hex(&self) -> String {
+        self.digest.iter().fold(String::with_capacity(64), |mut out, b| {
+            use std::fmt::Write;
+            write!(&mut out, "{b:02x}").expect("writing to String cannot fail");
+            out
+        })
+    }
 }
 fn check(p: &Program, i: &Instr) -> Result<(), String> {
     use Instr::*;
-    let r = |n: u32| p.registers.get(n as usize).copied().ok_or_else(|| format!("invalid register {n}"));
-    let c = |n: u32| p.channels.get(n as usize).map(|c| c.ty).ok_or_else(|| format!("invalid channel {n}"));
+    let r = |n: u32| {
+        p.registers
+            .get(n as usize)
+            .copied()
+            .ok_or_else(|| format!("invalid register {n}"))
+    };
+    let c = |n: u32| {
+        p.channels
+            .get(n as usize)
+            .map(|c| c.ty)
+            .ok_or_else(|| format!("invalid channel {n}"))
+    };
     let target = |n: u32| (n as usize) < p.instructions.len();
-    let same3 = |a,b,d| -> Result<bool,String> { Ok(r(a)? == r(b)? && r(b)? == r(d)?) };
+    let same3 = |a, b, d| -> Result<bool, String> { Ok(r(a)? == r(b)? && r(b)? == r(d)?) };
     let valid = match *i {
         Nop { .. } | Halt { .. } => true,
         Const { dst, value } => r(dst)? == value.ty(),
         Mov { dst, src } | Not { dst, src } => r(dst)? == r(src)?,
         Neg { dst, src } => r(dst)? == Ty::I64 && r(src)? == Ty::I64,
-        Add{dst,lhs,rhs}|Sub{dst,lhs,rhs}|Mul{dst,lhs,rhs}|Div{dst,lhs,rhs}|Rem{dst,lhs,rhs} => same3(dst,lhs,rhs)? && r(dst)?.numeric(),
-        And{dst,lhs,rhs}|Or{dst,lhs,rhs}|Xor{dst,lhs,rhs} => same3(dst,lhs,rhs)?,
-        Shl{dst,value,count}|Shr{dst,value,count} => r(dst)? == r(value)? && r(dst)?.numeric() && r(count)? == Ty::U64,
-        Eq{dst,lhs,rhs}|Ne{dst,lhs,rhs} => r(dst)? == Ty::Bool && r(lhs)? == r(rhs)?,
-        Lt{dst,lhs,rhs}|Le{dst,lhs,rhs}|Gt{dst,lhs,rhs}|Ge{dst,lhs,rhs} => r(dst)? == Ty::Bool && r(lhs)? == r(rhs)? && r(lhs)?.numeric(),
-        Select{dst,cond,yes,no} => r(cond)? == Ty::Bool && same3(dst,yes,no)?,
-        Load{dst,index} => r(dst)? == p.heap.ty && r(index)? == Ty::U64,
-        Store{index,src} => r(index)? == Ty::U64 && r(src)? == p.heap.ty,
-        Read{dst,channel} => r(dst)? == c(channel)?,
-        Emit{channel,src} => c(channel)? == r(src)?,
-        Jmp{target:t} => target(t),
-        Br{cond,yes,no} => r(cond)? == Ty::Bool && target(yes) && target(no),
-        Assert{cond} => r(cond)? == Ty::Bool,
+        Add { dst, lhs, rhs }
+        | Sub { dst, lhs, rhs }
+        | Mul { dst, lhs, rhs }
+        | Div { dst, lhs, rhs }
+        | Rem { dst, lhs, rhs } => same3(dst, lhs, rhs)? && r(dst)?.numeric(),
+        And { dst, lhs, rhs } | Or { dst, lhs, rhs } | Xor { dst, lhs, rhs } => {
+            same3(dst, lhs, rhs)?
+        }
+        Shl { dst, value, count } | Shr { dst, value, count } => {
+            r(dst)? == r(value)? && r(dst)?.numeric() && r(count)? == Ty::U64
+        }
+        Eq { dst, lhs, rhs } | Ne { dst, lhs, rhs } => r(dst)? == Ty::Bool && r(lhs)? == r(rhs)?,
+        Lt { dst, lhs, rhs }
+        | Le { dst, lhs, rhs }
+        | Gt { dst, lhs, rhs }
+        | Ge { dst, lhs, rhs } => r(dst)? == Ty::Bool && r(lhs)? == r(rhs)? && r(lhs)?.numeric(),
+        Select { dst, cond, yes, no } => r(cond)? == Ty::Bool && same3(dst, yes, no)?,
+        Load { dst, index } => r(dst)? == p.heap.ty && r(index)? == Ty::U64,
+        Store { index, src } => r(index)? == Ty::U64 && r(src)? == p.heap.ty,
+        Read { dst, channel } => r(dst)? == c(channel)?,
+        Emit { channel, src } => c(channel)? == r(src)?,
+        Jmp { target: t } => target(t),
+        Br { cond, yes, no } => r(cond)? == Ty::Bool && target(yes) && target(no),
+        Assert { cond } => r(cond)? == Ty::Bool,
     };
-    if valid { Ok(()) } else { Err("type or control target mismatch".into()) }
+    if valid {
+        Ok(())
+    } else {
+        Err("type or control target mismatch".into())
+    }
 }
-fn word(b: &mut Vec<u8>, x: u32) { b.extend(x.to_be_bytes()); }
+fn word(b: &mut Vec<u8>, x: u32) {
+    b.extend(x.to_be_bytes());
+}
 impl Program {
     // Call only on verified/bounded program data when computing semantic identity.
     fn canonical_bytes(&self) -> Vec<u8> {
         let mut b = b"janus:program:v1\0".to_vec();
-        word(&mut b,self.registers.len() as u32);
+        word(&mut b, self.registers.len() as u32);
         b.extend(self.registers.iter().map(|t| t.tag()));
-        b.push(self.heap.ty.tag()); word(&mut b,self.heap.capacity); self.heap.default.encode(&mut b);
-        word(&mut b,self.channels.len() as u32);
-        for c in &self.channels { word(&mut b,c.name.len() as u32); b.extend(c.name.as_bytes()); b.push(c.ty.tag()); }
-        word(&mut b,self.instructions.len() as u32);
-        for i in &self.instructions { i.encode(&mut b); }
+        b.push(self.heap.ty.tag());
+        word(&mut b, self.heap.capacity);
+        self.heap.default.encode(&mut b);
+        word(&mut b, self.channels.len() as u32);
+        for c in &self.channels {
+            word(&mut b, c.name.len() as u32);
+            b.extend(c.name.as_bytes());
+            b.push(c.ty.tag());
+        }
+        word(&mut b, self.instructions.len() as u32);
+        for i in &self.instructions {
+            i.encode(&mut b);
+        }
         b
     }
 }
 impl Instr {
-    fn encode(&self,b:&mut Vec<u8>) {
+    fn encode(&self, b: &mut Vec<u8>) {
         use Instr::*;
         let (tag, args): (u8, Vec<u32>) = match self {
-            Nop { .. } => (0,vec![]), Const{dst,value} => {b.push(1);word(b,*dst);value.encode(b);return;},
-            Mov{dst,src}=>(2,vec![*dst,*src]), Add{dst,lhs,rhs}=>(3,vec![*dst,*lhs,*rhs]), Sub{dst,lhs,rhs}=>(4,vec![*dst,*lhs,*rhs]),
-            Mul{dst,lhs,rhs}=>(5,vec![*dst,*lhs,*rhs]), Div{dst,lhs,rhs}=>(6,vec![*dst,*lhs,*rhs]), Rem{dst,lhs,rhs}=>(7,vec![*dst,*lhs,*rhs]),
-            Neg{dst,src}=>(8,vec![*dst,*src]), And{dst,lhs,rhs}=>(9,vec![*dst,*lhs,*rhs]), Or{dst,lhs,rhs}=>(10,vec![*dst,*lhs,*rhs]),
-            Xor{dst,lhs,rhs}=>(11,vec![*dst,*lhs,*rhs]), Not{dst,src}=>(12,vec![*dst,*src]),
-            Shl{dst,value,count}=>(13,vec![*dst,*value,*count]), Shr{dst,value,count}=>(14,vec![*dst,*value,*count]),
-            Eq{dst,lhs,rhs}=>(15,vec![*dst,*lhs,*rhs]), Ne{dst,lhs,rhs}=>(16,vec![*dst,*lhs,*rhs]),
-            Lt{dst,lhs,rhs}=>(17,vec![*dst,*lhs,*rhs]), Le{dst,lhs,rhs}=>(18,vec![*dst,*lhs,*rhs]),
-            Gt{dst,lhs,rhs}=>(19,vec![*dst,*lhs,*rhs]), Ge{dst,lhs,rhs}=>(20,vec![*dst,*lhs,*rhs]),
-            Select{dst,cond,yes,no}=>(21,vec![*dst,*cond,*yes,*no]), Load{dst,index}=>(22,vec![*dst,*index]),
-            Store{index,src}=>(23,vec![*index,*src]), Read{dst,channel}=>(24,vec![*dst,*channel]), Emit{channel,src}=>(25,vec![*channel,*src]),
-            Jmp{target}=>(26,vec![*target]), Br{cond,yes,no}=>(27,vec![*cond,*yes,*no]), Assert{cond}=>(28,vec![*cond]), Halt { .. }=>(29,vec![]),
+            Nop { .. } => (0, vec![]),
+            Const { dst, value } => {
+                b.push(1);
+                word(b, *dst);
+                value.encode(b);
+                return;
+            }
+            Mov { dst, src } => (2, vec![*dst, *src]),
+            Add { dst, lhs, rhs } => (3, vec![*dst, *lhs, *rhs]),
+            Sub { dst, lhs, rhs } => (4, vec![*dst, *lhs, *rhs]),
+            Mul { dst, lhs, rhs } => (5, vec![*dst, *lhs, *rhs]),
+            Div { dst, lhs, rhs } => (6, vec![*dst, *lhs, *rhs]),
+            Rem { dst, lhs, rhs } => (7, vec![*dst, *lhs, *rhs]),
+            Neg { dst, src } => (8, vec![*dst, *src]),
+            And { dst, lhs, rhs } => (9, vec![*dst, *lhs, *rhs]),
+            Or { dst, lhs, rhs } => (10, vec![*dst, *lhs, *rhs]),
+            Xor { dst, lhs, rhs } => (11, vec![*dst, *lhs, *rhs]),
+            Not { dst, src } => (12, vec![*dst, *src]),
+            Shl { dst, value, count } => (13, vec![*dst, *value, *count]),
+            Shr { dst, value, count } => (14, vec![*dst, *value, *count]),
+            Eq { dst, lhs, rhs } => (15, vec![*dst, *lhs, *rhs]),
+            Ne { dst, lhs, rhs } => (16, vec![*dst, *lhs, *rhs]),
+            Lt { dst, lhs, rhs } => (17, vec![*dst, *lhs, *rhs]),
+            Le { dst, lhs, rhs } => (18, vec![*dst, *lhs, *rhs]),
+            Gt { dst, lhs, rhs } => (19, vec![*dst, *lhs, *rhs]),
+            Ge { dst, lhs, rhs } => (20, vec![*dst, *lhs, *rhs]),
+            Select { dst, cond, yes, no } => (21, vec![*dst, *cond, *yes, *no]),
+            Load { dst, index } => (22, vec![*dst, *index]),
+            Store { index, src } => (23, vec![*index, *src]),
+            Read { dst, channel } => (24, vec![*dst, *channel]),
+            Emit { channel, src } => (25, vec![*channel, *src]),
+            Jmp { target } => (26, vec![*target]),
+            Br { cond, yes, no } => (27, vec![*cond, *yes, *no]),
+            Assert { cond } => (28, vec![*cond]),
+            Halt { .. } => (29, vec![]),
         };
-        b.push(tag); for a in args { word(b,a); }
+        b.push(tag);
+        for a in args {
+            word(b, a);
+        }
     }
 }
 #[cfg(test)]
 mod tests {
     use super::*;
     const P: &str = r#"{"format":"janus-program-v1","registers":["i64"],"heap":{"type":"i64","capacity":0,"default":{"i64":"0"}},"channels":[],"instructions":[{"op":"HALT"}]}"#;
-    #[test] fn strict_json() {
+    #[test]
+    fn strict_json() {
         assert!(VerifiedProgram::parse(P.as_bytes()).is_ok());
-        for q in [P.replace("\"HALT\"","\"NOP\""),P.replace("\"HALT\"","\"HALT\",\"extra\":1"),P.replace("\"0\"","\"-0\""),P.replace("\"capacity\":0","\"capacity\":0,\"capacity\":0"),P.replace("\"HALT\"","\"JMP\",\"target\":1")] {
-            assert!(VerifiedProgram::parse(q.as_bytes()).is_err(),"{q}");
+        for q in [
+            P.replace("\"HALT\"", "\"NOP\""),
+            P.replace("\"HALT\"", "\"HALT\",\"extra\":1"),
+            P.replace("\"0\"", "\"-0\""),
+            P.replace("\"capacity\":0", "\"capacity\":0,\"capacity\":0"),
+            P.replace("\"HALT\"", "\"JMP\",\"target\":1"),
+        ] {
+            assert!(VerifiedProgram::parse(q.as_bytes()).is_err(), "{q}");
         }
     }
-    #[test] fn identity_is_not_raw_json() {
-        let a=VerifiedProgram::parse(P.as_bytes()).unwrap();
-        let b=VerifiedProgram::parse(format!(" \n {P}").as_bytes()).unwrap();
-        assert_eq!(a.digest(),b.digest());
-        assert_eq!(a.digest_hex(),"8842e887540201df13e54f4819883e6bff64c1b91d248086b6afb2541012beac");
-        let c=VerifiedProgram::parse(P.replace("\"capacity\":0","\"capacity\":1").as_bytes()).unwrap();
-        assert_ne!(a.digest(),c.digest());
+    #[test]
+    fn identity_is_not_raw_json() {
+        let a = VerifiedProgram::parse(P.as_bytes()).unwrap();
+        let b = VerifiedProgram::parse(format!(" \n {P}").as_bytes()).unwrap();
+        assert_eq!(a.digest(), b.digest());
+        assert_eq!(
+            a.digest_hex(),
+            "8842e887540201df13e54f4819883e6bff64c1b91d248086b6afb2541012beac"
+        );
+        let c = VerifiedProgram::parse(P.replace("\"capacity\":0", "\"capacity\":1").as_bytes())
+            .unwrap();
+        assert_ne!(a.digest(), c.digest());
     }
 }
