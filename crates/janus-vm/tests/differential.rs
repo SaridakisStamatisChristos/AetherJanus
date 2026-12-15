@@ -19,7 +19,10 @@ fn check_run(reference: &Machine, vm: &Vm, s: janus_ref::State, cap: usize) -> u
     while root.status() == Status::Running {
         let (end, seg) = vm.record(&root, cap).unwrap();
         let expanded = vm.expand(&root, &seg, cap).unwrap();
-        assert_eq!(vm.apply_final(&root, &seg, cap).unwrap().snapshot(), end.snapshot());
+        assert_eq!(
+            vm.apply_final(&root, &seg, cap).unwrap().snapshot(),
+            end.snapshot()
+        );
         for (next, event) in expanded {
             let (direct, actual) = vm.step(&root).unwrap();
             assert_eq!(actual, t.events[at]);
