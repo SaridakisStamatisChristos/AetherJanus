@@ -67,7 +67,7 @@ impl Machine {
         macro_rules! write {($r:expr,$v:expr)=>{{let v=$v;n.registers[$r as usize]=v;e.writes.push((Location::Register($r),v));}};}
         use Instr::*;
         match *i {
-            Nop=>{}, Const{dst,value}=>write!(dst,value), Mov{dst,src}=>{let v=read!(src);write!(dst,v);},
+            Nop{..}=>{}, Const{dst,value}=>write!(dst,value), Mov{dst,src}=>{let v=read!(src);write!(dst,v);},
             Add{dst,lhs,rhs}|Sub{dst,lhs,rhs}|Mul{dst,lhs,rhs}|Div{dst,lhs,rhs}|Rem{dst,lhs,rhs}=>{
                 let a=read!(lhs);let b=read!(rhs);
                 match arithmetic(i,a,b)?{Ok(v)=>write!(dst,v),Err(f)=>status=Status::Fault(f)}
@@ -109,7 +109,7 @@ impl Machine {
             Jmp{target}=>next_pc=target,
             Br{cond,yes,no}=>{let Value::Bool(c)=read!(cond)else{return Err(Error::Invariant);};next_pc=if c{yes}else{no};},
             Assert{cond}=>{let Value::Bool(c)=read!(cond)else{return Err(Error::Invariant);};if !c{status=Status::AssertFailed;}},
-            Halt=>status=Status::Halted,
+            Halt{..}=>status=Status::Halted,
         }
         n.step=s.step.checked_add(1).ok_or(Error::Limit)?;n.fuel=s.fuel-1;
         n.pc=if status==Status::Running{next_pc}else{s.pc};
