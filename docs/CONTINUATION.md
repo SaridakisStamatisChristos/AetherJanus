@@ -1,4 +1,4 @@
-# AetherJanus continuation — A–E qualified
+# AetherJanus continuation — A–F qualified
 
 Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711d2ed63accdf002c7797f9df9313117294` (README only). No merge or release authorization. License remains pending owner approval.
 
@@ -28,7 +28,9 @@ Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711
 | D5 | VERIFIED (logical fixture only) | 806520 estimated retained bytes vs 16951632 snapshot payload bytes; RSS and general workload qualification remain L |
 | E1–E4 | VERIFIED (tested scope) | Independent persistent evaluator, ordered access metadata, segment recording, guarded relative expansion |
 | E5 | VERIFIED (bounded differential suite) | CI 49665784227: 10176 opcode cases, 4096 generated runs, 512 fork/intervention cases; full 100k qualification remains L |
-| F–L | NOT RUN | No implementation claim |
+| F1–F4 | VERIFIED (tested scope) | Exact-state memo, guarded VFR final patch, bounded shape index/FIFO/adaptive policy |
+| F5 | VERIFIED (adversarial and development fixture) | 3000 forks, 693306/694000 avoided suffix instructions, exact outputs, collision/fuel/intervention guards |
+| G–L | NOT RUN | No implementation claim |
 
 No formal verification, performance, VFR, certificate or full release claim.
 
@@ -64,10 +66,18 @@ No formal verification, performance, VFR, certificate or full release claim.
 - Formatting applied from read-only CI rustfmt output; no CI write credentials. Clippy repairs grouped patch metadata and removed avoidable string allocation; no lint suppressions. The preparation workflow is now a permanent non-mutating quality gate.
 - A1–A5 and B1–B5 accepted in the specified core campaign scope. Full 100k differential runs, dedicated coverage-guided fuzzing, archive semantic verification, formal refinement and full performance qualification remain scheduled for their original later campaigns. No claim of exhaustive full-state or formal correctness.
 
+## Campaign F evidence
+
+- Qualified code commit `53d6958bccd917d8c00e30fce746e869f36ae03e`: [F CI 49668793926](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49668793926) SUCCESS. Zero rustfmt changes, strict Clippy success, 17 janus-vm tests (8 original differential + 8 reuse integration + 1 forced collision unit test), and release benchmark passed. [A/B quality CI 49668793914](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49668793914) success. Kernel CI 49668793907: Linux x86-64, Windows and Linux ARM64 success; macOS queued at checkpoint. Earlier A/B four-platform qualification remains valid.
+- 59 workspace unit/integration/doc tests (58 unit/integration + 1 compile-fail doctest), plus separately executed release benchmark. The existing 14784 differential cases now also verify direct final-patch equivalence. Added 512 divergent-entry final-patch/expanded-trace comparisons, exact collision injection for both policies, actual branch convergence, output limits, scheduled edits, write-only no-op traps, eviction isolation and adaptive miss pressure.
+- Development experiment: 1000 forks per arithmetic, heap-memory and branching workload (3000 forks total per policy), four-instruction shared prefix, exact final state comparison, literal output witnesses 65, 1057, 1 respectively. Fixed VFR and adaptive each avoid 693306 of 694000 suffix instructions (99.9%); whole-state memo has zero hits. Latest fixed VFR times 8.453/10.388/6.923 ms, checkpointed reference 34.278/43.849/35.582 ms, optimized cache-off compact 320.925/325.278/222.138 ms. All times one CI observation; optimized off vs VFR has matched compact trace mode, reference uses full snapshots. Cold recording included; final expansion of last fork outside timer. Raw results preserved in research/f5-fork-experiment-49668793926.json and earlier independent run 49668474986. No universal speedup, formal refinement or novelty claim.
+- Engine supports private VM-bound exact context, full exact state/footprint checks, immutable trusted templates, guarded final patch, bounded shape index and FIFO/adaptive policy, recoverable compact history spans and typed edit schedule. It is an alternate backend; C/D content-addressed histories and archive serialization are not unified with compact spans yet. Imported template validation and archive integration remain J. Logical cache/history byte limits are estimates, not RSS.
+- F1–F5 accepted within implemented core scope. Dense/no-reuse timing, full trace-mode ablation, rigorous repeated benchmarking, fuzzing and formal proof remain L/K as specified. See ADR 0004.
+
 ## Next action
 
-1. Confirm branch head and reconcile final full matrix; retain all verified baselines.
-2. Proceed F1–F5: exact-state memo baseline, verified footprint cache, guarded final-patch fast path, bounded index/eviction/adaptive policy, adversarial qualification and the 1000-fork arithmetic/memory/branching experiment. Integrate recoverable optimized history spans and ensure equivalent trace modes in measurements. Preserve reference and existing history baselines.
+1. Confirm branch head and reconcile queued macOS run; retain all verified baselines.
+2. Proceed G1–G5: reaching definitions, address/control/tape edges, conservative slices, history comparison, intervention-based necessity tests. Use expanded reference and compact history trace semantics. Preserve all prior evidence.
 
 Commands: `cargo test --workspace --locked`; `cargo run --locked -p janus-cli -- validate examples/assertion.json`; `cargo run --locked -p janus-cli -- run examples/assertion.json 10`.
 
