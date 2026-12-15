@@ -3,7 +3,7 @@
 //! Node IDs are local arena handles; portable content addresses belong to campaign D.
 pub mod persistent;
 use janus_ir::Value;
-use janus_ref::{Error as VmError, Event, Item, Machine, State, Status};
+use janus_ref::{Error as VmError, Event, Item, Machine, State, Status, Location};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -158,12 +158,9 @@ impl History {
         self.validate_edits(edits)?;
         let a=self.reconstruct(self.head(b)?)?;
         if a.status!=Status::Running{return Err(Error::Vm(VmError::Terminal));}
-        let mut n=a.clone();let default=self.machine.program().program().heap.default;
         let mut canonical=edits.to_vec();canonical.sort_by_key(|e|e.target);
-        for e in &canonical{
-            match e.target{Target::Register(i)=>n.registers[i as usize]=e.value,Target::Heap(i)=>{if e.value==default{n.heap.remove(&i);}else{n.heap.insert(i,e.value);}}}
-        }
-        self.machine.validate(&n)?;
+        let assignments:Vec<_>=canonical.iter().map(|e|(match e.target{Target::Register(i)=>Location::Register(i),Target::Heap(i)=>Location::Heap(i)},e.value)).collect();
+        let n=self.machine.intervene(&a,&assignments)?;
         self.commit(b,&a,n,HistoryEvent::Intervention(canonical))
     }
     /// Validate schedule before any write, then preserve every committed boundary on interruption.
