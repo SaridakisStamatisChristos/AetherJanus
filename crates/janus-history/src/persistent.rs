@@ -125,10 +125,10 @@ impl PersistentHistory{
     }
     pub fn intervene(&mut self,b:Branch,edits:&[Edit])->Result<ObjectId,Error>{
         self.validate_edits(edits)?;
-        let mut s=self.state(self.head(b)?)?;if s.status!=Status::Running{return Err(Error::Vm(VmError::Terminal));}
-        let default=self.machine.program().program().heap.default;let mut edits=edits.to_vec();edits.sort_by_key(|e|e.target);
-        for e in &edits{match e.target{Target::Register(i)=>s.registers[i as usize]=e.value,Target::Heap(i)=>{if e.value==default{s.heap.remove(&i);}else{s.heap.insert(i,e.value);}}}}
-        self.machine.validate(&s)?;self.commit(b,s,HistoryEvent::Intervention(edits))
+        let s=self.state(self.head(b)?)?;if s.status!=Status::Running{return Err(Error::Vm(VmError::Terminal));}
+        let mut edits=edits.to_vec();edits.sort_by_key(|e|e.target);
+        let assignments:Vec<_>=edits.iter().map(|e|(match e.target{Target::Register(i)=>Location::Register(i),Target::Heap(i)=>Location::Heap(i)},e.value)).collect();
+        let n=self.machine.intervene(&s,&assignments)?;self.commit(b,n,HistoryEvent::Intervention(edits))
     }
     pub fn run(&mut self,b:Branch,schedule:&Schedule)->Result<Report,Error>{
         let mut head=self.head(b)?;let mut s=self.state(head)?;
