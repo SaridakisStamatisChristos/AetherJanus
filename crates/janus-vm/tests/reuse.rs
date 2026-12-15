@@ -323,3 +323,28 @@ fn seeded_final_patch_matches_reference_on_divergent_entries() {
         }
     }
 }
+
+#[test]
+fn divergent_paths_converge_without_exact_state_equality() {
+    let src = ".reg c bool\n.reg a i64\n.reg irrelevant i64\n.heap i64 0 0\nbr c, left, right\nleft:\nconst irrelevant, 1\njmp join\nright:\nconst irrelevant, 2\njmp join\njoin:\nconst a, 7\nhalt";
+    for policy in [Policy::Exact, Policy::Footprint] {
+        let mut e = engine(src, vec![], config(policy));
+        let mut a = e.vm().initial(None, BTreeMap::new(), 5).unwrap();
+        let mut b = e
+            .vm()
+            .intervene(&a, &[(L::Register(0), V::Bool(true))])
+            .unwrap();
+        for _ in 0..3 {
+            a = e.vm().step(&a).unwrap().0;
+            b = e.vm().step(&b).unwrap().0;
+        }
+        assert_eq!(a.pc(), b.pc());
+        assert_ne!(a.snapshot(), b.snapshot());
+        assert!(!e.advance(&a, 2).unwrap().reused());
+        let span = e.advance(&b, 2).unwrap();
+        assert_eq!(span.reused(), policy == Policy::Footprint);
+        assert_eq!(span.end().snapshot().registers[1], V::I64(7));
+        assert_eq!(span.end().snapshot().registers[2], V::I64(1));
+        assert_eq!(span.end().status(), Status::Halted);
+    }
+}
