@@ -487,3 +487,55 @@ fn explicit_partition_covers_every_rank_under_all_budgets() {
     }
     partition(&p, &solve(&p, Budget::default(), config()).unwrap());
 }
+
+#[test]
+fn parallel_inverse_api_agrees_on_shared_semantics() {
+    use janus_vm::inverse as inv;
+    let src = ".reg a i64\n.reg b i64\n.reg c bool\n.heap i64 0 0\nlt c, a, b\nassert c\nhalt";
+    let p = problem(
+        src,
+        vec![
+            domain(0, 0, vec![Choice::NoChange, set(2, 1), set(-1, 4)]),
+            domain(0, 1, vec![Choice::NoChange, set(1, 2), set(3, 0)]),
+        ],
+        Goal::default(),
+        4,
+    );
+    let domains = p
+        .manifest()
+        .domains
+        .iter()
+        .map(|d| inv::Domain {
+            step: d.step,
+            target: d.target,
+            choices: d
+                .choices
+                .iter()
+                .map(|c| match *c {
+                    Choice::NoChange => inv::Choice::NoChange,
+                    Choice::Set { value, cost } => inv::Choice::Set { value, cost },
+                })
+                .collect(),
+        })
+        .collect();
+    let other = inv::Problem::new(
+        p.machine(),
+        p.root(),
+        inv::Manifest {
+            domains,
+            ..inv::Manifest::default()
+        },
+        inv::SchemaLimits::default(),
+    )
+    .unwrap();
+    let a = solve(&p, Budget::default(), config()).unwrap();
+    let b = inv::solve(&other, config(), inv::SearchLimits::default()).unwrap();
+    let aw = a.witness.unwrap();
+    let bw = b.witness.unwrap();
+    assert_eq!(a.verdict, Verdict::Optimal);
+    assert_eq!(b.verdict, inv::Verdict::Optimal);
+    assert_eq!((aw.cost, aw.rank), (bw.key.cost, bw.key.rank));
+    assert_eq!(aw.choices, bw.choices);
+    assert_eq!(aw.end.digest(), bw.digest);
+    assert_eq!(aw.reached, bw.reached);
+}
