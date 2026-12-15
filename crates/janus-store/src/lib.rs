@@ -127,6 +127,14 @@ pub enum StoreError {
     OutputPrefix,
     Limit,
 }
+/// Scalar fields of the next immutable machine root.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct PatchMeta {
+    pub pc: u32,
+    pub step: u64,
+    pub fuel: u64,
+    pub status: Status,
+}
 #[derive(Default, Debug)]
 pub struct Accounting {
     seen: BTreeSet<usize>,
@@ -201,10 +209,7 @@ impl PersistentState {
         emitted: &[Item],
         heap_default: Value,
         heap_capacity: u32,
-        pc: u32,
-        step: u64,
-        fuel: u64,
-        status: Status,
+        meta: PatchMeta,
     ) -> Result<(Self, usize), StoreError> {
         if self.output_len as usize + emitted.len() > MAX_OUTPUT {
             return Err(StoreError::Limit);
@@ -237,10 +242,10 @@ impl PersistentState {
             bytes += next.output.set(next.output_len, Some(item));
             next.output_len += 1;
         }
-        next.meta.pc = pc;
-        next.meta.step = step;
-        next.meta.fuel = fuel;
-        next.meta.status = status;
+        next.meta.pc = meta.pc;
+        next.meta.step = meta.step;
+        next.meta.fuel = meta.fuel;
+        next.meta.status = meta.status;
         Ok((next, bytes))
     }
     pub fn materialize(&self) -> State {
