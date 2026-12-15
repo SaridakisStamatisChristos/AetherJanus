@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 pub mod assembly;
+pub mod decode;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -84,6 +85,7 @@ pub struct Program { pub format: String, pub registers: Vec<Ty>, pub heap: Heap,
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct VerifiedProgram { program: Program, digest: [u8; 32] }
 impl VerifiedProgram {
+    pub fn from_canonical(bytes:&[u8])->decode::Result<Self>{decode::program(bytes)}
     pub fn parse(bytes: &[u8]) -> Result<Self, String> {
         if bytes.len() > MAX_JSON { return Err("program input limit".into()); }
         let p: Program = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
