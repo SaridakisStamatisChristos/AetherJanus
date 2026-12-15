@@ -1,0 +1,9 @@
+{
+  "spec": "1.0",
+  "branch": "feature/counterfactual-kernel",
+  "base": "8d59711d2ed63accdf002c7797f9df9313117294",
+  "phase": "A/B implementation tranche",
+  "verified": [],
+  "next": "CI compilation, lockfile, golden opcode oracle and context invariants",
+  "merge_authorized": false
+}

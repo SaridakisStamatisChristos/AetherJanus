@@ -1,0 +1,15 @@
+[workspace]
+members = ["crates/janus-ir", "crates/janus-ref", "crates/janus-cli"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+
+[workspace.dependencies]
+serde = { version = "=1.0.219", features = ["derive"] }
+serde_json = "=1.0.140"
+sha2 = "=0.10.8"
+janus-ir = { path = "crates/janus-ir" }
+janus-ref = { path = "crates/janus-ref" }

@@ -1,0 +1,45 @@
+{
+  "format": "janus-program-v1",
+  "registers": [
+    "i64",
+    "i64",
+    "bool"
+  ],
+  "heap": {
+    "type": "i64",
+    "capacity": 1024,
+    "default": {
+      "i64": "0"
+    }
+  },
+  "channels": [],
+  "instructions": [
+    {
+      "op": "CONST",
+      "dst": 0,
+      "value": {
+        "i64": "10"
+      }
+    },
+    {
+      "op": "CONST",
+      "dst": 1,
+      "value": {
+        "i64": "2"
+      }
+    },
+    {
+      "op": "LT",
+      "dst": 2,
+      "lhs": 0,
+      "rhs": 1
+    },
+    {
+      "op": "ASSERT",
+      "cond": 2
+    },
+    {
+      "op": "HALT"
+    }
+  ]
+}
