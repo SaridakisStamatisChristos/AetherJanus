@@ -25,6 +25,7 @@ impl Default for Config {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Stats {
     pub interpreted: u64,
+    pub evaluation_attempts: u64,
     pub reused: u64,
     pub hits: u64,
     pub misses: u64,
@@ -201,7 +202,7 @@ impl Engine {
         if let Some(s)=self.site_mut(pc){s.recorded_bytes=s.recorded_bytes.saturating_add(bytes as u64);}
     }
     fn lookup(&mut self,r:&Root,distance:usize)->Result<Option<Arc<Segment>>,Error>{
-        let mut ids=Vec::new();let exact_state=if self.cfg.policy==Policy::Exact{
+        let mut ids:Vec<u64>=Vec::new();let exact_state=if self.cfg.policy==Policy::Exact{
             let s=r.snapshot();let h=(self.fingerprint)(&s.canonical_bytes());
             if let Some(v)=self.exact.get(&h){ids.extend(v);}Some(s)
         }else{
@@ -260,10 +261,11 @@ impl Engine {
         }
         self.stats.misses+=1;
         let (end,segment,evaluated)=self.record_prefix(r,cap)?;
-        self.stats.interpreted+=evaluated;
+        self.stats.evaluation_attempts+=evaluated;
+        self.stats.interpreted+=segment.len() as u64;
         let segment=Arc::new(segment);
         if let Some(s)=self.site_mut(pc){
-            s.misses+=1;s.interpreted+=evaluated;
+            s.misses+=1;s.interpreted+=segment.len() as u64;
             if cfg.policy==Policy::Adaptive&&s.misses%8==0&&s.hits*4<s.misses{s.cap=(s.cap/2).max(1);}
         }
         if cache{self.insert(r,segment.clone());}
