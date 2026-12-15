@@ -40,6 +40,7 @@ impl Machine {
         Ok(Self{program,tape,tape_digest:sha256(&bytes)})
     }
     pub fn program(&self)->&VerifiedProgram{&self.program}
+    pub fn tape(&self)->&[Item]{&self.tape}
     pub fn initial(&self,registers:Option<Vec<Value>>,mut heap:BTreeMap<u32,Value>,fuel:u64)->Result<State,Error>{
         let p=self.program.program();
         if fuel>MAX_FUEL{return Err(Error::Limit);}
