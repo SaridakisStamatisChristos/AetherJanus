@@ -109,6 +109,7 @@ dependencies = [
 name = "janus-vm"
 version = "0.1.0"
 dependencies = [
+ "janus-history",
  "janus-ir",
  "janus-ref",
  "janus-store",
