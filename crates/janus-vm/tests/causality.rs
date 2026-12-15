@@ -148,3 +148,19 @@ fn actual_ancestry_and_all_history_backends() {
     assert_eq!(pt.end(),expected.end());assert_eq!(pt.entries(),expected.entries());
     assert_eq!(Graph::build(&dt,Limits::default()).unwrap().nodes(),Graph::build(&pt,Limits::default()).unwrap().nodes());
 }
+
+#[test]
+fn different_tapes_and_root_budget_are_not_misclassified() {
+    let src=".reg a i64\n.heap i64 0 0\n.channel x i64\nread a, x\nemit x, a\nhalt";
+    let a=machine(src,vec![Item{channel:0,value:V::I64(1)}]);
+    let b=machine(src,vec![Item{channel:0,value:V::I64(2)}]);
+    let ar=a.initial(None,BTreeMap::new(),3).unwrap();
+    let br=b.initial(None,BTreeMap::new(),3).unwrap();
+    let at=c::replay(&a,&ar,&Schedule::new(),Limits::default()).unwrap();
+    let bt=c::replay(&b,&br,&Schedule::new(),Limits::default()).unwrap();
+    let cmp=c::compare(&at,&bt).unwrap();
+    assert!(!cmp.same_context);assert!(!cmp.same_root);assert_eq!(cmp.common_prefix,0);
+    assert_eq!(cmp.output,vec![(0,Some(Item{channel:0,value:V::I64(1)}),Some(Item{channel:0,value:V::I64(2)}))]);
+    let trial=c::necessity(&a,&ar,&Schedule::new(),&Schedule::new(),Observation::Status,Limits{max_bytes:0,..Limits::default()}).unwrap();
+    assert_eq!(trial.finding,Finding::Unknown);assert_eq!(trial.baseline_error,Some(Error::Limit));assert_eq!(trial.error,Some(Error::Limit));
+}
