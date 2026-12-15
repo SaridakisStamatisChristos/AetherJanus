@@ -2,12 +2,12 @@
   "spec": "1.0",
   "branch": "feature/counterfactual-kernel",
   "main_anchor": "8d59711d2ed63accdf002c7797f9df9313117294",
-  "verified_code_commit": "4cc3c7be0206fc6d7cefec2296b34d0a1c7b4f4e",
-  "verified_ci_run": 49664391135,
-  "verified_tests": 32,
+  "verified_code_commit": "5fd6377fe85e0c08bb6ddb1a50ef532d68d246a9",
+  "verified_ci_run": 49665784227,
+  "verified_tests": 40,
   "expanded_test_commit": "acca86b5fda22a23075e6b8d2eccaf9ff7a04e52",
   "expanded_test_ci": 49661621580,
-  "phase": "A/B/C/D",
+  "phase": "A/B/C/D/E",
   "gate_status": {
     "A1": "VERIFIED",
     "A2": "VERIFIED_CORE",
@@ -29,9 +29,14 @@
     "D3": "VERIFIED_TESTED_SCOPE",
     "D4": "VERIFIED_TESTED_SCOPE",
     "D5": "VERIFIED_LOGICAL_FIXTURE",
-    "E_to_L": "NOT_RUN"
+    "E1": "VERIFIED_TESTED_SCOPE",
+    "E2": "VERIFIED_TESTED_SCOPE",
+    "E3": "VERIFIED_TESTED_SCOPE",
+    "E4": "VERIFIED_TESTED_SCOPE",
+    "E5": "VERIFIED_BOUNDED_DIFFERENTIAL",
+    "F_to_L": "NOT_RUN"
   },
-  "next": "Close residual A/B qualification and execute E1 independent optimized evaluator, then E2-E5",
+  "next": "F1 whole-state memo, then F2-F5 verified footprint fast patch/cache/history integration and 1000-fork experiment; preserve outstanding A/B gates",
   "merge_authorized": false,
   "license_approved": false,
   "followup_code_commit": "e18294394ffd50d549165d3340d34abeef81f98e",
@@ -46,5 +51,15 @@
     "ci_run": 49664391135,
     "rss_measured": false
   },
-  "followup_ci_status": "success"
+  "followup_ci_status": "success",
+  "vm_qualification": {
+    "opcode_cases": 10176,
+    "typed_opcode_templates": 53,
+    "generated_programs": 1024,
+    "generated_runs": 4096,
+    "generated_logical_transitions": 25800,
+    "intervention_suffixes": 512,
+    "observed_mismatches": 0,
+    "ci_run": 49665784227
+  }
 }
