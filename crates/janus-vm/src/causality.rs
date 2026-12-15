@@ -143,7 +143,7 @@ pub enum EdgeKind { Data, Address, Control, Tape, Ordering, Terminal, Origin }
 pub enum Kind {
     Initial(Location,Value), InitialOutput(u64,Item), InitialFuel(u64), InitialStatus(Status),
     Tape(u64,Option<Item>), Event(usize), Intervention(usize),
-    Version(Location,Value), EditVersion(Location,Value), Control, Output(u64,Item), Terminal(Status),
+    Version(Location,Value), EditVersion(Location,Value), Control, Output(u64,Item), Terminal(Status), FinalCell(Location), MissingOutput(u64),
 }
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
 pub struct Source { pub event:usize, pub step:u64, pub pc:u32 }
@@ -163,6 +163,7 @@ pub struct Graph {
     limits:Limits,
     initial:State,
     heap_default:Value,
+    heap_capacity:u32,
 }
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct Slice { pub target:NodeId, pub nodes:Vec<NodeId>, pub edges:Vec<(NodeId,EdgeKind,NodeId)> }
@@ -177,12 +178,12 @@ impl Graph {
     }
     fn reaching(&mut self,l:Location)->Result<NodeId,Error>{
         if let Some(&id)=self.latest.get(&l){return Ok(id);}
-        let v=match l{Location::Register(i)=>*self.initial.registers.get(i as usize).ok_or(Error::Invariant)?,Location::Heap(i)=>self.initial.heap.get(&i).copied().unwrap_or(self.heap_default),Location::Cursor=>Value::U64(self.initial.cursor)};
+        let v=match l{Location::Register(i)=>*self.initial.registers.get(i as usize).ok_or(Error::Invariant)?,Location::Heap(i) if i<self.heap_capacity=>self.initial.heap.get(&i).copied().unwrap_or(self.heap_default),Location::Heap(_)=>return Err(Error::Invariant),Location::Cursor=>Value::U64(self.initial.cursor)};
         let id=self.add(Kind::Initial(l,v),None,vec![])?;self.latest.insert(l,id);Ok(id)
     }
     pub fn build(t:&Timeline,limits:Limits)->Result<Self,Error>{
         let p=t.program.program();
-        let mut g=Self{nodes:Vec::new(),latest:BTreeMap::new(),outputs:Vec::new(),terminal:NodeId(0),events:Vec::new(),edges:0,limits,initial:t.initial.clone(),heap_default:p.heap.default};
+        let mut g=Self{nodes:Vec::new(),latest:BTreeMap::new(),outputs:Vec::new(),terminal:NodeId(0),events:Vec::new(),edges:0,limits,initial:t.initial.clone(),heap_default:p.heap.default,heap_capacity:p.heap.capacity};
         if t.entries.len()>limits.max_events{return Err(Error::Limit);}
         let fuel=g.add(Kind::InitialFuel(t.initial.fuel),None,vec![])?;
         let initial_status=g.add(Kind::InitialStatus(t.initial.status),None,vec![])?;
@@ -242,11 +243,14 @@ impl Graph {
     }
     pub fn nodes(&self)->&[Node]{&self.nodes}
     pub fn event_nodes(&self)->&[NodeId]{&self.events}
-    pub fn explain(&mut self,t:&Timeline,observation:Observation)->Result<Slice,Error>{
-        // Graph is built for a timeline. No caller-supplied values authorize dependencies.
+    pub fn explain(&mut self,observation:Observation)->Result<Slice,Error>{
+        // Final-cell observations also depend conservatively on termination of the path.
         let id=match observation{
-            Observation::Cell(l)=>{observe(t,observation)?;self.reaching(l)?},
-            Observation::Output(i)=>*self.outputs.get(usize::try_from(i).map_err(|_|Error::Invariant)?).ok_or(Error::Invariant)?,
+            Observation::Cell(l)=>{let v=self.reaching(l)?;self.add(Kind::FinalCell(l),None,vec![(EdgeKind::Data,v),(EdgeKind::Terminal,self.terminal)])?},
+            Observation::Output(i)=>match usize::try_from(i).ok().and_then(|i|self.outputs.get(i)).copied(){
+                Some(id)=>id,
+                None=>{let mut deps=vec![(EdgeKind::Terminal,self.terminal)];if let Some(&last)=self.outputs.last(){deps.push((EdgeKind::Ordering,last));}self.add(Kind::MissingOutput(i),None,deps)?}
+            },
             Observation::Status=>self.terminal,
         };
         self.slice(id)
@@ -304,19 +308,19 @@ pub fn compare(a:&Timeline,b:&Timeline)->Result<Comparison,Error>{
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
 pub enum Finding { Changed, Unchanged, Satisfied, NotSatisfied, Unknown }
 #[derive(Clone,Debug,Eq,PartialEq)]
-pub struct Trial { pub finding:Finding, pub baseline:Option<Observed>, pub alternative:Option<Observed>, pub reached:Vec<u64>, pub unreachable:Option<u64>, pub error:Option<Error> }
+pub struct Trial { pub finding:Finding, pub baseline:Option<Observed>, pub alternative:Option<Observed>, pub reached:Vec<u64>, pub unreachable:Option<u64>, pub error:Option<Error>, pub baseline_error:Option<Error>, pub baseline_unreachable:Option<u64> }
 /// Necessity is conditional on this explicit alternative, not all possible interventions.
 pub fn necessity(machine:&Machine,root:&State,baseline:&reuse::Schedule,alternative:&reuse::Schedule,observation:Observation,limits:Limits)->Result<Trial,Error>{
     let a=replay(machine,root,baseline,limits)?;let b=replay(machine,root,alternative,limits)?;
     let x=if a.complete(){Some(observe(&a,observation)?)}else{None};
     let y=if b.complete(){Some(observe(&b,observation)?)}else{None};
     let finding=match(x,y){(Some(x),Some(y))=>if x==y{Finding::Unchanged}else{Finding::Changed},_=>Finding::Unknown};
-    Ok(Trial{finding,baseline:x,alternative:y,reached:b.reached,unreachable:b.unreachable,error:b.error})
+    Ok(Trial{finding,baseline:x,alternative:y,reached:b.reached,unreachable:b.unreachable,error:b.error,baseline_error:a.error,baseline_unreachable:a.unreachable})
 }
 /// Sufficiency of exactly this named schedule under the fixed model/root/context.
 pub fn sufficiency(machine:&Machine,root:&State,edits:&reuse::Schedule,observation:Observation,goal:Observed,limits:Limits)->Result<Trial,Error>{
     let t=replay(machine,root,edits,limits)?;
     let value=if t.complete(){Some(observe(&t,observation)?)}else{None};
     let finding=match value{Some(x) if x==goal=>Finding::Satisfied,Some(_)=>Finding::NotSatisfied,None=>Finding::Unknown};
-    Ok(Trial{finding,baseline:None,alternative:value,reached:t.reached,unreachable:t.unreachable,error:t.error})
+    Ok(Trial{finding,baseline:None,alternative:value,reached:t.reached,unreachable:t.unreachable,error:t.error,baseline_error:None,baseline_unreachable:None})
 }
