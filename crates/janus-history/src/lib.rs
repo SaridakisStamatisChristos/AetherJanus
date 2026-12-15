@@ -281,6 +281,12 @@ impl History {
         path.reverse();
         Ok(path)
     }
+    /// Latest actual shared ancestor in this history arena.
+    pub fn common_ancestor(&self, a: BranchId, b: BranchId) -> Result<Option<NodeId>, Error> {
+        let a = self.ancestry(a)?;
+        let b = self.ancestry(b)?;
+        Ok(a.into_iter().zip(b).take_while(|(x, y)| x == y).last().map(|(x, _)| x))
+    }
     fn contains(&self, b: BranchId, n: NodeId) -> Result<(), Error> {
         self.node(n)?;
         let mut h = self.head(b)?;
