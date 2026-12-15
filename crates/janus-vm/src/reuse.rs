@@ -428,7 +428,7 @@ impl Engine {
         Ok(None)
     }
     // Preserve a valid prefix even if a later guest operation hits a host resource limit.
-    fn record_prefix(&self, r: &Root, cap: usize) -> Result<(Root, Segment, u64), Error> {
+    fn record_prefix(&mut self, r: &Root, cap: usize) -> Result<(Root, Segment), Error> {
         let mut state = r.clone();
         let mut s = Segment {
             owner: self.vm.context.clone(),
@@ -438,9 +438,8 @@ impl Engine {
             writes: BTreeMap::new(),
             output: Vec::new(),
         };
-        let mut evaluated = 0;
         while s.len() < cap && state.status() == Status::Running {
-            evaluated += 1;
+            self.stats.evaluation_attempts += 1;
             let t = match self.vm.evaluate(&state) {
                 Ok(t) => t,
                 Err(Error::Limit) if !s.is_empty() => break,
@@ -465,7 +464,7 @@ impl Engine {
             s.templates.push(t);
             state = next;
         }
-        Ok((state, s, evaluated))
+        Ok((state, s))
     }
     /// Advance at most one segment. distance is the exact number of guest steps before the next edit.
     pub fn advance(&mut self, r: &Root, distance: usize) -> Result<Span, Error> {
@@ -510,8 +509,7 @@ impl Engine {
             }
         }
         self.stats.misses += 1;
-        let (end, segment, evaluated) = self.record_prefix(r, cap)?;
-        self.stats.evaluation_attempts += evaluated;
+        let (end, segment) = self.record_prefix(r, cap)?;
         self.stats.interpreted += segment.len() as u64;
         let segment = Arc::new(segment);
         if let Some(s) = self.site_mut(pc) {
