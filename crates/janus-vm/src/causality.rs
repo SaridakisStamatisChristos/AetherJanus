@@ -1,6 +1,7 @@
 //! Dynamic provenance, not global causal independence. All imported events are reference-checked.
 use super::{reuse, Vm};
 use janus_ir::{Instr, Value, VerifiedProgram};
+use janus_history::{History as DeltaHistory, BranchId, HistoryEvent, Target, persistent::{PersistentHistory, Branch}};
 use janus_ref::{Error, Event, Item, Location, Machine, State, Status, Trace};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -69,6 +70,44 @@ impl Timeline {
             t.push(Action::Guest(actual),n,limits)?;
         }
         Ok(t)
+    }
+    fn import_event(&mut self,machine:&Machine,event:&HistoryEvent,expected:State,limits:Limits)->Result<(),Error>{
+        match event{
+            HistoryEvent::Guest(e)=>{
+                let (n,actual)=machine.step(&self.end)?;
+                if n!=expected||actual!=*e{return Err(Error::Invariant);}
+                self.push(Action::Guest(actual),n,limits)?;
+            }
+            HistoryEvent::Intervention(edits)=>{
+                let mut e:Vec<_>=edits.iter().map(|e|(match e.target{Target::Register(i)=>Location::Register(i),Target::Heap(i)=>Location::Heap(i)},e.value)).collect();
+                e.sort_by_key(|e|e.0);let n=machine.intervene(&self.end,&e)?;
+                if n!=expected{return Err(Error::Invariant);}
+                let step=self.end.step;self.push(Action::Edit(e),n,limits)?;self.reached.push(step);
+            }
+        }
+        Ok(())
+    }
+    /// Independently validate a reversible-delta history branch.
+    pub fn from_delta(machine:&Machine,h:&DeltaHistory,b:BranchId,limits:Limits)->Result<Self,Error>{
+        let path=h.ancestry(b).map_err(|_|Error::Invariant)?;
+        if path.len().saturating_sub(1)>limits.max_events{return Err(Error::Limit);}
+        let root=*path.first().ok_or(Error::Invariant)?;
+        let mut t=Self::new(machine,&h.seek(b,root).map_err(|_|Error::Invariant)?,limits)?;
+        for &id in &path[1..]{
+            let e=h.event(id).map_err(|_|Error::Invariant)?.ok_or(Error::Invariant)?;
+            t.import_event(machine,e,h.seek(b,id).map_err(|_|Error::Invariant)?,limits)?;
+        }Ok(t)
+    }
+    /// Independently validate a content-addressed persistent history branch.
+    pub fn from_persistent(machine:&Machine,h:&PersistentHistory,b:Branch,limits:Limits)->Result<Self,Error>{
+        let path=h.ancestry(b).map_err(|_|Error::Invariant)?;
+        if path.len().saturating_sub(1)>limits.max_events{return Err(Error::Limit);}
+        let root=*path.first().ok_or(Error::Invariant)?;
+        let mut t=Self::new(machine,&h.state(root).map_err(|_|Error::Invariant)?,limits)?;
+        for &id in &path[1..]{
+            let e=h.event(id).map_err(|_|Error::Invariant)?.ok_or(Error::Invariant)?;
+            t.import_event(machine,e,h.state(id).map_err(|_|Error::Invariant)?,limits)?;
+        }Ok(t)
     }
     /// Expand each compact span, then validate every boundary with the reference VM.
     pub fn from_compact(vm: &Vm, history: &reuse::History, limits: Limits) -> Result<Self, Error> {
@@ -141,7 +180,7 @@ pub struct NodeId(pub usize);
 pub enum EdgeKind { Data, Address, Control, Tape, Ordering, Terminal, Origin }
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub enum Kind {
-    Initial(Location,Value), InitialOutput(u64,Item), InitialFuel(u64), InitialStatus(Status),
+    Initial(Location,Value), InitialOutput(u64,Item), InitialFuel(u64), InitialStatus(Status), InitialControl{pc:u32,step:u64},
     Tape(u64,Option<Item>), Event(usize), Intervention(usize),
     Version(Location,Value), EditVersion(Location,Value), Control, Output(u64,Item), Terminal(Status), FinalCell(Location), MissingOutput(u64),
 }
@@ -164,6 +203,7 @@ pub struct Graph {
     initial:State,
     heap_default:Value,
     heap_capacity:u32,
+    base_bytes:usize,
 }
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct Slice { pub target:NodeId, pub nodes:Vec<NodeId>, pub edges:Vec<(NodeId,EdgeKind,NodeId)> }
@@ -172,7 +212,7 @@ impl Graph {
         dependencies.sort_unstable();dependencies.dedup();
         let edges=self.edges.checked_add(dependencies.len()).ok_or(Error::Limit)?;
         if self.nodes.len()>=self.limits.max_nodes||edges>self.limits.max_edges||
-            self.nodes.len().saturating_add(1).saturating_mul(256).saturating_add(edges.saturating_mul(32))>self.limits.max_bytes{return Err(Error::Limit);}
+            self.base_bytes.saturating_add(self.nodes.len().saturating_add(1).saturating_mul(256)).saturating_add(edges.saturating_mul(32))>self.limits.max_bytes{return Err(Error::Limit);}
         let id=NodeId(self.nodes.len());if dependencies.iter().any(|&(_,d)|d>=id){return Err(Error::Invariant);}
         self.edges=edges;self.nodes.push(Node{kind,source,dependencies});Ok(id)
     }
@@ -183,11 +223,11 @@ impl Graph {
     }
     pub fn build(t:&Timeline,limits:Limits)->Result<Self,Error>{
         let p=t.program.program();
-        let mut g=Self{nodes:Vec::new(),latest:BTreeMap::new(),outputs:Vec::new(),terminal:NodeId(0),events:Vec::new(),edges:0,limits,initial:t.initial.clone(),heap_default:p.heap.default,heap_capacity:p.heap.capacity};
+        let mut g=Self{nodes:Vec::new(),latest:BTreeMap::new(),outputs:Vec::new(),terminal:NodeId(0),events:Vec::new(),edges:0,limits,initial:t.initial.clone(),heap_default:p.heap.default,heap_capacity:p.heap.capacity,base_bytes:state_bytes(&t.initial)};
         if t.entries.len()>limits.max_events{return Err(Error::Limit);}
         let fuel=g.add(Kind::InitialFuel(t.initial.fuel),None,vec![])?;
         let initial_status=g.add(Kind::InitialStatus(t.initial.status),None,vec![])?;
-        let mut control=initial_status;
+        let mut control=g.add(Kind::InitialControl{pc:t.initial.pc,step:t.initial.step},None,vec![(EdgeKind::Control,initial_status)])?;
         for (i,&item) in t.initial.output.iter().enumerate(){
             let deps=g.outputs.last().map(|&id|vec![(EdgeKind::Ordering,id)]).unwrap_or_default();
             let id=g.add(Kind::InitialOutput(i as u64,item),None,deps)?;g.outputs.push(id);
