@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 //! Immutable ancestry, reversible deltas, and bounded checkpoint replay.
 //! Node IDs are local arena handles; portable content addresses belong to campaign D.
+pub mod persistent;
 use janus_ir::Value;
 use janus_ref::{Error as VmError, Event, Item, Machine, State, Status};
 use std::collections::{BTreeMap, BTreeSet};
