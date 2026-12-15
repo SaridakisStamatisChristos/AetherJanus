@@ -15,3 +15,15 @@ jobs:
       - run: cargo run --locked -p janus-cli -- run examples/assertion.json 10
       - run: cargo test --locked -p janus-history --test persistent sparse_write_storage_measurement -- --nocapture
       - run: cargo test --locked -p janus-vm --test differential -- --nocapture
+  portability:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo test --workspace --locked
+      - run: cargo run --locked -p janus-cli -- validate examples/assertion.json
+      - run: cargo run --locked -p janus-cli -- run examples/assertion.json 10
