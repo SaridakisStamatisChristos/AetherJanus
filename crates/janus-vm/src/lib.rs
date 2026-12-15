@@ -3,6 +3,7 @@
 pub mod causality;
 pub mod inverse;
 pub mod reuse;
+pub mod search;
 use janus_ir::{Instr, Value, VerifiedProgram};
 use janus_ref::{
     Error, Event, Fault, Item, Location, Machine, State, Status, MAX_FUEL, MAX_OUTPUT,
