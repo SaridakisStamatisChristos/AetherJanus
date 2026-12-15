@@ -7,7 +7,7 @@
   "verified_tests": 68,
   "expanded_test_commit": "acca86b5fda22a23075e6b8d2eccaf9ff7a04e52",
   "expanded_test_ci": 49661621580,
-  "phase": "A–G qualified",
+  "phase": "A–G qualified; H implementation and functional crosscheck passed, final quality queued",
   "gate_status": {
     "A1": "VERIFIED",
     "A2": "VERIFIED",
@@ -44,9 +44,9 @@
     "G3": "VERIFIED_TESTED_CONSERVATIVE_MODEL",
     "G4": "VERIFIED_TESTED_CONSERVATIVE_MODEL",
     "G5": "VERIFIED_TESTED_CONSERVATIVE_MODEL",
-    "H_to_L": "NOT_RUN"
+    "H_to_L": "H_FUNCTIONAL_TESTS_PASSED_FINAL_QUALIFICATION_PENDING; I-L_NOT_RUN"
   },
-  "next": "Reconcile queued matrix and final documentation CI, then H1–H5 exact inverse execution; no merge",
+  "next": "Confirm H quality and full workspace CI; reconcile moving feature branch and research crosscheck before Campaign I. Do not merge main.",
   "merge_authorized": false,
   "license_approved": false,
   "followup_code_commit": "e18294394ffd50d549165d3340d34abeef81f98e",
@@ -132,5 +132,27 @@
     "tamper_rejection": true,
     "necessity_scope": "explicit baseline/alternative only",
     "final_workflow_ci": 49670565077
+  },
+  "h_review": {
+    "branch": "research/h-inverse-crosscheck",
+    "shared_feature_ancestor": "9e3f243d134753b936ca3030c1195518ebcd720c",
+    "feature_head_observed": "1190d094a3e6c060da4a500701750685d366863d",
+    "functional_test_commit": "b6d4517ef6da4a7ceedb790e7b6be259b5cde7a0",
+    "functional_run": 49674234629,
+    "functional_tests_passed": 19,
+    "clippy_at_functional_run": "failed on identical conditional blocks; repaired",
+    "formatted_lint_repair_commit": "d572d897840c02a5ccb695d30b8cbb67e10708f1",
+    "final_quality_commit": "459f84363970ec0deb15e0a9587304ae3ceb94a3",
+    "final_quality_run": 49674476775,
+    "final_quality_status": "queued when checked",
+    "reference_candidates_seeded": 6656,
+    "crosscheck_manifests": 256,
+    "reuse_fixture": {
+      "candidates": 128,
+      "logical_steps": 512,
+      "interpreted": 4,
+      "reused": 508,
+      "exact_reused": 0
+    }
   }
 }
