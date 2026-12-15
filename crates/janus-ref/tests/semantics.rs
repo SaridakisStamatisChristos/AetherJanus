@@ -150,3 +150,24 @@ fn move_noop_jump_and_heap_default(){
     assert!(t.states[3].heap.is_empty());
     assert_eq!(t.events[2].writes,vec![(Location::Heap(2),V::I64(0))]);
 }
+
+#[test]
+fn independent_state_and_tape_hash_vectors(){
+    // Golden vectors calculated independently using Python struct.pack and hashlib.sha256.
+    let p=janus_ir::assembly::compile(".reg a i64\n.heap i64 0 0\nhalt").unwrap();
+    let m=Machine::new(p,vec![]).unwrap();
+    let s=m.initial(None,BTreeMap::new(),1).unwrap();
+    let hex=|a:[u8;32]|a.iter().map(|b|format!("{b:02x}")).collect::<String>();
+    assert_eq!(hex(s.context().1),"f33ecd2b1df33155e445391ca2fc3146f5937e198810cc5cb2df7c982cffe96a");
+    assert_eq!(hex(s.digest()),"df54c782e233dbd637c4c6c19014daececb1c7c2f52d8a210d554fc32bb53375");
+}
+#[test]
+fn recoverable_snapshot_budget(){
+    let m=machine(vec![I64],vec![Nop{},Nop{},Halt{}],vec![]);
+    let s=m.initial(None,BTreeMap::new(),3).unwrap();
+    let (t,e)=m.run_with_history_budget(s.clone(),500).unwrap();
+    assert_eq!(e,Some(janus_ref::Error::Limit));
+    assert_eq!(t.events.len(),1);assert_eq!(t.states.len(),2);
+    assert_eq!(t.states[1],m.step(&s).unwrap().0);
+    assert!(m.run_with_history_budget(s,1).is_err());
+}
