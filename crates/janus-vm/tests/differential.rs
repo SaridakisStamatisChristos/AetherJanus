@@ -102,3 +102,28 @@ fn host_output_limit_and_atomic_faults(){
     let s=r.initial(Some(vec![V::I64(i64::MIN),V::I64(-1)]),BTreeMap::new(),1).unwrap();
     check_run(&r,&v,s,1);
 }
+
+#[test]
+fn writes_before_reads_and_divergent_entries(){
+    let (r,v)=pair(".reg a i64\n.reg b i64\n.reg addr u64\n.heap i64 8 0\nconst a, 7\nstore addr, a\nload b, addr\nadd a, a, b\nhalt",vec![]);
+    let s=r.initial(Some(vec![V::I64(9),V::I64(8),V::U64(3)]),BTreeMap::from([(3,V::I64(100))]),10).unwrap();
+    let a=v.import(&s).unwrap();let (_,seg)=v.record(&a,4).unwrap();
+    assert_eq!(seg.footprint(),&BTreeMap::from([(Location::Register(2),V::U64(3))]));
+    let b=v.intervene(&a,&[(Location::Register(0),V::I64(-8)),(Location::Register(1),V::I64(77)),(Location::Heap(3),V::I64(9)),(Location::Heap(4),V::I64(12))]).unwrap();
+    assert!(v.matches(&b,&seg,4).unwrap());
+    let t=r.run(b.snapshot()).unwrap();let expanded=v.expand(&b,&seg,4).unwrap();
+    for (i,(root,event)) in expanded.iter().enumerate(){assert_eq!(root.snapshot(),t.states[i+1]);assert_eq!(*event,t.events[i]);}
+    assert_eq!(expanded.last().unwrap().0.snapshot().heap.get(&4),Some(&V::I64(12)));
+}
+#[test]
+fn fuel_guard_n_minus_one_n_and_n_plus_one(){
+    let (r,v)=pair(".reg a i64\n.heap i64 0 0\nconst a, 1\nadd a, a, a\nhalt",vec![]);
+    let a=v.initial(None,BTreeMap::new(),3).unwrap();let(_,seg)=v.record(&a,2).unwrap();
+    for f in [1,2,3]{
+        let b=v.initial(None,BTreeMap::new(),f).unwrap();
+        assert_eq!(v.matches(&b,&seg,2).unwrap(),f>=2);
+        if f>=2{let e=v.expand(&b,&seg,2).unwrap();assert_eq!(e.last().unwrap().0.snapshot(),r.run(b.snapshot()).unwrap().states[2]);}
+    }
+    let (_,seg)=v.record(&a,3).unwrap();assert_eq!(seg.templates().last().unwrap().intrinsic(),Status::Halted);
+    let b=v.initial(None,BTreeMap::new(),3).unwrap();assert_eq!(v.expand(&b,&seg,3).unwrap().last().unwrap().0.status(),Status::Halted);
+}
