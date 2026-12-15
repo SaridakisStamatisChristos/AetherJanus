@@ -88,3 +88,42 @@ fn seeded_mixed_domain_oracle_agreement(){
     }
     println!("H5 seeded_problems=128 exhaustive_candidates={candidates}");assert_eq!(candidates,2048);
 }
+
+#[test]
+fn unresolved_cheaper_candidate_blocks_optimality(){
+    let p=problem(".reg c bool\n.heap i64 0 0\nbr c, done, loop\nloop:\njmp loop\ndone:\nhalt",vec![Domain{step:0,target:L::Register(0),choices:vec![Choice::NoChange,Choice::Set{value:V::Bool(true),cost:1}]}],Goal::default(),10);
+    for report in [exhaustive(&p,Budget{max_steps_per_candidate:2,..Budget::default()}).unwrap(),solve(&p,Budget{max_steps_per_candidate:2,..Budget::default()},config()).unwrap()]{
+        assert_eq!(report.verdict,Verdict::FeasibleNotProven);assert_eq!(report.lower_bound,0);assert_eq!(report.witness.unwrap().cost,1);assert_eq!(report.unresolved,1);
+    }
+}
+fn partition(p:&Problem,r:&Report){
+    let mut ranges=Vec::new();
+    for entry in &r.ledger{match entry{
+        Ledger::Leaf{rank,cost,..}=>{assert_eq!(p.candidate(&p.choices_at(*rank).unwrap()).unwrap().0,*cost);ranges.push((*rank,1));},
+        Ledger::Pruned{prefix,first_rank,count,lower_bound}=>{
+            let mut first=prefix.clone();first.resize(p.manifest().domains.len(),0);
+            let (c,rank,_)=p.candidate(&first).unwrap();assert_eq!(rank,*first_rank);assert_eq!(c,*lower_bound);
+            let expected=p.manifest().domains[prefix.len()..].iter().map(|d|d.choices.len()as u128).product::<u128>();
+            assert_eq!(expected,*count);assert!((*lower_bound,*first_rank)>=(r.witness.as_ref().unwrap().cost,r.witness.as_ref().unwrap().rank));ranges.push((*first_rank,*count));
+        }
+    }}
+    for n in &r.pending{
+        let mut first=n.prefix.clone();first.resize(p.manifest().domains.len(),0);
+        let(c,rank,_)=p.candidate(&first).unwrap();assert_eq!((c,rank),(n.lower_bound,n.first_rank));
+        let expected=p.manifest().domains[n.prefix.len()..].iter().map(|d|d.choices.len()as u128).product::<u128>();assert_eq!(expected,n.count);
+        ranges.push((n.first_rank,n.count));
+    }
+    if let Some(tail)=r.unexplored_tail{ranges.push(tail);}
+    ranges.sort_unstable();let mut end=0;
+    for (first,count) in ranges{assert_eq!(first,end);end+=count;}
+    assert_eq!(end,p.cardinality());
+}
+#[test]
+fn explicit_partition_covers_every_rank_under_all_budgets(){
+    let p=problem(".reg a i64\n.reg b i64\n.reg c bool\n.heap i64 0 0\nlt c, a, b\nassert c\nhalt",vec![domain(0,0,vec![Choice::NoChange,set(2,1),set(-1,4)]),domain(0,1,vec![Choice::NoChange,set(1,2),set(3,0)])],Goal::default(),4);
+    for n in 0..15{
+        let budget=Budget{max_candidates:n,max_nodes:n,max_ledger:n as usize,max_frontier:(n as usize).max(1),..Budget::default()};
+        partition(&p,&solve(&p,budget,config()).unwrap());partition(&p,&exhaustive(&p,budget).unwrap());
+    }
+    partition(&p,&solve(&p,Budget::default(),config()).unwrap());
+}
