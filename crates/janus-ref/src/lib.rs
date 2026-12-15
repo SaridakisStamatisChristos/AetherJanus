@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 use janus_ir::{Instr, Value, VerifiedProgram, sha256};
+use janus_ir::decode::{Reader,DecodeError};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -34,9 +35,7 @@ pub struct Machine { program:VerifiedProgram, tape:Vec<Item>, tape_digest:[u8;32
 impl Machine {
     pub fn new(program:VerifiedProgram,tape:Vec<Item>)->Result<Self,Error>{
         if tape.len()>MAX_TAPE {return Err(Error::Limit);}
-        let mut bytes=b"janus:tape:v1\0".to_vec();
-        bytes.extend((tape.len() as u64).to_be_bytes());
-        for item in &tape { item.encode(&mut bytes); }
+        let bytes=encode_tape(&tape);
         Ok(Self{program,tape,tape_digest:sha256(&bytes)})
     }
     pub fn program(&self)->&VerifiedProgram{&self.program}
@@ -56,8 +55,42 @@ impl Machine {
            s.heap.iter().any(|(k,v)|*k>=p.heap.capacity||v.ty()!=p.heap.ty||*v==p.heap.default) ||
            s.pc as usize>=p.instructions.len() || s.cursor>self.tape.len() as u64 ||
            s.output.len()>MAX_OUTPUT || s.output.iter().any(|o|p.channels.get(o.channel as usize).map(|c|c.ty)!=Some(o.value.ty())) || s.fuel>MAX_FUEL || s.step.checked_add(s.fuel).is_none() ||
-           (s.status==Status::Running && s.fuel==0) {return Err(Error::Invariant);}
+           (s.status==Status::Running && s.fuel==0) || (s.status==Status::FuelExhausted && s.fuel!=0) || s.step+s.fuel>MAX_FUEL {return Err(Error::Invariant);}
         Ok(())
+    }
+    /// Typed intervention: never changes metadata or mutates a retained state.
+    pub fn intervene(&self,s:&State,edits:&[(Location,Value)])->Result<State,Error>{
+        self.validate(s)?;
+        if s.status!=Status::Running{return Err(Error::Terminal);}
+        if edits.is_empty()||edits.len()>65536{return Err(Error::InvalidInitial);}
+        let p=self.program.program();let mut seen=std::collections::BTreeSet::new();
+        for &(l,v) in edits{
+            if !seen.insert(l){return Err(Error::InvalidInitial);}
+            let valid=match l{Location::Register(i)=>p.registers.get(i as usize).copied()==Some(v.ty()),Location::Heap(i)=>i<p.heap.capacity&&v.ty()==p.heap.ty,Location::Cursor=>false};
+            if !valid{return Err(Error::InvalidInitial);}
+        }
+        let mut n=s.clone();
+        for &(l,v) in edits{match l{Location::Register(i)=>n.registers[i as usize]=v,Location::Heap(i)=>{if v==p.heap.default{n.heap.remove(&i);}else{n.heap.insert(i,v);}},Location::Cursor=>return Err(Error::InvalidInitial)}}
+        Ok(n)
+    }
+    /// Structural import, not a proof that a state is reachable. History/archive verification
+    /// must independently check ancestry and transitions.
+    pub fn decode_state(&self,bytes:&[u8])->Result<State,DecodeError>{
+        let mut r=Reader::new(bytes)?;r.prefix(b"janus:state:v1\0")?;
+        let program_digest=r.array()?;let tape_digest=r.array()?;let pc=r.u32()?;
+        let p=self.program.program();
+        let n=r.count64(p.registers.len(),2)?;if n!=p.registers.len(){return Err(DecodeError("register count"));}
+        let mut registers=Vec::with_capacity(n);for _ in 0..n{registers.push(r.value()?);}
+        let n=r.count64(p.heap.capacity as usize,6)?;let mut heap=BTreeMap::new();let mut prev=None;
+        for _ in 0..n{let k=r.u32()?;if prev.is_some_and(|x|x>=k){return Err(DecodeError("unordered heap"));}prev=Some(k);heap.insert(k,r.value()?);}
+        let cursor=r.u64()?;let n=r.count64(MAX_OUTPUT,6)?;let mut output=Vec::with_capacity(n);
+        for _ in 0..n{output.push(decode_item(&mut r)?);}
+        let step=r.u64()?;let fuel=r.u64()?;
+        let status=match r.tag()?{0=>Status::Running,1=>Status::Halted,2=>Status::AssertFailed,3=>Status::FuelExhausted,4=>Status::Fault(match r.tag()?{0=>Fault::Overflow,1=>Fault::DivideByZero,2=>Fault::InvalidShift,3=>Fault::Address,4=>Fault::TapeExhausted,5=>Fault::TapeMismatch,_=>return Err(DecodeError("fault tag"))}),_=>return Err(DecodeError("status tag"))};
+        r.finish()?;
+        let s=State{program_digest,tape_digest,pc,registers,heap,cursor,output,step,fuel,status};
+        self.validate(&s).map_err(|_|DecodeError("invalid state"))?;
+        if s.canonical_bytes()!=bytes{return Err(DecodeError("noncanonical state"));}Ok(s)
     }
     pub fn step(&self,s:&State)->Result<(State,Event),Error>{
         self.validate(s)?;
@@ -175,4 +208,15 @@ impl State {
         b
     }
     pub fn digest(&self)->[u8;32]{sha256(&self.canonical_bytes())}
+}
+
+pub fn encode_tape(tape:&[Item])->Vec<u8>{
+    let mut b=b"janus:tape:v1\0".to_vec();b.extend((tape.len() as u64).to_be_bytes());for &item in tape{item.encode(&mut b);}b
+}
+fn decode_item(r:&mut Reader<'_>)->Result<Item,DecodeError>{Ok(Item{channel:r.u32()?,value:r.value()?})}
+/// Tape channel/type mismatches are legal tape inputs; READ reports guest faults.
+pub fn decode_tape(bytes:&[u8])->Result<Vec<Item>,DecodeError>{
+    let mut r=Reader::new(bytes)?;r.prefix(b"janus:tape:v1\0")?;
+    let n=r.count64(MAX_TAPE,6)?;let mut tape=Vec::with_capacity(n);for _ in 0..n{tape.push(decode_item(&mut r)?);}r.finish()?;
+    if encode_tape(&tape)!=bytes{return Err(DecodeError("noncanonical tape"));}Ok(tape)
 }
