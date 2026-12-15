@@ -2,6 +2,8 @@
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+pub fn sha256(bytes: &[u8]) -> [u8;32] { Sha256::digest(bytes).into() }
+
 pub const VERSION: &str = "janus-program-v1";
 pub const MAX_JSON: usize = 16 * 1024 * 1024;
 pub const MAX_REGISTERS: usize = 65536;
@@ -106,6 +108,7 @@ impl VerifiedProgram {
     }
     pub fn program(&self) -> &Program { &self.program }
     pub fn digest(&self) -> [u8;32] { self.digest }
+    pub fn canonical_bytes(&self) -> Vec<u8> { self.program.canonical_bytes() }
     pub fn digest_hex(&self) -> String { self.digest.iter().map(|b| format!("{b:02x}")).collect() }
 }
 fn check(p: &Program, i: &Instr) -> Result<(), String> {
@@ -184,6 +187,7 @@ mod tests {
         let a=VerifiedProgram::parse(P.as_bytes()).unwrap();
         let b=VerifiedProgram::parse(format!(" \n {P}").as_bytes()).unwrap();
         assert_eq!(a.digest(),b.digest());
+        assert_eq!(a.digest_hex(),"8842e887540201df13e54f4819883e6bff64c1b91d248086b6afb2541012beac");
         let c=VerifiedProgram::parse(P.replace("\"capacity\":0","\"capacity\":1").as_bytes()).unwrap();
         assert_ne!(a.digest(),c.digest());
     }
