@@ -1,0 +1,104 @@
+use janus_ir::{assembly,Channel,Heap,Instr,Program,Ty,Value,VerifiedProgram,VERSION};
+use janus_ref::{Machine,Item,Status,Location,Error,MAX_OUTPUT};
+use janus_vm::Vm;
+use std::collections::BTreeMap;
+use Instr::*;
+use Value as V;
+fn pair(src:&str,tape:Vec<Item>)->(Machine,Vm){
+    let p=assembly::compile(src).unwrap();
+    (Machine::new(p.clone(),tape.clone()).unwrap(),Vm::new(p,tape).unwrap())
+}
+fn check_run(reference:&Machine,vm:&Vm,s:janus_ref::State,cap:usize)->usize{
+    let t=reference.run(s.clone()).unwrap();let mut root=vm.import(&s).unwrap();
+    let mut at=0;assert_eq!(root.snapshot(),t.states[0]);
+    while root.status()==Status::Running{
+        let (end,seg)=vm.record(&root,cap).unwrap();
+        let expanded=vm.expand(&root,&seg,cap).unwrap();
+        for (next,event) in expanded{
+            let (direct,actual)=vm.step(&root).unwrap();
+            assert_eq!(actual,t.events[at]);assert_eq!(event,actual);
+            at+=1;assert_eq!(next.snapshot(),t.states[at]);assert_eq!(direct.snapshot(),next.snapshot());root=next;
+        }
+        assert_eq!(root.snapshot(),end.snapshot());
+    }
+    assert_eq!(at,t.events.len());at
+}
+struct Rng(u64);
+impl Rng{fn next(&mut self)->u64{self.0=self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);self.0^(self.0>>27)}fn index(&mut self,n:usize)->usize{(self.next()%n as u64)as usize}}
+fn program(op:Instr)->VerifiedProgram{
+    VerifiedProgram::verify(Program{format:VERSION.into(),registers:vec![Ty::I64,Ty::I64,Ty::I64,Ty::U64,Ty::U64,Ty::U64,Ty::Bool,Ty::Bool,Ty::Bool],heap:Heap{ty:Ty::I64,capacity:8,default:V::I64(0)},channels:vec![Channel{name:"x".into(),ty:Ty::I64}],instructions:vec![op,Halt{},Halt{}]}).unwrap()
+}
+#[test]
+fn all_opcodes_seeded_differential(){
+    let mut ops=vec![Nop{},Const{dst:0,value:V::I64(7)},Mov{dst:0,src:1},Neg{dst:0,src:1},Not{dst:0,src:1},Not{dst:3,src:4},Not{dst:6,src:7},Select{dst:0,cond:6,yes:0,no:1},Load{dst:0,index:3},Store{index:3,src:0},Read{dst:0,channel:0},Emit{channel:0,src:1},Jmp{target:2},Br{cond:6,yes:1,no:2},Assert{cond:6},Halt{}];
+    for (d,a,b) in [(0,0,1),(3,3,4)]{
+        ops.extend([Add{dst:d,lhs:a,rhs:b},Sub{dst:d,lhs:a,rhs:b},Mul{dst:d,lhs:a,rhs:b},Div{dst:d,lhs:a,rhs:b},Rem{dst:d,lhs:a,rhs:b},And{dst:d,lhs:a,rhs:b},Or{dst:d,lhs:a,rhs:b},Xor{dst:d,lhs:a,rhs:b},Shl{dst:d,value:a,count:4},Shr{dst:d,value:a,count:4},Eq{dst:6,lhs:a,rhs:b},Ne{dst:6,lhs:a,rhs:b},Lt{dst:6,lhs:a,rhs:b},Le{dst:6,lhs:a,rhs:b},Gt{dst:6,lhs:a,rhs:b},Ge{dst:6,lhs:a,rhs:b}]);
+    }
+    ops.extend([And{dst:6,lhs:6,rhs:7},Or{dst:6,lhs:6,rhs:7},Xor{dst:6,lhs:6,rhs:7},Eq{dst:6,lhs:6,rhs:7},Ne{dst:6,lhs:6,rhs:7}]);
+    let mut rng=Rng(0x5eed1234);
+    let ints=[i64::MIN,i64::MAX,-100,-1,0,1,7,100];let uints=[0,1,3,7,8,63,64,u64::MAX,1<<63];
+    let mut runs=0;
+    for op in ops{
+        let p=program(op);
+        for k in 0..192{
+            let tape=match k%3{0=>vec![],1=>vec![Item{channel:0,value:V::I64(-8)}],_=>vec![Item{channel:1,value:V::Bool(true)}]};
+            let reference=Machine::new(p.clone(),tape.clone()).unwrap();let vm=Vm::new(p.clone(),tape).unwrap();
+            let a=if k%2==0{ints[rng.index(ints.len())]}else{rng.next()as i64};let b=ints[rng.index(ints.len())];
+            let u=uints[rng.index(uints.len())];let v=if k%2==0{uints[rng.index(uints.len())]}else{rng.next()};
+            let regs=vec![V::I64(a),V::I64(b),V::I64(13),V::U64(u),V::U64(v),V::U64(9),V::Bool(k%2==0),V::Bool(k%4<2),V::Bool(false)];
+            let fuel=(k%3)as u64;
+            let s=reference.initial(Some(regs),BTreeMap::from([(3,V::I64(9))]),fuel).unwrap();
+            check_run(&reference,&vm,s,1+k%3);runs+=1;
+        }
+    }
+    println!("E5 opcode differential runs={runs}");assert_eq!(runs,53*192);
+}
+#[test]
+fn mixed_loop_and_interventions(){
+    let src=".reg a i64\n.reg b i64\n.reg addr u64\n.reg ok bool\n.heap i64 8 0\n.channel x i64\nread a, x\nconst b, 2\nconst addr, 3\nloop:\nstore addr, a\nsub a, a, b\nemit x, a\nlt ok, a, b\nbr ok, end, loop\nend:\nload b, addr\nhalt";
+    let (reference,vm)=pair(src,vec![Item{channel:0,value:V::I64(10)}]);
+    let base=reference.run(reference.initial(None,BTreeMap::new(),50).unwrap()).unwrap();
+    let mut rng=Rng(9);
+    for k in 0..512{
+        let i=rng.index(base.states.len()-1);let mut s=base.states[i].clone();let v=V::I64((rng.next()%21)as i64-10);
+        let root=vm.import(&s).unwrap();let root=vm.intervene(&root,&[(Location::Register(1),v)]).unwrap();s.registers[1]=v;assert_eq!(root.snapshot(),s);
+        check_run(&reference,&vm,s,1+k%16);
+    }
+}
+#[test]
+fn footprint_write_only_and_address(){
+    let (r,v)=pair(".reg a i64\n.heap i64 0 0\nconst a, 7\nhalt",vec![]);
+    let s=r.initial(Some(vec![V::I64(7)]),BTreeMap::new(),2).unwrap();
+    let a=v.import(&s).unwrap();let (_,seg)=v.record(&a,2).unwrap();
+    assert!(seg.footprint().is_empty());assert_eq!(seg.writes().get(&Location::Register(0)),Some(&V::I64(7)));
+    let b=v.intervene(&a,&[(Location::Register(0),V::I64(99))]).unwrap();
+    let expanded=v.expand(&b,&seg,2).unwrap();assert_eq!(expanded.last().unwrap().0.snapshot().registers[0],V::I64(7));assert_eq!(b.snapshot().registers[0],V::I64(99));
+    assert!(!v.matches(&b,&seg,1).unwrap());
+    let (_,v)=pair(".reg addr u64\n.reg a i64\n.heap i64 8 0\nload a, addr\nhalt",vec![]);
+    let a=v.initial(Some(vec![V::U64(3),V::I64(0)]),BTreeMap::from([(3,V::I64(9)),(4,V::I64(17))]),2).unwrap();
+    let (_,seg)=v.record(&a,2).unwrap();
+    let b=v.intervene(&a,&[(Location::Register(0),V::U64(4))]).unwrap();
+    assert!(!v.matches(&b,&seg,2).unwrap());assert_eq!(v.step(&b).unwrap().0.snapshot().registers[1],V::I64(17));
+    let b=v.intervene(&a,&[(Location::Register(1),V::I64(55))]).unwrap();assert!(v.matches(&b,&seg,2).unwrap());
+}
+#[test]
+fn relative_fuel_and_output(){
+    let (r,v)=pair(".reg a i64\n.heap i64 0 0\n.channel x i64\nread a, x\nemit x, a\nhalt",vec![Item{channel:0,value:V::I64(8)}]);
+    let a=v.initial(None,BTreeMap::new(),2).unwrap();let (end,seg)=v.record(&a,2).unwrap();assert_eq!(end.status(),Status::FuelExhausted);
+    let mut s=r.initial(None,BTreeMap::new(),3).unwrap();s.output.push(Item{channel:0,value:V::I64(17)});
+    let b=v.import(&s).unwrap();let exp=v.expand(&b,&seg,2).unwrap();
+    let e=&exp.last().unwrap().0;assert_eq!(e.status(),Status::Running);assert_eq!(e.snapshot(),r.run(s.clone()).unwrap().states[2]);assert_eq!(e.output_len(),2);
+    s.cursor=1;let b=v.import(&s).unwrap();assert!(!v.matches(&b,&seg,2).unwrap());
+    let (_,other)=pair(".reg a i64\n.heap i64 0 0\n.channel x i64\nread a, x\nemit x, a\nhalt",vec![Item{channel:0,value:V::I64(8)}]);
+    let q=other.initial(None,BTreeMap::new(),3).unwrap();assert!(!other.matches(&q,&seg,2).unwrap());
+}
+#[test]
+fn host_output_limit_and_atomic_faults(){
+    let (r,v)=pair(".reg a i64\n.heap i64 0 0\n.channel x i64\nemit x, a\nhalt",vec![]);
+    let a=v.initial(None,BTreeMap::new(),2).unwrap();let (_,seg)=v.record(&a,2).unwrap();
+    let mut s=r.initial(None,BTreeMap::new(),2).unwrap();s.output=vec![Item{channel:0,value:V::I64(0)};MAX_OUTPUT];
+    let b=v.import(&s).unwrap();assert!(!v.matches(&b,&seg,2).unwrap());assert!(matches!(v.step(&b),Err(Error::Limit)));assert_eq!(b.snapshot(),s);
+    let (r,v)=pair(".reg a i64\n.reg b i64\n.heap i64 0 0\ndiv a, a, b\nhalt",vec![]);
+    let s=r.initial(Some(vec![V::I64(i64::MIN),V::I64(-1)]),BTreeMap::new(),1).unwrap();
+    check_run(&r,&v,s,1);
+}
