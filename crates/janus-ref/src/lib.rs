@@ -127,12 +127,16 @@ impl Machine {
     }
     /// A valid prefix is preserved when a host limit interrupts execution.
     pub fn run_recoverable(&self,initial:State)->Result<(Trace,Option<Error>),Error>{
+        self.run_with_history_budget(initial,HISTORY_BYTES)
+    }
+    pub fn run_with_history_budget(&self,initial:State,budget:usize)->Result<(Trace,Option<Error>),Error>{
         self.validate(&initial)?;
         fn size(s:&State)->usize{128+s.registers.len()*32+s.heap.len()*64+s.output.len()*32}
-        let mut used=size(&initial);let mut t=Trace{states:vec![initial],events:vec![]};
+        let mut used=size(&initial);if used>budget{return Err(Error::Limit);}
+        let mut t=Trace{states:vec![initial],events:vec![]};
         while t.states.last().ok_or(Error::Invariant)?.status==Status::Running{
             let (n,e)=match self.step(t.states.last().ok_or(Error::Invariant)?){Ok(x)=>x,Err(e)=>return Ok((t,Some(e)))};
-            used=match used.checked_add(size(&n)+128+(e.reads.len()+e.writes.len())*32){Some(x) if x<=HISTORY_BYTES=>x,_=>return Ok((t,Some(Error::Limit)))};
+            used=match used.checked_add(size(&n)+128+(e.reads.len()+e.writes.len())*32){Some(x) if x<=budget=>x,_=>return Ok((t,Some(Error::Limit)))};
             t.states.push(n);t.events.push(e);
         }
         Ok((t,None))
