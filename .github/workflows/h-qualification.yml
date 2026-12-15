@@ -1,7 +1,7 @@
 name: H inverse search qualification
 on:
   push:
-    branches: [feature/counterfactual-kernel]
+    branches: [feature/counterfactual-kernel, research/h-inverse-crosscheck]
 permissions:
   contents: read
 jobs:
@@ -23,5 +23,5 @@ jobs:
                   print('JANUS_FMT '+json.dumps([path,i,len(chunks),chunk],ensure_ascii=True))
           print('JANUS_FMT_END '+str(len([p for p in paths if p.endswith('.rs')])))
           PY
-      - run: cargo test --locked -p janus-vm --test search -- --nocapture
+      - run: cargo test --locked -p janus-vm --test search --test inverse --test crosscheck -- --nocapture
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
