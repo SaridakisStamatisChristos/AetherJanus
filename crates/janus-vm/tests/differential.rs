@@ -127,3 +127,35 @@ fn fuel_guard_n_minus_one_n_and_n_plus_one(){
     let (_,seg)=v.record(&a,3).unwrap();assert_eq!(seg.templates().last().unwrap().intrinsic(),Status::Halted);
     let b=v.initial(None,BTreeMap::new(),3).unwrap();assert_eq!(v.expand(&b,&seg,3).unwrap().last().unwrap().0.status(),Status::Halted);
 }
+
+#[test]
+fn generated_well_typed_mixed_programs(){
+    let mut rng=Rng(0xd1ffec7);let mut instructions_checked=0usize;
+    for _ in 0..1024{
+        let mut code=Vec::new();
+        for _ in 0..12{
+            let d=rng.index(3)as u32;let x=rng.index(3)as u32;let y=rng.index(3)as u32;
+            let u=3+rng.index(3)as u32;let c=6+rng.index(3)as u32;
+            let yes=rng.index(13)as u32;let no=rng.index(13)as u32;
+            code.push(match rng.index(19){
+                0=>Const{dst:d,value:V::I64((rng.next()%21)as i64-10)},
+                1=>Add{dst:d,lhs:x,rhs:y},2=>Sub{dst:d,lhs:x,rhs:y},3=>Mul{dst:d,lhs:x,rhs:y},4=>Div{dst:d,lhs:x,rhs:y},
+                5=>Rem{dst:d,lhs:x,rhs:y},6=>Lt{dst:c,lhs:x,rhs:y},7=>Select{dst:d,cond:c,yes:x,no:y},
+                8=>Const{dst:u,value:V::U64(rng.next()%11)},9=>Load{dst:d,index:u},10=>Store{index:u,src:x},
+                11=>Read{dst:d,channel:0},12=>Emit{channel:0,src:x},13=>Br{cond:c,yes,no},14=>Jmp{target:yes},
+                15=>Assert{cond:c},16=>Shl{dst:d,value:x,count:u},17=>Xor{dst:d,lhs:x,rhs:y},_=>Nop{},
+            });
+        }
+        code.push(Halt{});
+        let p=VerifiedProgram::verify(Program{format:VERSION.into(),registers:vec![Ty::I64,Ty::I64,Ty::I64,Ty::U64,Ty::U64,Ty::U64,Ty::Bool,Ty::Bool,Ty::Bool],heap:Heap{ty:Ty::I64,capacity:8,default:V::I64(0)},channels:vec![Channel{name:"x".into(),ty:Ty::I64}],instructions:code}).unwrap();
+        let tape=(0..rng.index(5)).map(|_|Item{channel:0,value:V::I64((rng.next()%41)as i64-20)}).collect::<Vec<_>>();
+        let reference=Machine::new(p.clone(),tape.clone()).unwrap();let vm=Vm::new(p,tape).unwrap();
+        for _ in 0..4{
+            let regs=vec![V::I64(rng.next()as i64),V::I64((rng.next()%17)as i64-8),V::I64(0),V::U64(rng.next()%10),V::U64(rng.next()%65),V::U64(0),V::Bool(rng.next()%2==0),V::Bool(rng.next()%2==0),V::Bool(false)];
+            let fuel=1+rng.next()%32;let cap=1+rng.index(16);
+            let s=reference.initial(Some(regs),BTreeMap::from([(1,V::I64(6)),(3,V::I64(-8))]),fuel).unwrap();
+            instructions_checked+=check_run(&reference,&vm,s,cap);
+        }
+    }
+    println!("E5 generated_programs=1024 runs=4096 logical_boundaries={instructions_checked}");assert!(instructions_checked>=4096);
+}
