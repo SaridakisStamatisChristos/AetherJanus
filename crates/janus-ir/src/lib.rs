@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+pub mod assembly;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
