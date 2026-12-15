@@ -10,11 +10,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
-      - run: cargo generate-lockfile
       - run: cargo test --workspace --locked
       - run: cargo run --locked -p janus-cli -- validate examples/assertion.json
       - run: cargo run --locked -p janus-cli -- run examples/assertion.json 10
-      - uses: actions/upload-artifact@v4
-        with:
-          name: initial-lockfile
-          path: Cargo.lock
