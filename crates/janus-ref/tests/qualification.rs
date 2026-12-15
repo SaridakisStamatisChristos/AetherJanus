@@ -120,3 +120,17 @@ fn controlled_edits_and_recovery(){
     let (trace,error)=m.run_with_history_budget(s.clone(),1000).unwrap();assert_eq!(error,Some(Error::Limit));assert_eq!(trace.states[0],s);assert_eq!(trace.states.len(),trace.events.len()+1);
     let halted=m.run(s).unwrap().states.pop().unwrap();assert_eq!(m.intervene(&halted,&[(R(0),V::I64(1))]),Err(Error::Terminal));
 }
+
+#[test]
+fn immutable_checked_view_and_explicit_import(){
+    let m=machine("nop",vec![]);
+    let s=m.start(Some(values()),BTreeMap::new(),1).unwrap();
+    let edited=m.edit_view(&s,&[(R(0),V::I64(12))]).unwrap();
+    assert_eq!(s.registers[0],V::I64(-7));assert_eq!(edited.registers[0],V::I64(12));
+    let (terminal,_)=m.advance(&edited).unwrap();assert_eq!(terminal.status,Status::FuelExhausted);
+    assert!(matches!(m.advance(&terminal),Err(Error::Terminal)));
+    assert!(matches!(m.edit_view(&terminal,&[(R(0),V::I64(1))]),Err(Error::Terminal)));
+    let mut detached=s.snapshot();detached.registers[0]=V::I64(99);
+    assert_eq!(s.registers[0],V::I64(-7));assert_eq!(m.import_view(detached).unwrap().registers[0],V::I64(99));
+    let t=m.run(s.snapshot()).unwrap();assert_eq!(t.view(0).unwrap().snapshot(),s.snapshot());
+}
