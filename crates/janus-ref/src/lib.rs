@@ -16,6 +16,8 @@ pub enum Fault { Overflow, DivideByZero, InvalidShift, Address, TapeExhausted, T
 pub enum Status { Running, Halted, Fault(Fault), AssertFailed, FuelExhausted }
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 pub struct Item { pub channel: u32, pub value: Value }
+/// Detached snapshot DTO. Editing this value cannot mutate a retained history.
+/// Use StateView and the checked Machine operations for controlled execution.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct State {
     program_digest:[u8;32], tape_digest:[u8;32],
@@ -30,6 +32,24 @@ pub enum Location { Register(u32), Heap(u32), Cursor }
 pub struct Event { pub pc:u32, pub reads:Vec<(Location,Value)>, pub writes:Vec<(Location,Value)>, pub emitted:Option<Item>, pub status:Status }
 #[derive(Clone, Debug, Eq, PartialEq, Serialize)]
 pub struct Trace { pub states:Vec<State>, pub events:Vec<Event> }
+
+/// Owned, read-only snapshot. An exported State is a detached DTO, not a live handle.
+/// ```compile_fail
+/// use janus_ref::StateView;
+/// fn forbidden(mut view: StateView) { view.fuel = 100; }
+/// ```
+#[derive(Clone,Debug,Eq,PartialEq)]
+pub struct StateView(State);
+impl StateView {
+    pub fn snapshot(&self)->State{self.0.clone()}
+}
+impl std::ops::Deref for StateView{
+    type Target=State;
+    fn deref(&self)->&State{&self.0}
+}
+impl Trace{
+    pub fn view(&self,index:usize)->Option<StateView>{self.states.get(index).cloned().map(StateView)}
+}
 
 pub struct Machine { program:VerifiedProgram, tape:Vec<Item>, tape_digest:[u8;32] }
 impl Machine {
@@ -49,6 +69,13 @@ impl Machine {
         heap.retain(|_,v|*v!=p.heap.default);
         Ok(State{program_digest:self.program.digest(),tape_digest:self.tape_digest,pc:0,registers,heap,cursor:0,output:vec![],step:0,fuel,status:if fuel==0{Status::FuelExhausted}else{Status::Running}})
     }
+    /// Initialize a controlled execution root.
+    pub fn start(&self,registers:Option<Vec<Value>>,heap:BTreeMap<u32,Value>,fuel:u64)->Result<StateView,Error>{self.initial(registers,heap,fuel).map(StateView)}
+    /// Explicitly import a detached snapshot as a new checked execution root.
+    /// This validates its structure, not its historical reachability.
+    pub fn import_view(&self,s:State)->Result<StateView,Error>{self.validate(&s)?;Ok(StateView(s))}
+    pub fn advance(&self,s:&StateView)->Result<(StateView,Event),Error>{let(n,e)=self.step(s)?;Ok((StateView(n),e))}
+    pub fn edit_view(&self,s:&StateView,edits:&[(Location,Value)])->Result<StateView,Error>{self.intervene(s,edits).map(StateView)}
     pub fn validate(&self,s:&State)->Result<(),Error>{
         let p=self.program.program();
         if s.program_digest!=self.program.digest() || s.tape_digest!=self.tape_digest || s.registers.len()!=p.registers.len() || s.registers.iter().zip(&p.registers).any(|(v,t)|v.ty()!=*t) ||
