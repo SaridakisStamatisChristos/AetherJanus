@@ -106,6 +106,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "janus-vm"
+version = "0.1.0"
+dependencies = [
+ "janus-ir",
+ "janus-ref",
+ "janus-store",
+]
+
+[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
