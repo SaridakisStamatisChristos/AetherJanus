@@ -2,12 +2,12 @@
   "spec": "1.0",
   "branch": "feature/counterfactual-kernel",
   "main_anchor": "8d59711d2ed63accdf002c7797f9df9313117294",
-  "verified_code_commit": "53d6958bccd917d8c00e30fce746e869f36ae03e",
-  "verified_ci_run": 49668793926,
-  "verified_tests": 59,
+  "verified_code_commit": "8678e8b8e0a63a3e1d2cb70a3964c1395f5509c0",
+  "verified_ci_run": 49670475374,
+  "verified_tests": 68,
   "expanded_test_commit": "acca86b5fda22a23075e6b8d2eccaf9ff7a04e52",
   "expanded_test_ci": 49661621580,
-  "phase": "A–F qualified",
+  "phase": "A–G qualified",
   "gate_status": {
     "A1": "VERIFIED",
     "A2": "VERIFIED",
@@ -39,9 +39,14 @@
     "F3": "VERIFIED_TESTED_SCOPE",
     "F4": "VERIFIED_TESTED_SCOPE",
     "F5": "VERIFIED_DEVELOPMENT_EXPERIMENT",
-    "G_to_L": "NOT_RUN"
+    "G1": "VERIFIED_TESTED_CONSERVATIVE_MODEL",
+    "G2": "VERIFIED_TESTED_CONSERVATIVE_MODEL",
+    "G3": "VERIFIED_TESTED_CONSERVATIVE_MODEL",
+    "G4": "VERIFIED_TESTED_CONSERVATIVE_MODEL",
+    "G5": "VERIFIED_TESTED_CONSERVATIVE_MODEL",
+    "H_to_L": "NOT_RUN"
   },
-  "next": "Reconcile queued macOS and final documentation CI, then G1-G5 causality; no merge",
+  "next": "Reconcile queued matrix and final documentation CI, then H1–H5 exact inverse execution; no merge",
   "merge_authorized": false,
   "license_approved": false,
   "followup_code_commit": "e18294394ffd50d549165d3340d34abeef81f98e",
@@ -108,5 +113,24 @@
     "new_tests": 9,
     "divergent_entry_comparisons": 512,
     "release_benchmark_passed": true
+  },
+  "g_qualification": {
+    "ci_run": 49670475374,
+    "quality_ci": 49670475305,
+    "f_regression_ci": 49670475277,
+    "kernel_ci": 49670475352,
+    "macos_status": "queued",
+    "windows_status": "in progress on formatted commit; success on prior semantic revision",
+    "new_tests": 9,
+    "seeded_histories": 256,
+    "history_adapters": [
+      "reference",
+      "delta",
+      "persistent",
+      "compact VFR"
+    ],
+    "tamper_rejection": true,
+    "necessity_scope": "explicit baseline/alternative only",
+    "final_workflow_ci": 49670565077
   }
 }
