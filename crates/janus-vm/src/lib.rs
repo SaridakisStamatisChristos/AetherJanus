@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 //! Independent dispatch and arithmetic; reference interpreter used only to validate initial snapshots.
+pub mod reuse;
 use janus_ir::{Instr, Value, VerifiedProgram};
 use janus_ref::{
     Error, Event, Fault, Item, Location, Machine, State, Status, MAX_FUEL, MAX_OUTPUT,
@@ -579,6 +580,35 @@ impl Vm {
             }
         }
         Ok(true)
+    }
+    /// Apply only the final write map and relative output; no intermediate evaluation.
+    pub fn apply_final(&self, r: &Root, s: &Segment, distance: usize) -> Result<Root, Error> {
+        if !self.matches(r, s, distance)? {
+            return Err(Error::Invariant);
+        }
+        let last = s.templates.last().ok_or(Error::Invariant)?;
+        let fuel = r.fuel() - s.len() as u64;
+        let step = r.step().checked_add(s.len() as u64).ok_or(Error::Limit)?;
+        let status = if last.intrinsic == Status::Running && fuel == 0 {
+            Status::FuelExhausted
+        } else {
+            last.intrinsic
+        };
+        let p = self.context.program().program();
+        let writes: Vec<_> = s.writes.iter().map(|(&l, &v)| (l, v)).collect();
+        let (state, _) = r.state.patch(
+            &writes,
+            &s.output,
+            p.heap.default,
+            p.heap.capacity,
+            PatchMeta {
+                pc: last.next_pc,
+                step,
+                fuel,
+                status,
+            },
+        ).map_err(storage_error)?;
+        Ok(Root { state, owner: self.context.clone() })
     }
     /// Expand a trusted in-memory template using relative effects, without evaluating opcodes.
     /// No source-branch old values or absolute output indices are retained.
