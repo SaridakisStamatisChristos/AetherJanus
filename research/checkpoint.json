@@ -2,9 +2,9 @@
   "spec": "1.0",
   "branch": "feature/counterfactual-kernel",
   "main_anchor": "8d59711d2ed63accdf002c7797f9df9313117294",
-  "verified_code_commit": "c1c2f069d5c07b0e26b12ededab4a246a129884c",
-  "verified_ci_run": 49661527831,
-  "verified_tests": 11,
+  "verified_code_commit": "acca86b5fda22a23075e6b8d2eccaf9ff7a04e52",
+  "verified_ci_run": 49661621580,
+  "verified_tests": 15,
   "expanded_test_commit": "acca86b5fda22a23075e6b8d2eccaf9ff7a04e52",
   "expanded_test_ci": 49661621580,
   "phase": "A/B",
@@ -21,7 +21,7 @@
     "B5": "PARTIAL",
     "C_to_L": "NOT_RUN"
   },
-  "next": "Reconcile expanded test CI, finish A/B outstanding checks, then C1 reversible deltas",
+  "next": "Finish outstanding A/B checks and then C1 reversible deltas",
   "merge_authorized": false,
   "license_approved": false
 }
