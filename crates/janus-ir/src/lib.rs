@@ -57,10 +57,10 @@ pub struct Heap { #[serde(rename = "type")] pub ty: Ty, pub capacity: u32, pub d
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Channel { pub name: String, #[serde(rename = "type")] pub ty: Ty }
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, tag = "op", rename_all = "UPPERCASE")]
 pub enum Instr {
-    Nop, Const { dst: u32, value: Value }, Mov { dst: u32, src: u32 },
+    Nop {}, Const { dst: u32, value: Value }, Mov { dst: u32, src: u32 },
     Add { dst: u32, lhs: u32, rhs: u32 }, Sub { dst: u32, lhs: u32, rhs: u32 },
     Mul { dst: u32, lhs: u32, rhs: u32 }, Div { dst: u32, lhs: u32, rhs: u32 }, Rem { dst: u32, lhs: u32, rhs: u32 },
     Neg { dst: u32, src: u32 },
@@ -72,7 +72,7 @@ pub enum Instr {
     Select { dst: u32, cond: u32, yes: u32, no: u32 },
     Load { dst: u32, index: u32 }, Store { index: u32, src: u32 },
     Read { dst: u32, channel: u32 }, Emit { channel: u32, src: u32 },
-    Jmp { target: u32 }, Br { cond: u32, yes: u32, no: u32 }, Assert { cond: u32 }, Halt,
+    Jmp { target: u32 }, Br { cond: u32, yes: u32, no: u32 }, Assert { cond: u32 }, Halt {},
 }
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -96,7 +96,7 @@ impl VerifiedProgram {
             if ch.name.is_empty() || ch.name.len() > 256 || !names.insert(&ch.name) { return Err("invalid or duplicate channel".into()); }
         }
         for (pc, ins) in p.instructions.iter().enumerate() {
-            if !matches!(ins, Instr::Halt | Instr::Jmp { .. } | Instr::Br { .. }) && pc+1 == p.instructions.len() {
+            if !matches!(ins, Instr::Halt { .. } | Instr::Jmp { .. } | Instr::Br { .. }) && pc+1 == p.instructions.len() {
                 return Err(format!("invalid fallthrough at {pc}"));
             }
             check(&p, ins).map_err(|e| format!("pc {pc}: {e}"))?;
@@ -115,7 +115,7 @@ fn check(p: &Program, i: &Instr) -> Result<(), String> {
     let target = |n: u32| (n as usize) < p.instructions.len();
     let same3 = |a,b,d| -> Result<bool,String> { Ok(r(a)? == r(b)? && r(b)? == r(d)?) };
     let valid = match *i {
-        Nop | Halt => true,
+        Nop { .. } | Halt { .. } => true,
         Const { dst, value } => r(dst)? == value.ty(),
         Mov { dst, src } | Not { dst, src } => r(dst)? == r(src)?,
         Neg { dst, src } => r(dst)? == Ty::I64 && r(src)? == Ty::I64,
@@ -153,21 +153,21 @@ impl Program {
 impl Instr {
     fn encode(&self,b:&mut Vec<u8>) {
         use Instr::*;
-        let (tag, args): (u8, &[u32]) = match self {
-            Nop => (0,&[]), Const{dst,value} => {b.push(1);word(b,*dst);value.encode(b);return;},
-            Mov{dst,src}=>(2,&[*dst,*src]), Add{dst,lhs,rhs}=>(3,&[*dst,*lhs,*rhs]), Sub{dst,lhs,rhs}=>(4,&[*dst,*lhs,*rhs]),
-            Mul{dst,lhs,rhs}=>(5,&[*dst,*lhs,*rhs]), Div{dst,lhs,rhs}=>(6,&[*dst,*lhs,*rhs]), Rem{dst,lhs,rhs}=>(7,&[*dst,*lhs,*rhs]),
-            Neg{dst,src}=>(8,&[*dst,*src]), And{dst,lhs,rhs}=>(9,&[*dst,*lhs,*rhs]), Or{dst,lhs,rhs}=>(10,&[*dst,*lhs,*rhs]),
-            Xor{dst,lhs,rhs}=>(11,&[*dst,*lhs,*rhs]), Not{dst,src}=>(12,&[*dst,*src]),
-            Shl{dst,value,count}=>(13,&[*dst,*value,*count]), Shr{dst,value,count}=>(14,&[*dst,*value,*count]),
-            Eq{dst,lhs,rhs}=>(15,&[*dst,*lhs,*rhs]), Ne{dst,lhs,rhs}=>(16,&[*dst,*lhs,*rhs]),
-            Lt{dst,lhs,rhs}=>(17,&[*dst,*lhs,*rhs]), Le{dst,lhs,rhs}=>(18,&[*dst,*lhs,*rhs]),
-            Gt{dst,lhs,rhs}=>(19,&[*dst,*lhs,*rhs]), Ge{dst,lhs,rhs}=>(20,&[*dst,*lhs,*rhs]),
-            Select{dst,cond,yes,no}=>(21,&[*dst,*cond,*yes,*no]), Load{dst,index}=>(22,&[*dst,*index]),
-            Store{index,src}=>(23,&[*index,*src]), Read{dst,channel}=>(24,&[*dst,*channel]), Emit{channel,src}=>(25,&[*channel,*src]),
-            Jmp{target}=>(26,&[*target]), Br{cond,yes,no}=>(27,&[*cond,*yes,*no]), Assert{cond}=>(28,&[*cond]), Halt=>(29,&[]),
+        let (tag, args): (u8, Vec<u32>) = match self {
+            Nop { .. } => (0,vec![]), Const{dst,value} => {b.push(1);word(b,*dst);value.encode(b);return;},
+            Mov{dst,src}=>(2,vec![*dst,*src]), Add{dst,lhs,rhs}=>(3,vec![*dst,*lhs,*rhs]), Sub{dst,lhs,rhs}=>(4,vec![*dst,*lhs,*rhs]),
+            Mul{dst,lhs,rhs}=>(5,vec![*dst,*lhs,*rhs]), Div{dst,lhs,rhs}=>(6,vec![*dst,*lhs,*rhs]), Rem{dst,lhs,rhs}=>(7,vec![*dst,*lhs,*rhs]),
+            Neg{dst,src}=>(8,vec![*dst,*src]), And{dst,lhs,rhs}=>(9,vec![*dst,*lhs,*rhs]), Or{dst,lhs,rhs}=>(10,vec![*dst,*lhs,*rhs]),
+            Xor{dst,lhs,rhs}=>(11,vec![*dst,*lhs,*rhs]), Not{dst,src}=>(12,vec![*dst,*src]),
+            Shl{dst,value,count}=>(13,vec![*dst,*value,*count]), Shr{dst,value,count}=>(14,vec![*dst,*value,*count]),
+            Eq{dst,lhs,rhs}=>(15,vec![*dst,*lhs,*rhs]), Ne{dst,lhs,rhs}=>(16,vec![*dst,*lhs,*rhs]),
+            Lt{dst,lhs,rhs}=>(17,vec![*dst,*lhs,*rhs]), Le{dst,lhs,rhs}=>(18,vec![*dst,*lhs,*rhs]),
+            Gt{dst,lhs,rhs}=>(19,vec![*dst,*lhs,*rhs]), Ge{dst,lhs,rhs}=>(20,vec![*dst,*lhs,*rhs]),
+            Select{dst,cond,yes,no}=>(21,vec![*dst,*cond,*yes,*no]), Load{dst,index}=>(22,vec![*dst,*index]),
+            Store{index,src}=>(23,vec![*index,*src]), Read{dst,channel}=>(24,vec![*dst,*channel]), Emit{channel,src}=>(25,vec![*channel,*src]),
+            Jmp{target}=>(26,vec![*target]), Br{cond,yes,no}=>(27,vec![*cond,*yes,*no]), Assert{cond}=>(28,vec![*cond]), Halt { .. }=>(29,vec![]),
         };
-        b.push(tag); for a in args { word(b,*a); }
+        b.push(tag); for a in args { word(b,a); }
     }
 }
 #[cfg(test)]
