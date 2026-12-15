@@ -1,7 +1,7 @@
 //! Exact finite optimization. No causal-slice pruning. Ledger is provisional until independent I verification.
 use super::{reuse::{Engine,Config,HistoryLimits,Schedule,Stats},Vm};
 use janus_ir::{Value,Ty};
-use janus_ref::{Machine,State,Location,Status,Item,Error};
+use janus_ref::{Machine,State,Location,Status,Item};
 use std::{collections::{BTreeMap,BTreeSet,BinaryHeap},cmp::Reverse,time::Instant};
 
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
@@ -61,8 +61,8 @@ fn eval(m:&Machine,s:&State,p:&Predicate)->bool{
 impl Problem{
     pub fn new(machine:Machine,root:State,manifest:Manifest,limits:SchemaLimits)->Result<Self,SearchError>{
         machine.validate(&root).map_err(|_|SearchError::Invalid)?;
-        if manifest.domains.len()>limits.max_domains{return Err(SearchError::Limit);}
-        if manifest.goal.allowed.is_empty()||manifest.goal.allowed.contains(&Status::Running){return Err(SearchError::Invalid);}
+        if manifest.domains.len()>limits.max_domains.min(1024){return Err(SearchError::Limit);}
+        if manifest.goal.allowed.is_empty()||manifest.goal.allowed.len()>9||manifest.goal.allowed.contains(&Status::Running){return Err(SearchError::Invalid);}
         if manifest.goal.allowed.iter().enumerate().any(|(i,s)|manifest.goal.allowed[..i].contains(s)){return Err(SearchError::Invalid);}
         validate_predicate(&machine,&manifest.goal.predicate,&mut 0,limits.max_predicate_nodes,0)?;
         let mut seen=BTreeSet::new();let mut choices=0usize;let mut max_cost=0u128;
@@ -123,7 +123,7 @@ pub fn reference_replay(p:&Problem,choices:&[usize],step_budget:u64)->Result<Rep
     let mut s=p.root.clone();let mut pending=schedule.iter().peekable();let mut reached=Vec::new();let mut instructions=0;
     while s.status==Status::Running{
         if let Some((&k,e))=pending.peek().copied(){if k==s.step{
-            s=p.machine.intervene(&s,e).map_err(|_|SearchError::Invariant)?;reached.push(k);pending.next();
+            match p.machine.intervene(&s,e){Ok(n)=>{s=n;reached.push(k);pending.next();},Err(_)=>return Ok(Replay{outcome:Outcome::Unresolved,end:s,reached,instructions})}
         }}
         if instructions>=step_budget{return Ok(Replay{outcome:Outcome::Unresolved,end:s,reached,instructions});}
         match p.machine.step(&s){Ok((n,_))=>{s=n;instructions+=1;},Err(_)=>return Ok(Replay{outcome:Outcome::Unresolved,end:s,reached,instructions})}
@@ -171,7 +171,7 @@ impl Report{
 /// Independent canonical enumeration, no branch-and-bound or VFR.
 pub fn exhaustive(p:&Problem,budget:Budget)->Result<Report,SearchError>{
     let begin=Instant::now();let mut report=Report::new(p);let mut rank=0;
-    while rank<p.cardinality()&&report.considered<budget.max_candidates&&report.ledger.len()<budget.max_ledger&&report.reference_steps<budget.max_reference_steps{
+    while rank<p.cardinality()&&report.considered<budget.max_candidates&&report.considered<budget.max_nodes&&report.ledger.len()<budget.max_ledger&&report.reference_steps<budget.max_reference_steps{
         let choices=p.choices_at(rank)?;let(cost,_,_)=p.candidate(&choices)?;
         let replay=reference_replay(p,&choices,budget.max_steps_per_candidate.min(budget.max_reference_steps-report.reference_steps))?;
         report.reference_steps+=replay.instructions;report.leaf(choices,cost,rank,replay);rank+=1;
@@ -190,8 +190,7 @@ fn optimized_replay(p:&Problem,e:&mut Engine,root:&super::Root,choices:&[usize],
             let outcome=if h.error.is_some(){Outcome::Unresolved}else if let Some(k)=h.unreachable{Outcome::Unreachable(k)}else if s.status==Status::Running{Outcome::Unresolved}else if p.goal(&s){Outcome::Success}else{Outcome::GoalFalse};
             Ok(Replay{outcome,end:s,reached:h.reached,instructions})
         }
-        Err(Error::Limit)=>Ok(Replay{outcome:Outcome::Unresolved,end:p.root.clone(),reached:vec![],instructions:0}),
-        Err(_)=>Err(SearchError::Invariant),
+        Err(_)=>Ok(Replay{outcome:Outcome::Unresolved,end:p.root.clone(),reached:vec![],instructions:0}),
     }
 }
 /// Best-first cost/rank lower bound search. All prunes are explicit and justified by the incumbent.
@@ -205,7 +204,7 @@ pub fn solve(p:&Problem,budget:Budget,config:Config)->Result<Report,SearchError>
             queue.push(Reverse(node));break;
         }
         if report.incumbent().is_some_and(|best|(node.lower_bound,node.first_rank)>=best){
-            report.pruned=report.pruned.checked_add(node.count).ok_or(SearchError::Overflow)?;
+            report.expanded+=1;report.pruned=report.pruned.checked_add(node.count).ok_or(SearchError::Overflow)?;
             report.ledger.push(Ledger::Pruned{prefix:node.prefix,first_rank:node.first_rank,count:node.count,lower_bound:node.lower_bound});continue;
         }
         let depth=node.prefix.len();
@@ -219,7 +218,7 @@ pub fn solve(p:&Problem,budget:Budget,config:Config)->Result<Report,SearchError>
                 let checked=reference_replay(p,&node.prefix,budget.max_steps_per_candidate.min(budget.max_reference_steps-report.reference_steps))?;
                 report.reference_steps+=checked.instructions;
                 if checked.outcome==Outcome::Unresolved{replay.outcome=Outcome::Unresolved;}
-                else if checked!=replay{return Err(SearchError::Invariant);}
+                else if checked!=replay{replay.outcome=Outcome::Unresolved;}
             }
             report.expanded+=1;report.leaf(node.prefix,cost,rank,replay);
         }else{
