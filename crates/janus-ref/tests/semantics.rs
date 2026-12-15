@@ -540,7 +540,15 @@ fn independent_state_and_tape_hash_vectors() {
     let p = janus_ir::assembly::compile(".reg a i64\n.heap i64 0 0\nhalt").unwrap();
     let m = Machine::new(p, vec![]).unwrap();
     let s = m.initial(None, BTreeMap::new(), 1).unwrap();
-    let hex = |a: [u8; 32]| a.iter().map(|b| format!("{b:02x}")).collect::<String>();
+    let hex = |a: [u8; 32]| {
+        const DIGITS: &[u8; 16] = b"0123456789abcdef";
+        let mut out = String::with_capacity(64);
+        for b in a {
+            out.push(char::from(DIGITS[(b >> 4) as usize]));
+            out.push(char::from(DIGITS[(b & 15) as usize]));
+        }
+        out
+    };
     assert_eq!(
         hex(s.context().1),
         "f33ecd2b1df33155e445391ca2fc3146f5937e198810cc5cb2df7c982cffe96a"
