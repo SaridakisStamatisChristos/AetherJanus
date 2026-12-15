@@ -2,12 +2,12 @@
   "spec": "1.0",
   "branch": "feature/counterfactual-kernel",
   "main_anchor": "8d59711d2ed63accdf002c7797f9df9313117294",
-  "verified_code_commit": "d0debfc91920d83facba53c6336eb4aacd7529b8",
-  "verified_ci_run": 49662928105,
-  "verified_tests": 21,
+  "verified_code_commit": "4cc3c7be0206fc6d7cefec2296b34d0a1c7b4f4e",
+  "verified_ci_run": 49664391135,
+  "verified_tests": 32,
   "expanded_test_commit": "acca86b5fda22a23075e6b8d2eccaf9ff7a04e52",
   "expanded_test_ci": 49661621580,
-  "phase": "A/B/C",
+  "phase": "A/B/C/D",
   "gate_status": {
     "A1": "VERIFIED",
     "A2": "VERIFIED_CORE",
@@ -24,11 +24,27 @@
     "C3": "VERIFIED_TESTED_SCOPE",
     "C4": "VERIFIED_TESTED_SCOPE",
     "C5": "VERIFIED_TESTED_SCOPE",
-    "D_to_L": "NOT_RUN"
+    "D1": "VERIFIED_TESTED_SCOPE",
+    "D2": "VERIFIED_TESTED_SCOPE",
+    "D3": "VERIFIED_TESTED_SCOPE",
+    "D4": "VERIFIED_TESTED_SCOPE",
+    "D5": "VERIFIED_LOGICAL_FIXTURE",
+    "E_to_L": "NOT_RUN"
   },
-  "next": "Reconcile followup CI, close residual A/B gates, then D1 persistent registers/heap",
+  "next": "Close residual A/B qualification and execute E1 independent optimized evaluator, then E2-E5",
   "merge_authorized": false,
   "license_approved": false,
   "followup_code_commit": "e18294394ffd50d549165d3340d34abeef81f98e",
-  "followup_ci": 49663022644
+  "followup_ci": 49663022644,
+  "storage_fixture": {
+    "registers": 4096,
+    "logical_instructions": 257,
+    "objects": 258,
+    "unique_trie_nodes": 16659,
+    "snapshots_payload_bytes": 16951632,
+    "persistent_estimated_bytes": 806520,
+    "ci_run": 49664391135,
+    "rss_measured": false
+  },
+  "followup_ci_status": "success"
 }
