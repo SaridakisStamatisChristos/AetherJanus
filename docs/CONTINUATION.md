@@ -6,7 +6,7 @@ Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711
 
 - Verified code commit `c1c2f069d5c07b0e26b12ededab4a246a129884c`: [CI 49661527831](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49661527831), success. 5 IR/assembly tests and 6 reference integration tests passed; locked workspace test, CLI validate and CLI run completed successfully. Assertion example: AssertFailed at step 4, pc 3, fuel 6.
 - Prior locked build `13347d2854d40b6342788226d2069ed519067717`: CI 49661341537 success.
-- Expanded reference suite commit `acca86b5fda22a23075e6b8d2eccaf9ff7a04e52`: CI 49661621580 was in progress at checkpoint; reconcile before promotion.
+- Latest verified code commit `acca86b5fda22a23075e6b8d2eccaf9ff7a04e52`: [CI 49661621580](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49661621580) SUCCESS; 5 IR/assembly + 10 reference integration tests (15 total), CLI smoke checks passed.
 - Original compile failure CI 49661055339 is superseded by corrected kernel CI 49661108191, success. Cargo.lock recovered from the latter run's artifact 16935602748. Dependency resolution is now locked.
 
 ## Gate matrix (scope explicitly limited)
@@ -19,8 +19,8 @@ Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711
 | A4 | PARTIAL | Canonical program SHA-256 golden vector; state/tape encoding implemented, decoder and cross-platform vectors outstanding |
 | A5 | PARTIAL | Linux CI and assertion fixture; formatting/lint and expanded fixtures outstanding |
 | B1 | VERIFIED for tested cases | 405 signed and 245 unsigned arithmetic comparisons against widened independent arithmetic |
-| B2 | PARTIAL | All memory/control operations implemented; expanded opcode suite awaiting CI |
-| B3 | PARTIAL | Tape, effects, atomic faults, fuel semantics implemented and tested; expanded boundary cases awaiting CI |
+| B2 | PARTIAL | All memory/control operations implemented; expanded opcode suite passed CI 49661621580 |
+| B3 | PARTIAL | Tape, effects, atomic faults, fuel semantics implemented and tested; expanded boundary cases passed CI 49661621580 |
 | B4 | PARTIAL | Full snapshot trace and access lists; resource-limited partial recovery and immutable public state views outstanding |
 | B5 | PARTIAL | Independent widened arithmetic oracle and explicit golden examples; full independent opcode oracle not complete |
 | C–L | NOT RUN | No implementation claim |
@@ -29,7 +29,7 @@ No formal verification, performance, VFR, certificate or full release claim.
 
 ## Next action
 
-1. Reconcile CI 49661621580 and current branch head; repair failures without weakening checks.
+1. Confirm current branch head and any documentation-only CI; last code CI 49661621580 passed.
 2. Finish A4/A5 and B5, including canonical state/tape vectors, strict parser adversaries, formatting/lint, and independent reference coverage. Make public state mutation controlled and preserve partial history on resource errors.
 3. Proceed C1–C5: reversible deltas, checkpoints, immutable branch handles, atomic typed edits, seek/undo/redo, randomized isolation tests. Preserve reference VM.
 
