@@ -72,6 +72,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "janus-history"
+version = "0.1.0"
+dependencies = [
+ "janus-ir",
+ "janus-ref",
+]
+
+[[package]]
 name = "janus-ir"
 version = "0.1.0"
 dependencies = [

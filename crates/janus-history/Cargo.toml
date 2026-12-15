@@ -1,0 +1,9 @@
+[package]
+name = "janus-history"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+janus-ir.workspace = true
+janus-ref.workspace = true

@@ -49,7 +49,7 @@ impl Machine {
         heap.retain(|_,v|*v!=p.heap.default);
         Ok(State{program_digest:self.program.digest(),tape_digest:self.tape_digest,pc:0,registers,heap,cursor:0,output:vec![],step:0,fuel,status:if fuel==0{Status::FuelExhausted}else{Status::Running}})
     }
-    fn validate(&self,s:&State)->Result<(),Error>{
+    pub fn validate(&self,s:&State)->Result<(),Error>{
         let p=self.program.program();
         if s.program_digest!=self.program.digest() || s.tape_digest!=self.tape_digest || s.registers.len()!=p.registers.len() || s.registers.iter().zip(&p.registers).any(|(v,t)|v.ty()!=*t) ||
            s.heap.iter().any(|(k,v)|*k>=p.heap.capacity||v.ty()!=p.heap.ty||*v==p.heap.default) ||
@@ -122,16 +122,20 @@ impl Machine {
         Ok((n,e))
     }
     pub fn run(&self,initial:State)->Result<Trace,Error>{
+        let (trace,error)=self.run_recoverable(initial)?;
+        match error {Some(e)=>Err(e),None=>Ok(trace)}
+    }
+    /// A valid prefix is preserved when a host limit interrupts execution.
+    pub fn run_recoverable(&self,initial:State)->Result<(Trace,Option<Error>),Error>{
         self.validate(&initial)?;
         fn size(s:&State)->usize{128+s.registers.len()*32+s.heap.len()*64+s.output.len()*32}
         let mut used=size(&initial);let mut t=Trace{states:vec![initial],events:vec![]};
         while t.states.last().ok_or(Error::Invariant)?.status==Status::Running{
-            let (n,e)=self.step(t.states.last().ok_or(Error::Invariant)?)?;
-            used=used.checked_add(size(&n)+128+(e.reads.len()+e.writes.len())*32).ok_or(Error::Limit)?;
-            if used>HISTORY_BYTES{return Err(Error::Limit);}
+            let (n,e)=match self.step(t.states.last().ok_or(Error::Invariant)?){Ok(x)=>x,Err(e)=>return Ok((t,Some(e)))};
+            used=match used.checked_add(size(&n)+128+(e.reads.len()+e.writes.len())*32){Some(x) if x<=HISTORY_BYTES=>x,_=>return Ok((t,Some(Error::Limit)))};
             t.states.push(n);t.events.push(e);
         }
-        Ok(t)
+        Ok((t,None))
     }
 }
 fn arithmetic(i:&Instr,a:Value,b:Value)->Result<Result<Value,Fault>,Error>{
