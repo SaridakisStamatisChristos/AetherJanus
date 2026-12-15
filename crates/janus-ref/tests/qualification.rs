@@ -33,7 +33,8 @@ fn independent_specification_opcode_table() {
     let v = V::U64(2);
     let t = V::Bool(true);
     let f = V::Bool(false);
-    let cases: Vec<(&str, Vec<(Location, V)>, Vec<(Location, V)>, u32, Status)> = vec![
+    type Witness = (&'static str, Vec<(Location, V)>, Vec<(Location, V)>, u32, Status);
+    let cases: Vec<Witness> = vec![
         ("nop", vec![], vec![], 1, Status::Running),
         (
             "const d, -12",
