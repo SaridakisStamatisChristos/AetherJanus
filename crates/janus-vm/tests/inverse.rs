@@ -72,7 +72,7 @@ fn terminal_policy_requires_explicit_permission(){
     let fault=Status::Fault(Fault::DivideByZero);
     let p=Problem::new(&m,&root,Manifest{goal:vec![Expr::Status(fault)],allowed_status:vec![fault],..Manifest::default()},SchemaLimits::default()).unwrap();
     assert_eq!(agree(&p).1.verdict,Verdict::Optimal);
-    let mut mfest=Manifest::default();mfest.allowed_status=vec![Status::FuelExhausted];mfest.goal=vec![Expr::Fuel(Cmp::Eq,0)];
+    let mfest=Manifest{allowed_status:vec![Status::FuelExhausted],goal:vec![Expr::Fuel(Cmp::Eq,0)],..Manifest::default()};
     let root=m.initial(Some(vec![V::I64(2),V::I64(1)]),BTreeMap::new(),1).unwrap();
     let p=Problem::new(&m,&root,mfest,SchemaLimits::default()).unwrap();assert_eq!(agree(&p).1.verdict,Verdict::Optimal);
 }
