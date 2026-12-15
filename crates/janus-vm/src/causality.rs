@@ -158,6 +158,7 @@ pub fn replay(machine:&Machine,initial:&State,schedule:&reuse::Schedule,limits:L
     let mut t=Timeline::new(machine,initial,limits)?;
     let mut pending=schedule.iter().peekable();
     while t.end.status==Status::Running{
+        if t.entries.len()>=limits.max_events{t.error=Some(Error::Limit);break;}
         if let Some((&step,edits))=pending.peek().copied(){
             if step==t.end.step{
                 let n=machine.intervene(&t.end,edits)?;
@@ -166,6 +167,7 @@ pub fn replay(machine:&Machine,initial:&State,schedule:&reuse::Schedule,limits:L
                 t.reached.push(step);pending.next();
             }
         }
+        if t.entries.len()>=limits.max_events{t.error=Some(Error::Limit);break;}
         match machine.step(&t.end){
             Ok((n,e))=>if let Err(err)=t.push(Action::Guest(e),n,limits){t.error=Some(err);break;},
             Err(e)=>{t.error=Some(e);break;}
@@ -328,7 +330,7 @@ pub struct Comparison {
 pub fn compare(a:&Timeline,b:&Timeline)->Result<Comparison,Error>{
     let same_context=a.program==b.program&&a.tape==b.tape;
     let same_root=same_context&&a.initial==b.initial;
-    if !same_context{return Err(Error::Invariant);}
+    if a.program!=b.program{return Err(Error::Invariant);}
     let common_prefix=if same_root{a.entries.iter().zip(&b.entries).take_while(|(x,y)|x==y).count()}else{0};
     let first_divergence=(!same_root||common_prefix<a.entries.len()||common_prefix<b.entries.len()).then_some(common_prefix);
     let mut cells=Vec::new();
@@ -349,18 +351,32 @@ pub fn compare(a:&Timeline,b:&Timeline)->Result<Comparison,Error>{
 pub enum Finding { Changed, Unchanged, Satisfied, NotSatisfied, Unknown }
 #[derive(Clone,Debug,Eq,PartialEq)]
 pub struct Trial { pub finding:Finding, pub baseline:Option<Observed>, pub alternative:Option<Observed>, pub reached:Vec<u64>, pub unreachable:Option<u64>, pub error:Option<Error>, pub baseline_error:Option<Error>, pub baseline_unreachable:Option<u64> }
+struct TrialRun {
+    value:Option<Observed>,
+    reached:Vec<u64>,
+    unreachable:Option<u64>,
+    error:Option<Error>,
+}
+fn run_trial(machine:&Machine,root:&State,schedule:&reuse::Schedule,observation:Observation,limits:Limits)->Result<TrialRun,Error>{
+    match replay(machine,root,schedule,limits){
+        Ok(t)=>{
+            let value=if t.complete(){Some(observe(&t,observation)?)}else{None};
+            Ok(TrialRun{value,reached:t.reached,unreachable:t.unreachable,error:t.error})
+        }
+        Err(Error::Limit)=>Ok(TrialRun{value:None,reached:Vec::new(),unreachable:None,error:Some(Error::Limit)}),
+        Err(e)=>Err(e),
+    }
+}
 /// Necessity is conditional on this explicit alternative, not all possible interventions.
 pub fn necessity(machine:&Machine,root:&State,baseline:&reuse::Schedule,alternative:&reuse::Schedule,observation:Observation,limits:Limits)->Result<Trial,Error>{
-    let a=replay(machine,root,baseline,limits)?;let b=replay(machine,root,alternative,limits)?;
-    let x=if a.complete(){Some(observe(&a,observation)?)}else{None};
-    let y=if b.complete(){Some(observe(&b,observation)?)}else{None};
-    let finding=match(x,y){(Some(x),Some(y))=>if x==y{Finding::Unchanged}else{Finding::Changed},_=>Finding::Unknown};
-    Ok(Trial{finding,baseline:x,alternative:y,reached:b.reached,unreachable:b.unreachable,error:b.error,baseline_error:a.error,baseline_unreachable:a.unreachable})
+    let a=run_trial(machine,root,baseline,observation,limits)?;
+    let b=run_trial(machine,root,alternative,observation,limits)?;
+    let finding=match(a.value,b.value){(Some(x),Some(y))=>if x==y{Finding::Unchanged}else{Finding::Changed},_=>Finding::Unknown};
+    Ok(Trial{finding,baseline:a.value,alternative:b.value,reached:b.reached,unreachable:b.unreachable,error:b.error,baseline_error:a.error,baseline_unreachable:a.unreachable})
 }
 /// Sufficiency of exactly this named schedule under the fixed model/root/context.
 pub fn sufficiency(machine:&Machine,root:&State,edits:&reuse::Schedule,observation:Observation,goal:Observed,limits:Limits)->Result<Trial,Error>{
-    let t=replay(machine,root,edits,limits)?;
-    let value=if t.complete(){Some(observe(&t,observation)?)}else{None};
-    let finding=match value{Some(x) if x==goal=>Finding::Satisfied,Some(_)=>Finding::NotSatisfied,None=>Finding::Unknown};
-    Ok(Trial{finding,baseline:None,alternative:value,reached:t.reached,unreachable:t.unreachable,error:t.error,baseline_error:None,baseline_unreachable:None})
+    let t=run_trial(machine,root,edits,observation,limits)?;
+    let finding=match t.value{Some(x) if x==goal=>Finding::Satisfied,Some(_)=>Finding::NotSatisfied,None=>Finding::Unknown};
+    Ok(Trial{finding,baseline:None,alternative:t.value,reached:t.reached,unreachable:t.unreachable,error:t.error,baseline_error:None,baseline_unreachable:None})
 }
