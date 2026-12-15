@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/janus-ir", "crates/janus-ref", "crates/janus-cli", "crates/janus-history"]
+members = ["crates/janus-ir", "crates/janus-ref", "crates/janus-cli", "crates/janus-history", "crates/janus-store"]
 resolver = "2"
 
 [workspace.package]
@@ -14,3 +14,4 @@ sha2 = "=0.10.8"
 janus-ir = { path = "crates/janus-ir" }
 janus-ref = { path = "crates/janus-ref" }
 janus-history = { path = "crates/janus-history" }
+janus-store = { path = "crates/janus-store" }
