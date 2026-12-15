@@ -303,11 +303,13 @@ impl VerifiedProgram {
         self.program.canonical_bytes()
     }
     pub fn digest_hex(&self) -> String {
-        self.digest.iter().fold(String::with_capacity(64), |mut out, b| {
-            use std::fmt::Write;
-            write!(&mut out, "{b:02x}").expect("writing to String cannot fail");
-            out
-        })
+        self.digest
+            .iter()
+            .fold(String::with_capacity(64), |mut out, b| {
+                use std::fmt::Write;
+                write!(&mut out, "{b:02x}").expect("writing to String cannot fail");
+                out
+            })
     }
 }
 fn check(p: &Program, i: &Instr) -> Result<(), String> {
