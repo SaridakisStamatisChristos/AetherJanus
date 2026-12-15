@@ -47,7 +47,7 @@ fn address_tape_control_and_output_order() {
 }
 #[test]
 fn terminal_fault_and_default_heap_origins() {
-    let m=machine(".reg a i64\n.reg addr u64\n.heap i64 8 0\nload a, addr\nread a, x\nhalt\n.channel x i64",vec![]);
+    let m=machine(".reg a i64\n.reg addr u64\n.heap i64 8 0\n.channel x i64\nload a, addr\nread a, x\nhalt",vec![]);
     let root=m.initial(Some(vec![V::I64(0),V::U64(4)]),BTreeMap::new(),5).unwrap();
     let t=c::replay(&m,&root,&Schedule::new(),Limits::default()).unwrap();
     assert_eq!(t.end().status,Status::Fault(Fault::TapeExhausted));
