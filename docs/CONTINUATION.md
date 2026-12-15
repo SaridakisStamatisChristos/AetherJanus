@@ -1,4 +1,4 @@
-# AetherJanus continuation — A/B
+# AetherJanus continuation — A/B/C
 
 Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711d2ed63accdf002c7797f9df9313117294` (README only). No merge or release authorization. License remains pending owner approval.
 
@@ -23,15 +23,23 @@ Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711
 | B3 | PARTIAL | Tape, effects, atomic faults, fuel semantics implemented and tested; expanded boundary cases passed CI 49661621580 |
 | B4 | PARTIAL | Full snapshot trace and access lists; resource-limited partial recovery and immutable public state views outstanding |
 | B5 | PARTIAL | Independent widened arithmetic oracle and explicit golden examples; full independent opcode oracle not complete |
-| C–L | NOT RUN | No implementation claim |
+| C1–C5 | VERIFIED (tested scope) | CI 49662928105; reversible deltas, checkpoints, forks, atomic edits, seek/undo/redo, 256 seeded fork/suffix comparisons |
+| D–L | NOT RUN | No implementation claim |
 
 No formal verification, performance, VFR, certificate or full release claim.
 
+## Campaign C evidence
+
+- Code commit `d0debfc91920d83facba53c6336eb4aacd7529b8`: [CI 49662928105](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49662928105) SUCCESS, 21 tests (6 history, 5 IR, 10 reference). All history gates exercised in the tested scope. 256 seeded branches compared at every suffix boundary to the snapshot oracle.
+- Prior documentation checkpoint CI 49661813419 passed.
+- Additional state/tape golden vectors and recoverable reference history budget at `e18294394ffd50d549165d3340d34abeef81f98e`; CI 49663022644 must be reconciled before relying on these changes.
+- IDs are local arena handles, not content-addressed. Persistent roots, collision-safe deduplication and GC are D. Reference history resource limits are logical estimates, not RSS bounds.
+
 ## Next action
 
-1. Confirm current branch head and any documentation-only CI; last code CI 49661621580 passed.
+1. Confirm current branch head and CI 49663022644; retain last successful C code evidence.
 2. Finish A4/A5 and B5, including canonical state/tape vectors, strict parser adversaries, formatting/lint, and independent reference coverage. Make public state mutation controlled and preserve partial history on resource errors.
-3. Proceed C1–C5: reversible deltas, checkpoints, immutable branch handles, atomic typed edits, seek/undo/redo, randomized isolation tests. Preserve reference VM.
+3. Proceed D1–D5: persistent register/heap and output roots, content-addressed history identity, GC/limits, storage measurement. Preserve the snapshot oracle and C history baseline. Do not promote full A/B gate status without independent evidence.
 
 Commands: `cargo test --workspace --locked`; `cargo run --locked -p janus-cli -- validate examples/assertion.json`; `cargo run --locked -p janus-cli -- run examples/assertion.json 10`.
 
