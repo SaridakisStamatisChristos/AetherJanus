@@ -42,6 +42,16 @@ fn thousand_forks_each_workload() {
             .states
             .pop()
             .unwrap();
+        let output = match kind {
+            "arithmetic" => 65,
+            "memory" => 1057,
+            "branching" => 1,
+            _ => unreachable!(),
+        };
+        assert_eq!(expected.output.len(), 1);
+        assert_eq!(expected.output[0].channel, 0);
+        assert_eq!(expected.output[0].value, V::I64(output));
+        println!("F5 oracle workload={kind} output_i64={output} status=Halted");
         let suffix = expected.step - checkpoint.step;
         let begin = Instant::now();
         for i in 0..N {
