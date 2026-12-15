@@ -96,3 +96,57 @@ fn control_select_shift_and_boolean(){
     assert_eq!(t.states.last().unwrap().registers[3],Value::I64(0));
     assert_eq!(t.events.iter().map(|e|e.pc).collect::<Vec<_>>(),vec![0,1,2,3,4,6,7]);
 }
+
+#[test]
+fn context_mismatch_rejected(){
+    let p=vec![Halt{}];
+    let a=machine(vec![I64],p.clone(),vec![]);
+    let b=machine(vec![I64],p,vec![Item{channel:0,value:Value::I64(0)}]);
+    let c=machine(vec![I64],vec![Nop{},Halt{}],vec![]);
+    let s=a.initial(None,BTreeMap::new(),1).unwrap();
+    assert!(b.step(&s).is_err());assert!(c.step(&s).is_err());
+    let t=a.initial(None,BTreeMap::new(),1).unwrap();
+    assert_eq!(s.digest(),t.digest());
+    let mut t=t;t.registers[0]=Value::I64(1);
+    assert_ne!(s.digest(),t.digest());
+}
+#[test]
+fn remaining_bitwise_and_comparisons(){
+    use Value as V;
+    for (op,expected) in [
+        (And{dst:2,lhs:0,rhs:1},0b1000),
+        (Or{dst:2,lhs:0,rhs:1},0b1110),
+        (Xor{dst:2,lhs:0,rhs:1},0b0110),
+    ] {assert_eq!(binary(op,V::U64(0b1010),V::U64(0b1100)),(V::U64(expected),Status::Running));}
+    let ops=[(Eq{dst:2,lhs:0,rhs:1},false),(Ne{dst:2,lhs:0,rhs:1},true),(Lt{dst:2,lhs:0,rhs:1},true),(Le{dst:2,lhs:0,rhs:1},true),(Gt{dst:2,lhs:0,rhs:1},false),(Ge{dst:2,lhs:0,rhs:1},false)];
+    for (op,expected) in ops{
+        let m=machine(vec![I64,I64,Bool],vec![op,Halt{}],vec![]);
+        let s=m.initial(Some(vec![V::I64(-1),V::I64(1),V::Bool(false)]),BTreeMap::new(),2).unwrap();
+        assert_eq!(m.step(&s).unwrap().0.registers[2],V::Bool(expected));
+    }
+}
+#[test]
+fn shift_negate_and_exhaustion_faults(){
+    use Value as V;
+    let m=machine(vec![I64,U64],vec![Shl{dst:0,value:0,count:1},Halt{}],vec![]);
+    for (x,c,expected,status) in [(i64::MAX,1,-2,Status::Running),(3,63,i64::MIN,Status::Running),(3,64,3,Status::Fault(Fault::InvalidShift))]{
+        let s=m.initial(Some(vec![V::I64(x),V::U64(c)]),BTreeMap::new(),2).unwrap();
+        let (n,_)=m.step(&s).unwrap();assert_eq!((n.registers[0],n.status),(V::I64(expected),status));
+    }
+    let m=machine(vec![I64],vec![Neg{dst:0,src:0},Halt{}],vec![]);
+    let s=m.initial(Some(vec![V::I64(i64::MIN)]),BTreeMap::new(),1).unwrap();
+    assert_eq!(m.step(&s).unwrap().0.status,Status::Fault(Fault::Overflow));
+    let m=machine(vec![I64],vec![Read{dst:0,channel:0},Halt{}],vec![]);
+    let s=m.initial(None,BTreeMap::new(),1).unwrap();
+    assert_eq!(m.step(&s).unwrap().0.status,Status::Fault(Fault::TapeExhausted));
+}
+#[test]
+fn move_noop_jump_and_heap_default(){
+    use Value as V;
+    let m=machine(vec![U64,I64,I64],vec![Nop{},Mov{dst:2,src:1},Store{index:0,src:2},Jmp{target:5},Halt{},Load{dst:1,index:0},Halt{}],vec![]);
+    let t=m.run(m.initial(Some(vec![V::U64(2),V::I64(0),V::I64(9)]),BTreeMap::from([(2,V::I64(9))]),6).unwrap()).unwrap();
+    assert_eq!(t.states.last().unwrap().status,Status::Halted);
+    assert_eq!(t.events.iter().map(|e|e.pc).collect::<Vec<_>>(),vec![0,1,2,3,5,6]);
+    assert!(t.states[3].heap.is_empty());
+    assert_eq!(t.events[2].writes,vec![(Location::Heap(2),V::I64(0))]);
+}
