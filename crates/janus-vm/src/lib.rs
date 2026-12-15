@@ -596,19 +596,25 @@ impl Vm {
         };
         let p = self.context.program().program();
         let writes: Vec<_> = s.writes.iter().map(|(&l, &v)| (l, v)).collect();
-        let (state, _) = r.state.patch(
-            &writes,
-            &s.output,
-            p.heap.default,
-            p.heap.capacity,
-            PatchMeta {
-                pc: last.next_pc,
-                step,
-                fuel,
-                status,
-            },
-        ).map_err(storage_error)?;
-        Ok(Root { state, owner: self.context.clone() })
+        let (state, _) = r
+            .state
+            .patch(
+                &writes,
+                &s.output,
+                p.heap.default,
+                p.heap.capacity,
+                PatchMeta {
+                    pc: last.next_pc,
+                    step,
+                    fuel,
+                    status,
+                },
+            )
+            .map_err(storage_error)?;
+        Ok(Root {
+            state,
+            owner: self.context.clone(),
+        })
     }
     /// Expand a trusted in-memory template using relative effects, without evaluating opcodes.
     /// No source-branch old values or absolute output indices are retained.
