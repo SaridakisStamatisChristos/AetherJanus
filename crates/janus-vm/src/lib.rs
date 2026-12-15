@@ -4,7 +4,7 @@ use janus_ir::{Instr, Value, VerifiedProgram};
 use janus_ref::{
     Error, Event, Fault, Item, Location, Machine, State, Status, MAX_FUEL, MAX_OUTPUT,
 };
-use janus_store::{PersistentState, StoreError};
+use janus_store::{PatchMeta, PersistentState, StoreError};
 use std::{
     collections::{BTreeMap, BTreeSet},
     sync::Arc,
@@ -282,10 +282,12 @@ impl Vm {
                 &[],
                 p.heap.default,
                 p.heap.capacity,
-                r.pc(),
-                r.step(),
-                r.fuel(),
-                r.status(),
+                PatchMeta {
+                    pc: r.pc(),
+                    step: r.step(),
+                    fuel: r.fuel(),
+                    status: r.status(),
+                },
             )
             .map_err(storage_error)?;
         Ok(Root {
@@ -498,10 +500,12 @@ impl Vm {
                 t.event.emitted.as_slice(),
                 p.heap.default,
                 p.heap.capacity,
-                t.next_pc,
-                step,
-                fuel,
-                status,
+                PatchMeta {
+                    pc: t.next_pc,
+                    step,
+                    fuel,
+                    status,
+                },
             )
             .map_err(storage_error)?;
         let mut event = t.event.clone();
