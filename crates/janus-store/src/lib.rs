@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! Immutable path-copy radix trees. The reference bridge scans owned snapshots.
 use janus_ir::Value;
-use janus_ref::{Item,State};
+use janus_ref::{Item,State,Status,Location,MAX_OUTPUT};
 use std::{collections::{BTreeMap,BTreeSet},mem::size_of,sync::Arc};
 type Link<T> = Option<Arc<Node<T>>>;
 enum Node<T>{Branch(Link<T>,Link<T>),Leaf(T)}
@@ -45,7 +45,7 @@ impl<T:Copy+Eq> Trie<T>{
 #[derive(Clone)]
 pub struct PersistentState{meta:State,registers:Trie<Value>,heap:Trie<Value>,output:Trie<Item>,register_len:u32,output_len:u32}
 #[derive(Clone,Copy,Debug,Eq,PartialEq)]
-pub enum StoreError{Shape,Context,OutputPrefix}
+pub enum StoreError{Shape,Context,OutputPrefix,Limit}
 #[derive(Default,Debug)]
 pub struct Accounting{seen:BTreeSet<usize>,pub bytes:usize,pub unique_nodes:usize}
 impl PersistentState{
@@ -63,6 +63,28 @@ impl PersistentState{
     pub fn heap_cell(&self,i:u32)->Option<Value>{self.heap.get(i)}
     pub fn output_at(&self,i:u32)->Option<Item>{self.output.get(i)}
     pub fn step(&self)->u64{self.meta.step}
+    pub fn pc(&self)->u32{self.meta.pc}
+    pub fn fuel(&self)->u64{self.meta.fuel}
+    pub fn status(&self)->Status{self.meta.status}
+    pub fn cursor(&self)->u64{self.meta.cursor}
+    pub fn output_len(&self)->u32{self.output_len}
+    pub fn context(&self)->([u8;32],[u8;32]){self.meta.context()}
+    /// Low-level storage primitive. The caller must enforce program semantics.
+    /// All mutations are confined to a detached root; failures leave self unchanged.
+    pub fn patch(&self,writes:&[(Location,Value)],emitted:&[Item],heap_default:Value,heap_capacity:u32,pc:u32,step:u64,fuel:u64,status:Status)->Result<(Self,usize),StoreError>{
+        if self.output_len as usize+emitted.len()>MAX_OUTPUT{return Err(StoreError::Limit);}
+        let mut next=self.clone();let mut bytes=size_of::<Self>();
+        for &(loc,v) in writes{
+            match loc{
+                Location::Register(i)=>{if next.register(i).map(Value::ty)!=Some(v.ty()){return Err(StoreError::Shape);}bytes+=next.registers.set(i,Some(v));}
+                Location::Heap(i)=>{if i>=heap_capacity||v.ty()!=heap_default.ty(){return Err(StoreError::Shape);}bytes+=next.heap.set(i,(v!=heap_default).then_some(v));}
+                Location::Cursor=>{let Value::U64(c)=v else{return Err(StoreError::Shape);};next.meta.cursor=c;}
+            }
+        }
+        for &item in emitted{bytes+=next.output.set(next.output_len,Some(item));next.output_len+=1;}
+        next.meta.pc=pc;next.meta.step=step;next.meta.fuel=fuel;next.meta.status=status;
+        Ok((next,bytes))
+    }
     pub fn materialize(&self)->State{
         let mut s=self.meta.clone();s.registers.reserve(self.register_len as usize);s.output.reserve(self.output_len as usize);
         self.registers.each(|_,v|s.registers.push(v));self.heap.each(|i,v|{s.heap.insert(i,v);});self.output.each(|_,v|s.output.push(v));s
