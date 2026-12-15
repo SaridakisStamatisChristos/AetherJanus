@@ -124,3 +124,27 @@ fn seeded_interventions_reference_compact_graph_equality() {
         assert_eq!(Graph::build(&a,Limits::default()).unwrap().nodes(),Graph::build(&b,Limits::default()).unwrap().nodes());
     }
 }
+
+#[test]
+fn actual_ancestry_and_all_history_backends() {
+    use janus_history::{History, Edit, Target, persistent::PersistentHistory};
+    let p=assembly::compile(".reg a i64\n.reg b i64\n.heap i64 0 0\nnop\nmov b, a\nhalt").unwrap();
+    let m=Machine::new(p.clone(),vec![]).unwrap();
+    let root=m.initial(None,BTreeMap::new(),5).unwrap();
+    let schedule=Schedule::from([(1,vec![(L::Register(0),V::I64(19))])]);
+    let expected=c::replay(&m,&root,&schedule,Limits::default()).unwrap();
+    let edit=Edit{target:Target::Register(0),value:V::I64(19)};
+    let mut d=History::new(Machine::new(p.clone(),vec![]).unwrap(),None,BTreeMap::new(),5,janus_history::Limits::default()).unwrap();
+    let a=d.root_branch();let shared=d.step(a).unwrap();let b=d.fork(a,shared).unwrap();
+    d.intervene(b,&[edit]).unwrap();d.step(b).unwrap();d.step(b).unwrap();d.step(a).unwrap();d.step(a).unwrap();
+    assert_eq!(d.common_ancestor(a,b).unwrap(),Some(shared));
+    let dt=Timeline::from_delta(&m,&d,b,Limits::default()).unwrap();
+    assert_eq!(dt.end(),expected.end());assert_eq!(dt.entries(),expected.entries());
+    let mut h=PersistentHistory::new(Machine::new(p,vec![]).unwrap(),None,BTreeMap::new(),5,janus_history::Limits::default()).unwrap();
+    let a=h.root_branch();let shared=h.step(a).unwrap();let b=h.fork(a,shared).unwrap();
+    h.intervene(b,&[edit]).unwrap();h.step(b).unwrap();h.step(b).unwrap();h.step(a).unwrap();h.step(a).unwrap();
+    assert_eq!(h.common_ancestor(a,b).unwrap(),Some(shared));
+    let pt=Timeline::from_persistent(&m,&h,b,Limits::default()).unwrap();
+    assert_eq!(pt.end(),expected.end());assert_eq!(pt.entries(),expected.entries());
+    assert_eq!(Graph::build(&dt,Limits::default()).unwrap().nodes(),Graph::build(&pt,Limits::default()).unwrap().nodes());
+}
