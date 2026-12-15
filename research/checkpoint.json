@@ -2,12 +2,12 @@
   "spec": "1.0",
   "branch": "feature/counterfactual-kernel",
   "main_anchor": "8d59711d2ed63accdf002c7797f9df9313117294",
-  "verified_code_commit": "acca86b5fda22a23075e6b8d2eccaf9ff7a04e52",
-  "verified_ci_run": 49661621580,
-  "verified_tests": 15,
+  "verified_code_commit": "d0debfc91920d83facba53c6336eb4aacd7529b8",
+  "verified_ci_run": 49662928105,
+  "verified_tests": 21,
   "expanded_test_commit": "acca86b5fda22a23075e6b8d2eccaf9ff7a04e52",
   "expanded_test_ci": 49661621580,
-  "phase": "A/B",
+  "phase": "A/B/C",
   "gate_status": {
     "A1": "VERIFIED",
     "A2": "VERIFIED_CORE",
@@ -19,9 +19,16 @@
     "B3": "PARTIAL",
     "B4": "PARTIAL",
     "B5": "PARTIAL",
-    "C_to_L": "NOT_RUN"
+    "C1": "VERIFIED_TESTED_SCOPE",
+    "C2": "VERIFIED_TESTED_SCOPE",
+    "C3": "VERIFIED_TESTED_SCOPE",
+    "C4": "VERIFIED_TESTED_SCOPE",
+    "C5": "VERIFIED_TESTED_SCOPE",
+    "D_to_L": "NOT_RUN"
   },
-  "next": "Finish outstanding A/B checks and then C1 reversible deltas",
+  "next": "Reconcile followup CI, close residual A/B gates, then D1 persistent registers/heap",
   "merge_authorized": false,
-  "license_approved": false
+  "license_approved": false,
+  "followup_code_commit": "e18294394ffd50d549165d3340d34abeef81f98e",
+  "followup_ci": 49663022644
 }
