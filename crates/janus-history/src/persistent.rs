@@ -239,6 +239,12 @@ impl PersistentHistory {
         out.reverse();
         Ok(out)
     }
+    /// Latest actual shared ancestor in this history arena.
+    pub fn common_ancestor(&self, a: Branch, b: Branch) -> Result<Option<ObjectId>, Error> {
+        let a = self.ancestry(a)?;
+        let b = self.ancestry(b)?;
+        Ok(a.into_iter().zip(b).take_while(|(x, y)| x == y).last().map(|(x, _)| x))
+    }
     pub fn seek(&self, b: Branch, id: ObjectId) -> Result<State, Error> {
         if !self.ancestry(b)?.contains(&id) {
             return Err(Error::NotAncestor);
