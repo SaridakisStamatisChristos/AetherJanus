@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 //! Independent dispatch and arithmetic; reference interpreter used only to validate initial snapshots.
+pub mod causality;
 pub mod reuse;
 use janus_ir::{Instr, Value, VerifiedProgram};
 use janus_ref::{
