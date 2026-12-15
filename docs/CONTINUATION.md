@@ -1,4 +1,4 @@
-# AetherJanus continuation — A–F qualified
+# AetherJanus continuation — A–G qualified
 
 Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711d2ed63accdf002c7797f9df9313117294` (README only). No merge or release authorization. License remains pending owner approval.
 
@@ -30,7 +30,8 @@ Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711
 | E5 | VERIFIED (bounded differential suite) | CI 49665784227: 10176 opcode cases, 4096 generated runs, 512 fork/intervention cases; full 100k qualification remains L |
 | F1–F4 | VERIFIED (tested scope) | Exact-state memo, guarded VFR final patch, bounded shape index/FIFO/adaptive policy |
 | F5 | VERIFIED (adversarial and development fixture) | 3000 forks, 693306/694000 avoided suffix instructions, exact outputs, collision/fuel/intervention guards |
-| G–L | NOT RUN | No implementation claim |
+| G1–G5 | VERIFIED (tested conservative model) | Versioned DDG, typed dependencies, slices, exact comparison, explicit intervention trials; 9 tests and 256 seeded histories |
+| H–L | NOT RUN | No implementation claim |
 
 No formal verification, performance, VFR, certificate or full release claim.
 
@@ -74,10 +75,20 @@ No formal verification, performance, VFR, certificate or full release claim.
 - Engine supports private VM-bound exact context, full exact state/footprint checks, immutable trusted templates, guarded final patch, bounded shape index and FIFO/adaptive policy, recoverable compact history spans and typed edit schedule. It is an alternate backend; C/D content-addressed histories and archive serialization are not unified with compact spans yet. Imported template validation and archive integration remain J. Logical cache/history byte limits are estimates, not RSS.
 - F1–F5 accepted within implemented core scope. Dense/no-reuse timing, full trace-mode ablation, rigorous repeated benchmarking, fuzzing and formal proof remain L/K as specified. See ADR 0004.
 
+## Campaign G evidence
+
+- Qualified formatted code commit `8678e8b8e0a63a3e1d2cb70a3964c1395f5509c0`: [G CI 49670475374](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49670475374) SUCCESS; [A/B quality CI 49670475305](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49670475305) SUCCESS; [F regression CI 49670475277](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49670475277) SUCCESS. Kernel CI 49670475352 Linux x86-64 and ARM64 passed; Windows in progress and macOS queued at checkpoint. Previous equivalent unformatted semantic revision `5882fb585bd1168f1f343089406509e73072fabe` G CI 49670307688 passed, kernel 49670307613 Linux x86-64, ARM64 and Windows passed, macOS queued. Earlier G CI 49669953116 failed because of an assembly fixture declaration after code; corrected, not a bypass.
+- 68 workspace unit/integration/doc tests (67 unit/integration + 1 compile-fail doctest), plus F release benchmark; 9 new causal tests include 256 seeded intervention histories with exact reference/compact event and graph equivalence. Prior differential/storage fixtures preserved.
+- DDG per checked timeline: version nodes for all writes including no-ops, initial/sparse default/tape/edit origins, address/control/tape/data/ordering/terminal edges, cumulative branch and potential-fault control token, initial fuel and PC/step, iterative backward slices. Graph accepts reference trace, delta branch, persistent branch, compact span history only after reference checking each event/state. Tampered access metadata rejected. Limits bound graph/events/logical bytes.
+- Exact logical content-prefix comparison uses program/tape/root and event equality, plus final typed cell/scalar/output diffs; actual common ancestor available in delta and persistent arenas. Same program with different tapes compares without claiming shared root; unlike program schemas refused.
+- Necessity and sufficiency rerun declared intervention schedules in the reference machine. Unknown on unreached edits or resource failure, including root limits. A dynamic slice is never a global irrelevance proof or sufficient basis for pruning inverse search.
+- G1–G5 passed within tested conservative model; no precise minimal causal claims, formal refinement, or lazy/sublinear analysis claim. Compact spans are eagerly expanded for verification, delta reconstruction can be expensive. Portable archive and certificate integrations remain later campaigns. See ADR 0005.
+- Final non-mutating G workflow and ADR are committed; their redundant CI was still executing at checkpoint. Previous F/A-B macOS jobs remain queued; do not infer success from prior four-platform baseline.
+
 ## Next action
 
-1. Confirm branch head and reconcile queued macOS run; retain all verified baselines.
-2. Proceed G1–G5: reaching definitions, address/control/tape edges, conservative slices, history comparison, intervention-based necessity tests. Use expanded reference and compact history trace semantics. Preserve all prior evidence.
+1. Confirm branch head and reconcile queued macOS/final documentation CI; retain all verified baselines.
+2. Proceed H1–H5: typed finite intervention problem, exhaustive reference oracle, cost-ordered exact branch-and-bound, VFR reuse across candidates, checked cost/rank arithmetic and sound Unknown/tie handling. Never prune on a dynamic slice. Preserve independent oracle and prepare proof ledger for I.
 
 Commands: `cargo test --workspace --locked`; `cargo run --locked -p janus-cli -- validate examples/assertion.json`; `cargo run --locked -p janus-cli -- run examples/assertion.json 10`.
 
