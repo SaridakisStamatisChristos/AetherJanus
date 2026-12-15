@@ -1,3 +1,4 @@
+//! Experimental cross-check solver. The production-facing API is `search`.
 //! Finite inverse execution. A search result is not yet a portable certificate.
 use super::{reuse::{self,Engine},Vm};
 use janus_ir::{Value,Ty,VerifiedProgram};
@@ -47,10 +48,10 @@ impl Problem{
             let ty=cell_type(machine.program(),d.target).ok_or(SchemaError::InvalidDomain)?;
             total=total.checked_add(d.choices.len()).ok_or(SchemaError::Overflow)?;
             if total>limits.max_choices{return Err(SchemaError::Limit);}
-            let mut max=0;let mut values=Vec::new();
+            let mut max=0;let mut values=BTreeSet::new();
             for c in &d.choices[1..]{
                 match *c{Choice::Set{value,cost} if value.ty()==ty=>{
-                    if values.contains(&value){return Err(SchemaError::InvalidDomain);}values.push(value);max=max.max(cost);
+                    let mut encoded=Vec::new();value.encode(&mut encoded);if !values.insert(encoded){return Err(SchemaError::InvalidDomain);}max=max.max(cost);
                 },_=>return Err(SchemaError::InvalidDomain)}
             }
             max_cost=max_cost.checked_add(max).ok_or(SchemaError::Overflow)?;
