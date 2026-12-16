@@ -298,7 +298,8 @@ spec fn borrowed_payload<T>(value: Option<&T>) -> Option<T> {
 def verify_trie(args, out, manifest, save):
     source = (ROOT / STORE).read_text()
     for token in ("trie_lookup(&self.root, key, 0).cloned()",
-                  "trie_replace_root(&mut self.root, key, value)"):
+                  "trie_update(&mut self.root, key, value)",
+                  "patch_cell(&mut self.root, bytes, key, value, previous, payload)"):
         if source.count(token) != 1:
             raise ValueError(f"actual trie caller drift: {token}")
     start = source.index("type Link<T> =")
@@ -408,14 +409,59 @@ def verify_trie(args, out, manifest, save):
         forall |query: u32| #[trigger] trie_read(*final(root),query,0) ==
             (if query == key { value } else { trie_read(*old(root),query,0) }),
 """)
-    generated = ("use std::sync::Arc;\nuse vstd::prelude::*;\nverus! {\n"
-                 + declaration + TRIE_SPECS + branch + lookup + clone_link + change + publish + "\n}\n")
+    sig, body = split_function(source, "trie_update")
+    sig = sig.replace(" -> (bool, usize)", " -> (out: (bool, usize))")
+    body = "    proof { reveal(obeys_concrete_eq); }\n" + body
+    body = replace_once(body, "    if unchanged {", """
+    proof {
+        assert(unchanged == (trie_read(*root,key,0) == value));
+    }
+    if unchanged {""")
+    update = emit(sig, body, """
+    requires trie_wf(*old(root),0), obeys_concrete_eq::<T>(),
+    ensures trie_wf(*final(root),0), out.1 <= 33,
+        out.0 == (trie_read(*old(root),key,0) != value),
+        !out.0 ==> (*final(root) == *old(root) && out.1 == 0),
+        forall |query: u32| #[trigger] trie_read(*final(root),query,0) ==
+            (if query == key { value } else { trie_read(*old(root),query,0) }),
+""")
+    sig, body = split_function(source, "patch_payload")
+    sig = sig.replace(" -> Option<usize>", " -> (out: Option<usize>)")
+    payload = emit(sig, body, """
+    ensures out == (
+        if previous > bytes || bytes as int - previous as int + replacement as int > usize::MAX as int {
+            None
+        } else { Some((bytes as int - previous as int + replacement as int) as usize) }),
+""")
+    sig, body = split_function(source, "patch_cell")
+    sig = sig.replace(" -> Option<(bool, usize)>", " -> (out: Option<(bool, usize)>)")
+    patch = emit(sig, body, """
+    requires trie_wf(*old(root),0), obeys_concrete_eq::<T>(),
+    ensures
+        out.is_none() == (previous > *old(bytes)
+            || *old(bytes) as int - previous as int + replacement as int > usize::MAX as int),
+        out.is_none() ==> (*final(root) == *old(root) && *final(bytes) == *old(bytes)),
+        out.is_some() ==> (
+            trie_wf(*final(root),0)
+            && *final(bytes) as int == *old(bytes) as int - previous as int + replacement as int
+            && out.unwrap().1 <= 33
+            && out.unwrap().0 == (trie_read(*old(root),key,0) != value)
+            && forall |query: u32| #[trigger] trie_read(*final(root),query,0) ==
+                (if query == key { value } else { trie_read(*old(root),query,0) })),
+""")
+    generated = ("use std::sync::Arc;\nuse vstd::prelude::*;\n"
+                 "use vstd::laws_eq::obeys_concrete_eq;\nverus! {\n"
+                 + declaration + TRIE_SPECS + branch + lookup + clone_link + change + publish
+                 + update + payload + patch + "\n}\n")
     qualify(args, out, manifest, save, "trie-structural", generated,
-            ["trie_lookup", "trie_clone_link", "trie_change", "trie_replace_root"], 11,
+            ["trie_lookup", "trie_clone_link", "trie_change", "trie_replace_root",
+             "trie_update", "patch_cell"], 12,
             {"trie_lookup": ("trie_lookup(left, key, depth + 1)", "trie_lookup(right, key, depth + 1)"),
              "trie_clone_link": ("Some(Arc::clone(node))", "None"),
              "trie_change": ("if !right {", "if right {"),
-             "trie_replace_root": ("*root = next;", "let _ = next;")})
+             "trie_replace_root": ("*root = next;", "let _ = next;"),
+             "trie_update": ("(None, None) => true,", "(None, None) => false,"),
+             "patch_cell": ("*bytes = next;", "let _ = next;")})
 
 
 RECORDER_BRIDGE = """

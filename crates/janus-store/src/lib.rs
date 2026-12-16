@@ -122,6 +122,36 @@ fn trie_replace_root<T>(root: &mut Link<T>, key: u32, value: Option<T>) -> usize
     allocated
 }
 
+// The equality fast path and the detached root publication are a single
+// operation. A false result means no allocation or root change.
+fn trie_update<T: Eq>(root: &mut Link<T>, key: u32, value: Option<T>) -> (bool, usize) {
+    let unchanged = match (trie_lookup(root, key, 0), value.as_ref()) {
+        (None, None) => true,
+        (Some(a), Some(b)) => a == b,
+        _ => false,
+    };
+    if unchanged {
+        (false, 0)
+    } else {
+        (true, trie_replace_root(root, key, value))
+    }
+}
+
+// Resource arithmetic is completed before publishing a detached root.
+fn patch_cell<T: Eq>(
+    root: &mut Link<T>,
+    bytes: &mut usize,
+    key: u32,
+    value: Option<T>,
+    previous: usize,
+    replacement: usize,
+) -> Option<(bool, usize)> {
+    let next = patch_payload(*bytes, previous, replacement)?;
+    let result = trie_update(root, key, value);
+    *bytes = next;
+    Some(result)
+}
+
 // Materialization traverses the actual immutable roots in key order.
 fn trie_append_dense<T: Clone>(root: &Link<T>, depth: u32, out: &mut Vec<T>) {
     if let Some(node) = root {
@@ -147,14 +177,15 @@ fn trie_insert_sparse<T: Clone>(
 ) {
     if let Some(node) = root {
         match &**node {
-            Node::Leaf(value) => {
+            Node::Leaf(value) if depth == 32 => {
                 let copied = value.clone();
                 out.insert(prefix, copied);
             }
-            Node::Branch(left, right) => {
+            Node::Branch(left, right) if depth < 32 => {
                 trie_insert_sparse(left, prefix, depth + 1, out);
                 trie_insert_sparse(right, right_prefix(prefix, 31 - depth), depth + 1, out);
             }
+            _ => {}
         }
     }
 }
@@ -164,12 +195,29 @@ impl<T: Clone + Eq + Payload> Trie<T> {
         trie_lookup(&self.root, key, 0).cloned()
     }
     fn set(&mut self, key: u32, value: Option<T>) -> usize {
-        if self.get(key) == value {
-            return 0;
-        }
         let payload = value.as_ref().map_or(0, Payload::payload_bytes);
-        let allocated = trie_replace_root(&mut self.root, key, value);
-        allocated * node_bytes::<T>() + payload
+        let (changed, allocated) = trie_update(&mut self.root, key, value);
+        if changed {
+            allocated * node_bytes::<T>() + payload
+        } else {
+            0
+        }
+    }
+    fn patch_cell(
+        &mut self,
+        bytes: &mut usize,
+        key: u32,
+        value: Option<T>,
+        previous: usize,
+    ) -> Result<usize, StoreError> {
+        let payload = value.as_ref().map_or(0, Payload::payload_bytes);
+        let (changed, allocated) = patch_cell(&mut self.root, bytes, key, value, previous, payload)
+            .ok_or(StoreError::Limit)?;
+        Ok(if changed {
+            allocated * node_bytes::<T>() + payload
+        } else {
+            0
+        })
     }
     fn each(&self, mut f: impl FnMut(u32, T)) {
         fn visit<T: Clone>(n: &Link<T>, key: u32, depth: u32, f: &mut impl FnMut(u32, T)) {
@@ -322,10 +370,12 @@ impl PersistentState {
                     if old.ty() != v.ty() {
                         return Err(StoreError::Shape);
                     }
-                    next.dynamic_bytes =
-                        patch_payload(next.dynamic_bytes, old.dynamic_bytes(), v.dynamic_bytes())
-                            .ok_or(StoreError::Limit)?;
-                    bytes += next.registers.set(i, Some(v.clone()));
+                    bytes += next.registers.patch_cell(
+                        &mut next.dynamic_bytes,
+                        i,
+                        Some(v.clone()),
+                        old.dynamic_bytes(),
+                    )?;
                 }
                 Location::Heap(i) => {
                     if i >= heap_capacity || v.ty() != heap_default.ty() {
@@ -333,13 +383,7 @@ impl PersistentState {
                     }
                     let old = next.heap_cell(i).map_or(0, |x| x.dynamic_bytes());
                     let value = (v != &heap_default).then(|| v.clone());
-                    next.dynamic_bytes = patch_payload(
-                        next.dynamic_bytes,
-                        old,
-                        value.as_ref().map_or(0, Value::dynamic_bytes),
-                    )
-                    .ok_or(StoreError::Limit)?;
-                    bytes += next.heap.set(i, value);
+                    bytes += next.heap.patch_cell(&mut next.dynamic_bytes, i, value, old)?;
                 }
                 Location::Cursor => {
                     let Value::U64(c) = v else {
@@ -353,9 +397,12 @@ impl PersistentState {
             if !item.value.within_guest_limits() {
                 return Err(StoreError::Limit);
             }
-            next.dynamic_bytes = patch_payload(next.dynamic_bytes, 0, item.value.dynamic_bytes())
-                .ok_or(StoreError::Limit)?;
-            bytes += next.output.set(next.output_len, Some(item.clone()));
+            bytes += next.output.patch_cell(
+                &mut next.dynamic_bytes,
+                next.output_len,
+                Some(item.clone()),
+                0,
+            )?;
             next.output_len += 1;
         }
         if next.dynamic_bytes > 32 * 1024 * 1024 {
@@ -430,6 +477,22 @@ mod tests {
     use super::*;
     use janus_ir::assembly;
     use janus_ref::Machine;
+    #[test]
+    fn checked_patch_preserves_root_and_accounting_on_error() {
+        let mut root = None;
+        let mut bytes = 0;
+        assert!(patch_cell(&mut root, &mut bytes, 7, Some(11), 0, 3).is_some());
+        assert_eq!(bytes, 3);
+        let retained = trie_clone_link(&root);
+        assert!(patch_cell(&mut root, &mut bytes, 7, Some(12), 4, 3).is_none());
+        assert_eq!(bytes, 3);
+        assert_eq!(trie_lookup(&root, 7, 0), Some(&11));
+        assert!(patch_cell(&mut root, &mut bytes, 7, None, 3, 0).is_some());
+        assert_eq!(bytes, 0);
+        assert_eq!(trie_lookup(&root, 7, 0), None);
+        assert_eq!(trie_lookup(&retained, 7, 0), Some(&11));
+    }
+
     #[test]
     fn retained_roots_and_full_width_keys() {
         let mut trie = Trie::default();
