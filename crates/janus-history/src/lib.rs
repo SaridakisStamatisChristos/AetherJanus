@@ -15,7 +15,7 @@ pub enum Target {
     Register(u32),
     Heap(u32),
 }
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Edit {
     pub target: Target,
     pub value: Value,
@@ -95,14 +95,14 @@ impl Delta {
             .iter()
             .zip(&b.registers)
             .enumerate()
-            .filter_map(|(i, (&x, &y))| (x != y).then_some((i, x, y)))
+            .filter(|(_, (x,y))|x!=y).map(|(i,(x,y))|(i,x.clone(),y.clone()))
             .collect();
         let keys: BTreeSet<_> = a.heap.keys().chain(b.heap.keys()).copied().collect();
         let heap = keys
             .into_iter()
             .filter_map(|k| {
-                let x = a.heap.get(&k).copied();
-                let y = b.heap.get(&k).copied();
+                let x = a.heap.get(&k).cloned();
+                let y = b.heap.get(&k).cloned();
                 (x != y).then_some((k, x, y))
             })
             .collect();
@@ -127,25 +127,25 @@ impl Delta {
             return Err(Error::Integrity);
         }
         let mut n = s.clone();
-        for &(i, a, b) in &self.regs {
-            let slot = n.registers.get_mut(i).ok_or(Error::Integrity)?;
+        for (i, a, b) in &self.regs {
+            let slot = n.registers.get_mut(*i).ok_or(Error::Integrity)?;
             let (x, y) = if forward { (a, b) } else { (b, a) };
-            if *slot != x {
+            if slot != x {
                 return Err(Error::Integrity);
             }
-            *slot = y;
+            *slot = y.clone();
         }
-        for &(k, a, b) in &self.heap {
+        for (k, a, b) in &self.heap {
             let (x, y) = if forward { (a, b) } else { (b, a) };
-            if n.heap.get(&k).copied() != x {
+            if n.heap.get(k) != x.as_ref() {
                 return Err(Error::Integrity);
             }
             match y {
                 Some(v) => {
-                    n.heap.insert(k, v);
+                    n.heap.insert(*k, v.clone());
                 }
                 None => {
-                    n.heap.remove(&k);
+                    n.heap.remove(k);
                 }
             }
         }
@@ -167,7 +167,7 @@ impl Delta {
         Ok(n)
     }
     fn bytes(&self) -> usize {
-        256 + self.regs.len() * 80 + self.heap.len() * 96 + self.append.len() * 32
+        256 + self.regs.len() * 80 + self.heap.len() * 96 + self.append.len() * 32 + self.regs.iter().map(|(_,a,b)|a.dynamic_bytes()+b.dynamic_bytes()).sum::<usize>() + self.heap.iter().map(|(_,a,b)|a.as_ref().map_or(0,Value::dynamic_bytes)+b.as_ref().map_or(0,Value::dynamic_bytes)).sum::<usize>() + self.append.iter().map(|i|i.value.dynamic_bytes()).sum::<usize>()
     }
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -462,7 +462,7 @@ impl History {
                         Target::Register(i) => Location::Register(i),
                         Target::Heap(i) => Location::Heap(i),
                     },
-                    e.value,
+                    e.value.clone(),
                 )
             })
             .collect();
