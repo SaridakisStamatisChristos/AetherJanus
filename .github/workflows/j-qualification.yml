@@ -1,0 +1,28 @@
+name: J archive qualification
+on:
+  push:
+    branches: [feature/counterfactual-kernel]
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo fmt --all
+      - name: Formatter diagnostics
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          paths = subprocess.check_output(['git','diff','--name-only','-z']).decode().split('\0')
+          for path in sorted(p for p in paths if p.endswith('.rs')):
+              raw = pathlib.Path(path).read_text()
+              chunks = [raw[i:i+1000] for i in range(0,len(raw),1000)]
+              for i,chunk in enumerate(chunks):
+                  print('JANUS_FMT '+json.dumps([path,i,len(chunks),chunk],ensure_ascii=True))
+          print('JANUS_FMT_END '+str(len([p for p in paths if p.endswith('.rs')])))
+          PY
+      - run: cargo test --locked -p janus-history --test archive -- --nocapture
+      - run: cargo build --locked -p janus-cli
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
