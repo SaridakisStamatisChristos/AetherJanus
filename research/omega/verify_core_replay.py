@@ -1,0 +1,332 @@
+"""Consolidated Core replay-operation and conditional theorem qualification.
+
+The executable expansion body is extracted from production.  Its generic
+transition is related to a deterministic specification by explicit premises;
+the Vm::apply closure instantiation is a separate open caller obligation.
+No new application axiom, admit, or trusted body is introduced.
+"""
+import re
+from pathlib import Path
+import verify_production as arithmetic
+from verify_replay_adapters import split_function, replace_once, emit, qualify
+
+ROOT = Path(__file__).resolve().parents[2]
+VM = "crates/janus-vm/src/lib.rs"
+
+EXPANSION_SPEC = """
+spec fn expand_prefix<S,T,E,X>(
+    initial: S, templates: Seq<T>, transition: spec_fn(S,T) -> Result<(S,E),X>,
+) -> Result<Seq<(S,E)>,X>
+    decreases templates.len(),
+{
+    if templates.len() == 0 { Ok(Seq::empty()) }
+    else {
+        match expand_prefix(initial,templates.drop_last(),transition) {
+            Err(error) => Err(error),
+            Ok(prior) => {
+                let state = if prior.len() == 0 { initial } else { prior.last().0 };
+                match transition(state,templates.last()) {
+                    Err(error) => Err(error),
+                    Ok(pair) => Ok(prior.push(pair)),
+                }
+            },
+        }
+    }
+}
+"""
+
+
+def verify_expansion(args, out, manifest, save):
+    source = (ROOT / VM).read_text()
+    if source.count("replay_expand_fold(r.clone(), &s.templates, |state, template|") != 1:
+        raise ValueError("actual expansion caller drift")
+    if source.count("!replay_budget_fits(r.state.dynamic_bytes(), added, 32 * 1024 * 1024)") != 1:
+        raise ValueError("actual budget caller drift")
+    sig, body = split_function(source,"replay_expand_fold")
+    # The ghost transition is a logical input only; erased from execution.
+    sig = replace_once(sig, "    apply: F,\n", "    apply: F,\n    ghost transition: spec_fn(S,T) -> Result<(S,E),X>,\n")
+    sig = replace_once(sig," -> Result<Vec<(S, E)>, X>", " -> (out: Result<Vec<(S, E)>, X>)")
+    body = replace_once(body,"    let mut out = Vec::with_capacity(templates.len());","""
+    let ghost initial = state;
+    let mut out = Vec::with_capacity(templates.len());""")
+    body = replace_once(body,"    while index < templates.len() {","""
+    while index < templates.len()
+        invariant index <= templates.len(), out@.len() == index,
+            obeys_clone_eq::<S>(),
+            forall |s: &S, t: &T| #[trigger] apply.requires((s,t)),
+            forall |s: &S, t: &T, result: Result<(S,E),X>|
+                #[trigger] apply.ensures((s,t),result) ==> result == transition(*s,*t),
+            expand_prefix(initial,templates@.take(index as int),transition) == Ok(out@),
+            state == if index == 0 { initial } else { out@.last().0 },
+        decreases templates.len() - index,
+    {""")
+    body = replace_once(body,"        let (next, event) = match apply(&state, &templates[index]) {","""
+        let ghost prior = out@;
+        let ghost old_state = state;
+        let ghost extended = templates@.take(index as int + 1);
+        proof {
+            assert(extended.drop_last() =~= templates@.take(index as int));
+            assert(extended.last() == templates@[index as int]);
+            reveal_with_fuel(expand_prefix,2);
+        }
+        let (next, event) = match apply(&state, &templates[index]) {""")
+    body = replace_once(body,"            Err(error) => return Err(error),","""
+            Err(error) => {
+                proof {
+                    assert(transition(old_state,templates@[index as int]) == Err(error));
+                    assert(expand_prefix(initial,extended,transition) == Err(error));
+                    // A failed prefix cannot become successful by extending it.
+                    expansion_failure_sticky(initial,templates@,transition,index as int + 1,error);
+                }
+                return Err(error);
+            },""")
+    body = replace_once(body,"        out.push((copied, event));","""
+        proof {
+            assert(vstd::pervasive::cloned(next,copied));
+            assert(copied == next);
+            assert(transition(old_state,templates@[index as int]) == Ok((next,event)));
+        }
+        out.push((copied, event));""")
+    body = replace_once(body,"        index += 1;","""
+        proof {
+            assert(expand_prefix(initial,extended,transition) == Ok(out@));
+        }
+        index += 1;""")
+    body = replace_once(body,"    Ok(out)","""
+    proof { assert(templates@.take(templates@.len() as int) =~= templates@); }
+    Ok(out)""")
+    expand = emit(sig,body,"""
+    requires obeys_clone_eq::<S>(),
+        forall |s: &S, t: &T| #[trigger] apply.requires((s,t)),
+        forall |s: &S, t: &T, result: Result<(S,E),X>|
+            #[trigger] apply.ensures((s,t),result) ==> result == transition(*s,*t),
+    ensures
+        match out {
+            Ok(trace) => expand_prefix(state,templates@,transition) == Ok(trace@)
+                && trace@.len() == templates@.len(),
+            Err(error) => expand_prefix(state,templates@,transition) == Err(error),
+        },
+""")
+    sig,body = split_function(source,"replay_budget_fits")
+    sig = sig.replace(" -> bool"," -> (out: bool)")
+    budget = emit(sig,body,"    ensures out == (initial as int + added as int <= limit as int),")
+    sticky = """
+proof fn expansion_failure_sticky<S,T,E,X>(
+    initial:S, templates:Seq<T>, transition:spec_fn(S,T)->Result<(S,E),X>, n:int, error:X,
+)
+    requires 0 <= n <= templates.len(),
+        expand_prefix(initial,templates.take(n),transition) == Err(error),
+    ensures expand_prefix(initial,templates,transition) == Err(error),
+    decreases templates.len(),
+{
+    if n == templates.len() {
+        assert(templates.take(n) =~= templates);
+    } else {
+        let prior = templates.drop_last();
+        assert(prior.take(n) =~= templates.take(n));
+        expansion_failure_sticky(initial,prior,transition,n,error);
+    }
+}
+"""
+    generated = ("use vstd::prelude::*;\nuse vstd::pervasive::obeys_clone_eq;\nverus! {\n"
+                 + EXPANSION_SPEC + sticky + expand + budget + "\n}\n")
+    qualify(args,out,manifest,save,"replay-expansion",generated,
+            ["replay_expand_fold","replay_budget_fits"],3,
+            {"replay_expand_fold":("out.push((copied, event));","let _ = (copied,event);"),
+             "replay_budget_fits":("total <= limit","total < limit")})
+
+
+CORE_THEOREMS = """
+// History: a single changed register is reversible, with every other
+// location preserved. Sequence equality is extensional.
+proof fn register_update_inverse<T>(before:Seq<T>, index:int, replacement:T)
+    requires 0 <= index < before.len(),
+    ensures before.update(index,replacement).update(index,before[index]) =~= before,
+{
+    let restored = before.update(index,replacement).update(index,before[index]);
+    assert forall |i:int| 0 <= i < before.len() implies restored[i] == before[i] by {
+        if i == index {} else {}
+    }
+}
+
+// History: sparse insert and delete are inverse when the original optional
+// value is retained; the original key domain is restored too.
+proof fn heap_update_inverse<K,V>(before:Map<K,V>, key:K, replacement:Option<V>)
+    ensures map_replace(map_replace(before,key,replacement),key,map_value(before,key)) =~= before,
+{
+    let restored = map_replace(map_replace(before,key,replacement),key,map_value(before,key));
+    assert forall |k:K| restored.dom().contains(k) == before.dom().contains(k) by {
+        if k == key { match map_value(before,key) { Some(_) => {}, None => {} } }
+    }
+    assert forall |k:K| #[trigger] before.dom().contains(k) implies restored[k] == before[k] by {
+        if k == key {} else {}
+    }
+}
+
+// A patch to one branch head leaves every other branch unchanged.
+proof fn branch_head_isolation<T>(heads:Seq<T>, branch:int, target:T, other:int)
+    requires 0 <= branch < heads.len(), 0 <= other < heads.len(), branch != other,
+    ensures heads.update(branch,target)[other] == heads[other],
+{
+}
+
+// Append-only arena publication cannot change existing nodes.
+proof fn retained_history_node<T>(nodes:Seq<T>, next:T, i:int)
+    requires 0 <= i < nodes.len(),
+    ensures nodes.push(next)[i] == nodes[i],
+{
+}
+
+// Induction on decreasing parent indices: any valid parent chain has length
+// bounded by its starting index plus one; no circular ancestry is possible.
+spec fn decreasing_chain(path:Seq<nat>) -> bool {
+    forall |i:int| 0 <= i && i+1 < path.len() ==> path[i+1] < path[i]
+}
+proof fn history_parent_termination(path:Seq<nat>)
+    requires path.len() > 0, decreasing_chain(path),
+    ensures path.len() <= path[0]+1,
+    decreases path.len(),
+{
+    if path.len() > 1 {
+        let tail = path.drop_first();
+        assert forall |i:int| 0 <= i && i+1 < tail.len() implies tail[i+1] < tail[i] by {
+            assert(path[i+2] < path[i+1]);
+        }
+        history_parent_termination(tail);
+        assert(tail[0] < path[0]);
+    }
+}
+
+// A scheduled intervention cannot be crossed by an admitted segment.
+// Relative length is used, never a source branch's absolute step.
+proof fn intervention_boundary(step:int, scheduled:int, length:int)
+    requires step <= scheduled, 0 < length <= scheduled-step,
+    ensures step+length <= scheduled,
+{
+}
+
+// Replay: the sum of nonnegative replacement/emission costs provides a
+// conservative cap for every intermediate state, including sparse deletion.
+spec fn prefix_added(costs:Seq<nat>) -> nat
+    decreases costs.len(),
+{
+    if costs.len() == 0 { 0 }
+    else { prefix_added(costs.drop_last()) + costs.last() }
+}
+proof fn resource_prefix_bound(costs:Seq<nat>, n:int)
+    requires 0 <= n <= costs.len(),
+    ensures prefix_added(costs.take(n)) <= prefix_added(costs),
+    decreases costs.len(),
+{
+    if n == costs.len() {
+        assert(costs.take(n) =~= costs);
+    } else {
+        assert(costs.drop_last().take(n) =~= costs.take(n));
+        resource_prefix_bound(costs.drop_last(),n);
+    }
+}
+proof fn replay_resource_preservation(initial:nat, costs:Seq<nat>, actual:Seq<nat>, limit:nat)
+    requires actual.len() == costs.len()+1, actual[0] == initial,
+        initial + prefix_added(costs) <= limit,
+        forall |i:int| 0 <= i < costs.len() ==> actual[i+1] <= actual[i]+costs[i],
+    ensures forall |i:int| 0 <= i < actual.len() ==> actual[i] <= limit,
+    decreases costs.len(),
+{
+    if costs.len() > 0 {
+        let shorter = costs.drop_last();
+        let states = actual.drop_last();
+        assert forall |i:int| 0 <= i < shorter.len() implies states[i+1] <= states[i]+shorter[i] by {
+            assert(actual[i+1] <= actual[i]+costs[i]);
+        }
+        replay_resource_preservation(initial,shorter,states,limit);
+        // Stronger inductive budget statement is used for the last transition.
+        resource_actual_prefix(initial,costs,actual);
+        assert(actual.last() <= initial+prefix_added(costs));
+        assert forall |i:int| 0 <= i < actual.len() implies actual[i] <= limit by {
+            if i < states.len() { assert(actual[i] == states[i]); }
+            else { assert(i == actual.len()-1); }
+        }
+    }
+}
+proof fn resource_actual_prefix(initial:nat,costs:Seq<nat>,actual:Seq<nat>)
+    requires actual.len() == costs.len()+1, actual[0] == initial,
+        forall |i:int| 0 <= i < costs.len() ==> actual[i+1] <= actual[i]+costs[i],
+    ensures actual.last() <= initial+prefix_added(costs),
+    decreases costs.len(),
+{
+    if costs.len() > 0 {
+        let shorter=costs.drop_last();
+        let states=actual.drop_last();
+        assert forall |i:int| 0 <= i < shorter.len() implies states[i+1] <= states[i]+shorter[i] by {
+            assert(actual[i+1] <= actual[i]+costs[i]);
+        }
+        resource_actual_prefix(initial,shorter,states);
+        assert(actual[costs.len() as int] <= actual[costs.len() as int-1]+costs.last());
+    }
+}
+
+// Relative step/fuel composition for any admitted segment; the terminal
+// status itself is handled by the extracted replay_final_metadata contract.
+proof fn relative_metadata_composition(step:nat,fuel:nat,a:nat,b:nat)
+    requires a+b <= fuel,
+    ensures (step+a)+b == step+(a+b),
+        ((fuel-a) as nat - b) as nat == (fuel-(a+b)) as nat,
+{
+}
+
+// A deterministic transition evaluated on equal inputs yields equal results.
+// This is a conditional congruence, not proof that both Rust engines implement
+// the same transition for every instruction.
+proof fn deterministic_transition_congruence<S,T,E,X>(
+    transition:spec_fn(S,T)->Result<(S,E),X>, source:S,alternate:S, a:T,b:T,
+)
+    requires source == alternate, a == b,
+    ensures transition(source,a) == transition(alternate,b),
+{
+}
+
+// Central map-level theorem: dependencies preserve every observed read,
+// and the last-write overlay preserves every untouched alternate-entry cell.
+// This does not assume equality of entire alternate and source states.
+proof fn counterfactual_replay_core<K,V>(
+    source:Map<K,V>, alternate:Map<K,V>, events:Seq<(K,bool,V)>, query:K,
+)
+    requires replay_valid_trace(source,events), replay_agrees(alternate,replay_summary(events).0),
+    ensures replay_valid_trace(alternate,events),
+        map_value(replay_fresh_map(alternate,events),query) ==
+            if replay_summary(events).1.dom().contains(query) {
+                Some(replay_summary(events).1[query])
+            } else { map_value(alternate,query) },
+{
+    replay_map_theorem(source,alternate,events,query);
+}
+"""
+
+
+def verify_composition(args,out,manifest,save,replay_lemmas,replay_composition,reg_specs,heap_specs):
+    # Reuse the exact previously qualified replay definitions, not an alternative
+    # semantics. Register/heap fold definitions are identical to the production
+    # adapter contracts. Proof inventory and recursive termination counts are
+    # fixed before execution.
+    generated = ("use vstd::prelude::*;\nverus! {\n"+replay_lemmas+replay_composition
+                 +reg_specs+heap_specs+CORE_THEOREMS+"\n}\n")
+    target=out/"core_composition.rs"
+    target.write_text(generated)
+    proofs=re.findall(r"(?m)^proof fn (\w+)", generated)
+    recursive_specs=["replay_last_write","replay_sequential_cell","replay_summary","replay_fresh_map",
+                     "replay_valid_trace","reg_fold","reg_diff","heap_fold","prefix_added"]
+    if len(proofs)!=24 or len(set(proofs))!=24:
+        raise ValueError("core theorem inventory drift")
+    ev={"generated_sha256":arithmetic.digest(target.read_bytes()),"functions":[],
+        "positive":"NOT_RUN","mutations":{},"proofs":proofs,"recursive_specifications":recursive_specs,
+        "scope":"conditional history, resource, and counterfactual map-level composition"}
+    manifest["engines"]["core-composition"]=ev
+    save()
+    expected=len(proofs)+len(recursive_specs)
+    code,log=arithmetic.verify(args.verus.resolve(),target,out/"positive.log")
+    if code or not re.search(rf"verification results::\s*{expected} verified,\s*0 errors",log):
+        ev["positive"]="FAIL"
+        save()
+        raise SystemExit(f"core composition proof failed or count drift (expected {expected})")
+    ev["positive"]="PASS"
+    save()

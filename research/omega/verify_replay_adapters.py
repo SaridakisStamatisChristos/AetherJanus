@@ -15,14 +15,17 @@ VM = "crates/janus-vm/src/lib.rs"
 
 
 def split_function(source, name):
-    found = list(re.finditer(rf"(?m)^fn {name}(?:<[^>\n]+>)?\(", source))
+    found = list(re.finditer(rf"(?m)^fn {name}(?:<|\()", source))
     if len(found) != 1:
         raise ValueError(f"source inventory drift: {name}")
     start = found[0].start()
-    open_at = source.index(" {\n", start)
+    opening = re.search(r"(?: |\n)\{\n", source[start:])
+    if opening is None:
+        raise ValueError(f"source body missing: {name}")
+    open_at = start + opening.start()
     end = source.index("\n}", open_at)
     signature = source[start:open_at]
-    body = source[open_at + 3:end]
+    body = source[start + opening.end():end]
     if re.search(r"\b(assume|admit|axiom|external_body|trusted|unsafe|proof|spec)\b|#|!\s*\(", body):
         raise ValueError(f"unsupported production source: {name}")
     return signature, body
@@ -458,7 +461,8 @@ def verify_trie(args, out, manifest, save):
              "trie_update", "patch_cell"], 12,
             {"trie_lookup": ("trie_lookup(left, key, depth + 1)", "trie_lookup(right, key, depth + 1)"),
              "trie_clone_link": ("Some(Arc::clone(node))", "None"),
-             "trie_change": ("if !right {", "if right {"),
+             "trie_change": ("let (left, sibling, allocated) = if !right {",
+                             "let (left, sibling, allocated) = if right {"),
              "trie_replace_root": ("*root = next;", "let _ = next;"),
              "trie_update": ("(None, None) => true,", "(None, None) => false,"),
              "patch_cell": ("*bytes = next;", "let _ = next;")})

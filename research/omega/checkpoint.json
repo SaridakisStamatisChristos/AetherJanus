@@ -6,12 +6,12 @@
   "prior_strict_revision": "4b71e7f947d397d7c88b28316c39dd8ad956cb1c",
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
-  "phase": "92 production bodies, 92 mutations and 17 replay composition obligations qualified",
-  "next_action": "Batch 1: qualify root publication and materialization traversals; prove traversal/lookup correspondence and full patch/caller invariants.",
+  "phase": "All three batches submitted together for combined qualification; not qualified",
+  "next_action": "Inspect consolidated CI once; repair all independent failures as one increment. Do not mark any batch closed until its caller/correspondence and acceptance gates are established.",
   "merge_authorized": false,
   "release_authorized": false,
   "verified_scope": "92 production bodies; 12 mathematical replay proof functions and 5 recursive termination obligations. Actual recorder and trie correspondence newly submitted.",
-  "latest_source_revision": "9e58347026c190f71e20b92704d9b6634c28db2b",
+  "latest_source_revision": "0958a886ad66c5fa9bcc41013143e94923734a2b",
   "proof_evidence": {
     "revision": "9e58347026c190f71e20b92704d9b6634c28db2b",
     "run": 49829810015,
@@ -150,17 +150,18 @@
     ]
   },
   "pending_candidate": {
-    "base": "690d4ae4db61cb9d98395213dd14e728e79d95f3",
-    "submitted_production_targets": 99,
-    "status": "UNQUALIFIED; explicit zero-shift bitvector bridges, actual dense/sparse materialization traversals",
+    "base": "4837e42de855b7e1056f8b356cf4d3c1230e40ce",
+    "submitted_production_targets": 111,
+    "status": "UNQUALIFIED; complete staged storage and history increments plus replay expansion/budget and conditional core composition; actual caller and full semantics gaps remain",
     "prior_failure": {
-      "run": 49840498203,
+      "run": 49841183178,
+      "trie": "15 verified, 0 errors; mutation anchor ambiguity",
+      "materialization": "6 verified, 0 errors; mutations passed",
+      "recorder": "6 verified, 0 errors; mutation passed",
+      "bridge": "6 verified, 0 errors",
       "strict": "success",
-      "lean": "success",
-      "trie": "9 verified, 2 errors; zero shift equalities in suffix and publication",
-      "recorder": "passed with mutation",
-      "bridge": "passed"
+      "lean": "success"
     }
   },
-  "active_objective": "Omega Core — three consolidated batches, no isolated-helper campaigns"
+  "active_objective": "Omega Core — consolidated three-batch candidate"
 }

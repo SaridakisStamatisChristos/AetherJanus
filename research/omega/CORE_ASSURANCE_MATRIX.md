@@ -1,0 +1,18 @@
+# Core assurance matrix — consolidated candidate
+
+Status is submission, not qualification. Actual production function contracts use pinned vstd collection semantics and explicit equality/clone/ordering premises. No new trusted application functions are added. Main remains untouched.
+
+| Target | Submitted evidence | Remaining obligation |
+|---|---|---|
+| T01–T08 | Recorder loop, trace summary, substitution, map frame and output composition | Concrete Location/Value laws; whole Vm::record induction |
+| T09–T11 | Arc lookup, detached change, root publication, update/no-op | Mutation qualification, actual caller invariant, snapshot traversal-to-lookup equivalence |
+| T12 | Dense/sparse materialization, checked cell mutation | Full PersistentState::patch/materialize relation including metadata, defaults and accounting |
+| T13–T16 | Register difference, register/heap/output application loops, directional metadata, local inverse lemmas | Complete sparse delta construction, unique-key/diff composition, digest assumptions |
+| T17–T19 | Monotone indexed parent check, branch prefix/fork, publication, retained-node and parent-chain lemmas | Whole reconstruction, actual persistent ancestry/GC and object identity |
+| T20–T21 | Existing intervention validation, conditional boundary lemma | Concrete validation/commit and schedule loop refinement |
+| T22–T24 | Existing replay guards and metadata, actual conservative budget guard, resource/relative arithmetic induction | Exact slow-path size adapter and status/caller invariant |
+| T25–T26 | Conditional deterministic transition congruence | Actual complete opcode/engine simulation, including exact fallback |
+| T27–T29 | Actual expansion loop with transition premise, mathematical last-write and trace theorem | Discharge real Vm::apply premise, final patch and reference correspondence |
+| T30 | Independent source-extraction, regression, positive and mutation qualification groups | Evidence reconciliation, full TCB audit; no unconditional claim |
+
+The previously green aggregate was 92 production bodies. At 4837e42 the new trie, recorder and traversal positive groups passed; trie mutation anchor drift prevented aggregate qualification. This candidate adds 2 storage, 8 history and 2 replay production targets (111 submitted in total). All new proof groups and mutations require combined qualification. Repairs belong to these same three batches.

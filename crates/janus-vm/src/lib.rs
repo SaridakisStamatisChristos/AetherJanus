@@ -267,6 +267,41 @@ fn replay_record_effects<K: Ord + Copy, V: Clone>(
     }
 }
 
+// Expand one ordered template stream on a detached root.  The caller
+// supplies the actual transition and has already checked replay eligibility.
+fn replay_expand_fold<S: Clone, T, E, X, F>(
+    mut state: S,
+    templates: &[T],
+    apply: F,
+) -> Result<Vec<(S, E)>, X>
+where
+    F: Fn(&S, &T) -> Result<(S, E), X>,
+{
+    let mut out = Vec::with_capacity(templates.len());
+    let mut index = 0;
+    while index < templates.len() {
+        let (next, event) = match apply(&state, &templates[index]) {
+            Ok(pair) => pair,
+            Err(error) => return Err(error),
+        };
+        let copied = next.clone();
+        out.push((copied, event));
+        state = next;
+        index += 1;
+    }
+    Ok(out)
+}
+
+// Checked conservative resource accounting.  This path rejects arithmetic
+// overflow and falls back to the existing exact per-template accounting when
+// the sum may exceed the cap.
+fn replay_budget_fits(initial: usize, added: usize, limit: usize) -> bool {
+    match initial.checked_add(added) {
+        Some(total) => total <= limit,
+        None => false,
+    }
+}
+
 struct Access<'a> {
     root: &'a Root,
     heap_default: Value,
@@ -658,11 +693,7 @@ impl Vm {
                 })
                 .try_fold(0usize, usize::checked_add)
                 .ok_or(Error::Limit)?;
-            if r.state
-                .dynamic_bytes()
-                .checked_add(added)
-                .is_none_or(|n| n > 32 * 1024 * 1024)
-            {
+            if !replay_budget_fits(r.state.dynamic_bytes(), added, 32 * 1024 * 1024) {
                 let mut bytes = r.state.dynamic_bytes();
                 let mut sizes = BTreeMap::new();
                 let default = &self.context.program().program().heap.default;
@@ -745,20 +776,35 @@ impl Vm {
         if !self.matches(r, s, distance)? {
             return Err(Error::Invariant);
         }
-        let mut out = Vec::with_capacity(s.len());
-        let mut state = r.clone();
-        for t in &s.templates {
-            let (n, e) = self.apply(&state, t)?;
-            out.push((n.clone(), e));
-            state = n;
-        }
-        Ok(out)
+        replay_expand_fold(r.clone(), &s.templates, |state, template| {
+            self.apply(state, template)
+        })
     }
 }
 
 #[cfg(test)]
 mod replay_core_tests {
     use super::*;
+
+    #[test]
+    fn replay_expansion_order_and_first_error() {
+        let trace = replay_expand_fold(0i32, &[2, 4, 8], |state, amount| {
+            Ok::<_, ()>((*state + *amount, *amount))
+        })
+        .unwrap();
+        assert_eq!(trace, vec![(2, 2), (6, 4), (14, 8)]);
+        let rejected = replay_expand_fold(0i32, &[2, -1, 8], |state, amount| {
+            if *amount < 0 {
+                Err(*amount)
+            } else {
+                Ok((*state + *amount, *amount))
+            }
+        });
+        assert_eq!(rejected, Err(-1));
+        assert!(replay_budget_fits(5, 6, 11));
+        assert!(!replay_budget_fits(5, 6, 10));
+        assert!(!replay_budget_fits(usize::MAX, 1, usize::MAX));
+    }
 
     #[test]
     fn recorder_keeps_entry_reads_and_last_writes() {

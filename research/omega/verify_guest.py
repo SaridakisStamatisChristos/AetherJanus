@@ -1160,7 +1160,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     paths = [IR, REF, SCRIPT, arithmetic.SCRIPT, metadata.SCRIPT, arithmetic.PIN, STORE, EXACT, HISTORY,
              "research/omega/verify_replay_adapters.py",
-             "research/omega/verify_core_history.py", "crates/janus-history/src/persistent.rs"]
+             "research/omega/verify_core_history.py", "crates/janus-history/src/persistent.rs",
+             "research/omega/verify_core_replay.py"]
     for crate in arithmetic.ENGINES.values():
         paths.extend(f"crates/{crate}/src/{n}.rs" for n in ("lib", "fixed_width", "metadata", "guest_ops"))
     paths = sorted(set(paths))
@@ -1172,7 +1173,7 @@ def main():
     projected = types((ROOT / IR).read_text())
     manifest = {"source_commit": arithmetic.git("rev-parse", "HEAD").decode().strip(),
                 "files": {p: arithmetic.digest((ROOT / p).read_bytes()) for p in paths},
-                "scope": "scalar composition plus selected actual register, ordered-log, metadata, cursor and trie-routing mutations; full caller, heap/Arc, exact payload clone and interpreter invariants open",
+                "scope": "Core operation refinements, source-extracted Rust collection folds, and conditional replay/history composition; concrete caller, guest equality/clone, complete storage correspondence and full interpreter simulation remain open",
                 "datatype_projection": "full actual Instr<V> and Value<I,R>, universally quantified opaque payloads; executable bodies unchanged",
                 "engines": {}}
     def save():
@@ -1279,6 +1280,12 @@ def main():
     summary_specs = REPLAY_COMPOSITION[summary_start:summary_end]
     groups["recorder-bridge"] = lambda dest, record, persist: adapters.verify_recorder_bridge(
         args, dest, record, persist, summary_specs)
+    import verify_core_replay as core_replay
+    groups["replay-expansion"] = lambda dest, record, persist: core_replay.verify_expansion(
+        args, dest, record, persist)
+    groups["core-composition"] = lambda dest, record, persist: core_replay.verify_composition(
+        args, dest, record, persist, REPLAY_LEMMAS, REPLAY_COMPOSITION, core_history.REG_SPECS,
+        core_history.HEAP_SPECS)
 
     def run_group(name, action):
         dest = out / name
