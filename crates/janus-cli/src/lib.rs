@@ -442,27 +442,37 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
     let cmd=raw.first().ok_or_else(||err(2,"usage: janus validate|run|inspect|fork|edit|resume|compare|explain|solve|verify|archive|bench"))?;
     let args = Args::new(&raw[1..])?;
     match cmd.as_str() {
-        "symbolic-export" | "symbolic-check" => {
+        "symbolic-export" | "symbolic-check" | "symbolic-execution" | "symbolic-state" => {
             use janus_vm::symbolic;
             args.check(
                 1,
-                if cmd == "symbolic-export" {
-                    &[]
-                } else {
-                    &["choices", "certificate"]
+                match cmd.as_str() {
+                    "symbolic-export" | "symbolic-execution" => &[],
+                    "symbolic-state" => &["choices"],
+                    _ => &["choices", "certificate"],
                 },
             )?;
             let (m, initial, manifest) = load_problem(&args.pos[0])?;
             let p = make_problem(&m, &initial, &manifest)?;
-            if cmd == "symbolic-export" {
-                let script = symbolic::encode(&p, symbolic::Limits::default(), None)
-                    .map_err(|e| err(3, e))?;
+            if matches!(cmd.as_str(), "symbolic-export" | "symbolic-execution") {
+                let script = if cmd == "symbolic-execution" {
+                    symbolic::encode_execution(&p, symbolic::Limits::default())
+                } else {
+                    symbolic::encode(&p, symbolic::Limits::default(), None)
+                }
+                .map_err(|e| err(3, e))?;
                 print(
                     out,
-                    json!({"smtlib":script,"domains":p.manifest().domains.len(),"cardinality":p.cardinality().to_string(),"proof_policy":"untrusted_solver_witness_only"}),
+                    json!({"smtlib":script,"domains":p.manifest().domains.len(),"cardinality":p.cardinality().to_string(),"proof_policy":"untrusted_solver_witness_only","root_step":p.root().step,"root_fuel":p.root().fuel}),
                 )?;
             } else {
                 let choices: Vec<usize> = parse(args.need("choices")?)?;
+                if cmd == "symbolic-state" {
+                    let (state, eligible, accepted) = symbolic::reference_snapshot(&p, &choices, p.root().fuel)
+                        .map_err(|e| err(3, e))?;
+                    print(out, json!({"state":state,"eligible":eligible,"accepted":accepted}))?;
+                    return Ok(());
+                }
                 let witness = symbolic::check_candidate(&p, &choices, p.root().fuel)
                     .map_err(|e| err(2, e))?;
                 if let Some(w) = witness {
