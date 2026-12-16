@@ -31,6 +31,8 @@ fn main() {
         "exact" => Policy::Exact,
         "footprint" | "block" => Policy::Footprint,
         "adaptive" => Policy::Adaptive,
+        "stable" => Policy::AdaptiveStable,
+        "adaptive" => Policy::Adaptive,
         _ => panic!("policy"),
     };
     let forks: usize = args[4].parse().unwrap();
