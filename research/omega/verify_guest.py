@@ -1324,7 +1324,7 @@ def main():
             manifest["engines"].update(record["engines"])
             save()
     if set(manifest["engines"]) != set(groups):
-        raise SystemExit("incomplete proof group inventory")
+        raise SystemExit(f"incomplete proof group inventory: {manifest['group_errors']}")
     for name, ev in manifest["engines"].items():
         if (ev["positive"] != "PASS" or set(ev["mutations"]) != set(ev["functions"])
                 or any(result != "REJECTED" for result in ev["mutations"].values())):

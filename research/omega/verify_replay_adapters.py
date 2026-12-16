@@ -309,7 +309,7 @@ spec fn trie_sequence_view<T>(root:Link<T>,values:Seq<T>) -> bool {
 }
 
 spec fn trie_root_map<T>(root:Link<T>) -> Map<u32,T> {
-    Map::new(Set::new(|q:u32| trie_read(root,q,0).is_some()),
+    Map::new(Set::<u32>::from_finite_type(|q:u32| trie_read(root,q,0).is_some()),
              |q:u32| trie_read(root,q,0).unwrap())
 }
 
@@ -320,6 +320,10 @@ spec fn root_map_at<T>(m:Map<u32,T>,query:u32) -> Option<T> {
 proof fn trie_root_map_lookup<T>(root:Link<T>,query:u32)
     ensures root_map_at(trie_root_map(root),query)==trie_read(root,query,0),
 {
+    vstd::set_lib::full_set_properties::<u32>();
+    vstd::set::lemma_set_new(|q:u32| true,query);
+    vstd::set::lemma_set_filter(Set::<u32>::full().unwrap(),
+        |q:u32| trie_read(root,q,0).is_some(),query);
     assert(trie_root_map(root).dom().contains(query)==trie_read(root,query,0).is_some());
     if trie_read(root,query,0).is_some() {} else {}
 }
@@ -363,7 +367,7 @@ def verify_trie(args, out, manifest, save):
                   "patch_cell(&mut self.root, bytes, key, value, previous, payload)",
                   "trie_patch_dense(&mut self.root, bytes, length, key, value, previous, payload)",
                   "trie_build_dense(&s.registers)", "trie_build_dense(&s.output)",
-                  "trie_build_sparse(&entries)"):
+                  "root: trie_build_sparse(&entries)"):
         if source.count(token) != 1:
             raise ValueError(f"actual trie caller drift: {token}")
     start = source.index("type Link<T> =")
