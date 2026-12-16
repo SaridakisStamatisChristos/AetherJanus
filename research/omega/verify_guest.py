@@ -284,9 +284,20 @@ def extract_guest(source, crate):
             if result != "Option<Result<Value, Fault>>":
                 raise ValueError("value result signature drift")
             result = "Option<Result<Value<I, R>, Fault>>"
+        hints = ""
+        if name == "shift_i64" and crate == "janus-vm":
+            # Checked bit-vector identity: changing signedness at fixed
+            # width preserves the left-shift bit pattern. No Rust rewrite.
+            hints = """    proof {
+        if n < 64 {
+            assert((((a as u64) << n) as i64) == ((a << n) as i64)) by(bit_vector)
+                requires n < 64 { }
+        }
+    }
+"""
         out.append(f"pub(crate) fn {name}{generic}({args}) -> (out: {result})\n"
                    f"    ensures out == {CONTRACTS[name]},\n"
-                   "{\n" + body + "\n}")
+                   "{\n" + hints + body + "\n}")
     return "\n\n".join(out)
 
 
