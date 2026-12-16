@@ -53,7 +53,8 @@ impl Cmp {
     fn value(self, a: Value, b: Value) -> bool {
         // Schema validation guarantees same type and the fixed guest width.
         // Comparison work (2*65536^2) fits the declared exact comparison budget.
-        a.compare(&b).is_ok_and(|o| self.test(o, std::cmp::Ordering::Equal))
+        a.compare(&b)
+            .is_ok_and(|o| self.test(o, std::cmp::Ordering::Equal))
     }
 }
 /// Bounded, total postfix Boolean expression. Missing outputs are explicit Option values.
@@ -172,7 +173,9 @@ impl Problem {
             let mut values = Vec::new();
             for c in &d.choices[1..] {
                 match c.clone() {
-                    Choice::Set { value, cost } if value.ty() == ty && value.within_guest_limits() => {
+                    Choice::Set { value, cost }
+                        if value.ty() == ty && value.within_guest_limits() =>
+                    {
                         if values.contains(&value) {
                             return Err(SchemaError::InvalidDomain);
                         }
@@ -223,7 +226,8 @@ impl Problem {
                     cmp,
                     value,
                 } => {
-                    if cell_type(machine.program(), location) != Some(value.ty()) || !value.within_guest_limits()
+                    if cell_type(machine.program(), location) != Some(value.ty())
+                        || !value.within_guest_limits()
                         || (value.ty() == Ty::Bool && !matches!(cmp, Cmp::Eq | Cmp::Ne))
                     {
                         return Err(SchemaError::InvalidGoal);
@@ -239,7 +243,8 @@ impl Problem {
                         .channels
                         .get(item.channel as usize)
                         .map(|c| c.ty)
-                        != Some(item.value.ty()) || !item.value.within_guest_limits()
+                        != Some(item.value.ty())
+                        || !item.value.within_guest_limits()
                     {
                         return Err(SchemaError::InvalidGoal);
                     }
@@ -320,7 +325,10 @@ impl Problem {
         let mut schedule = reuse::Schedule::new();
         for (d, &i) in self.manifest.domains.iter().zip(choices) {
             if let Choice::Set { value, .. } = &d.choices[i] {
-                schedule.entry(d.step).or_default().push((d.target, value.clone()));
+                schedule
+                    .entry(d.step)
+                    .or_default()
+                    .push((d.target, value.clone()));
             }
         }
         for edits in schedule.values_mut() {
@@ -360,7 +368,7 @@ impl Problem {
                             s.heap
                                 .get(&i)
                                 .cloned()
-                                .unwrap_or_else(||self.program.program().heap.default.clone()),
+                                .unwrap_or_else(|| self.program.program().heap.default.clone()),
                         ),
                         Location::Cursor => Some(Value::U64(s.cursor)),
                     };
