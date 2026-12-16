@@ -98,4 +98,135 @@ theorem checked_unsat (a : Assignment) (f : Formula) (steps : List Clause)
 #print axioms rup_implication
 #print axioms checked_unsat
 
+-- Executable certificate checker using explicit unit and conflict hints.
+-- Hints are untrusted; every named clause and every unit condition is checked.
+structure UnitHint where
+  clause : Clause
+  literal : Lit
+  deriving Lean.FromJson, Lean.ToJson
+
+inductive ConflictHint where
+  | clause : Clause → ConflictHint
+  | opposite : Lit → ConflictHint
+  deriving Lean.FromJson, Lean.ToJson
+
+structure RupHint where
+  units : List UnitHint
+  last : ConflictHint
+  deriving Lean.FromJson, Lean.ToJson
+
+def unitOK (f : Formula) (known : Clause) (h : UnitHint) : Bool :=
+  decide (h.clause ∈ f) && decide (h.literal ∈ h.clause) &&
+    h.clause.all (fun x => decide (x = h.literal ∨ neg x ∈ known))
+
+theorem unitOK_sound (f : Formula) (assumptions known : Clause) (h : UnitHint)
+    (hu : Units f assumptions known) (ok : unitOK f known h = true) :
+    Units f assumptions (h.literal :: known) := by
+  simp only [unitOK, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at ok
+  obtain ⟨⟨hc,hl⟩,rest⟩ := ok
+  apply Units.unit hu hc hl
+  intro x hx hn
+  exact (rest x hx).resolve_left hn
+
+def checkUnits (f : Formula) (known : Clause) : List UnitHint → Option Clause
+  | [] => some known
+  | h :: hs => if unitOK f known h then checkUnits f (h.literal :: known) hs else none
+
+theorem checkUnits_sound (f : Formula) (assumptions known result : Clause)
+    (hints : List UnitHint) (hu : Units f assumptions known)
+    (ok : checkUnits f known hints = some result) : Units f assumptions result := by
+  induction hints generalizing known with
+  | nil =>
+    simp [checkUnits] at ok
+    simpa [ok] using hu
+  | cons h hs ih =>
+    simp only [checkUnits] at ok
+    split at ok
+    · rename_i htest
+      exact ih (h.literal :: known) (unitOK_sound f assumptions known h hu htest) ok
+    · contradiction
+
+def conflictOK (f : Formula) (known : Clause) : ConflictHint → Bool
+  | .clause c => decide (c ∈ f) && c.all (fun x => decide (neg x ∈ known))
+  | .opposite l => decide (l ∈ known ∧ neg l ∈ known)
+
+theorem conflictOK_sound (f : Formula) (known : Clause) (h : ConflictHint)
+    (ok : conflictOK f known h = true) : conflict f known := by
+  cases h with
+  | clause c =>
+    simp only [conflictOK, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at ok
+    exact Or.inl ⟨c,ok.1,ok.2⟩
+  | opposite l =>
+    simp only [conflictOK, decide_eq_true_eq] at ok
+    exact Or.inr ⟨l,ok.1,ok.2⟩
+
+def checkRup (f : Formula) (c : Clause) (h : RupHint) : Bool :=
+  match checkUnits f (c.map neg) h.units with
+  | none => false
+  | some known => conflictOK f known h.last
+
+theorem checkRup_sound (f : Formula) (c : Clause) (h : RupHint)
+    (ok : checkRup f c h = true) : Rup f c := by
+  unfold checkRup at ok
+  split at ok
+  · contradiction
+  · rename_i known he
+    exact ⟨known, checkUnits_sound f (c.map neg) (c.map neg) known h.units
+      Units.start he, conflictOK_sound f known h.last ok⟩
+
+structure ProofRow where
+  clause : Clause
+  hints : RupHint
+  deriving Lean.FromJson, Lean.ToJson
+
+def checkProof (f : Formula) : List ProofRow → Bool
+  | [] => false
+  | r :: rs => checkRup f r.clause r.hints &&
+      (if r.clause = [] then rs.isEmpty else checkProof (r.clause :: f) rs)
+
+theorem checkProof_sound (f : Formula) (rows : List ProofRow)
+    (ok : checkProof f rows = true) : Checked f (rows.map ProofRow.clause) := by
+  induction rows generalizing f with
+  | nil => simp [checkProof] at ok
+  | cons r rs ih =>
+    simp only [checkProof, Bool.and_eq_true] at ok
+    refine ⟨checkRup_sound f r.clause r.hints ok.1, ?_⟩
+    by_cases h : r.clause = []
+    · exact Or.inl h
+    · exact Or.inr (ih (r.clause :: f) (by simpa [h] using ok.2))
+
+theorem executable_checker_unsat (a : Assignment) (f : Formula) (rows : List ProofRow)
+    (ok : checkProof f rows = true) : ¬ models a f :=
+  checked_unsat a f (rows.map ProofRow.clause) (checkProof_sound f rows ok)
+
+structure Wire where
+  formula : Formula
+  proof : List ProofRow
+  deriving Lean.FromJson, Lean.ToJson
+
+-- Tiny executable sanity fixture, checked in the kernel.
+def sampleFormula : Formula := [[(0,true)],[(0,false)]]
+def sampleProof : List ProofRow :=
+  [{clause := [], hints := {units := [{clause := [(0,true)],literal := (0,true)}],
+    last := .clause [(0,false)]}}]
+
+example : checkProof sampleFormula sampleProof = true := by decide
+example : checkProof [[(0,true)]] sampleProof = false := by decide
+
+#print axioms executable_checker_unsat
+
 end JanusRup
+
+-- The executable uses the same function covered by executable_checker_unsat.
+def main (args : List String) : IO UInt32 := do
+  match args with
+  | [path] =>
+    let input ← IO.FS.readFile path
+    match Lean.Json.parse input >>= Lean.fromJson? (α := JanusRup.Wire) with
+    | .error msg => IO.eprintln msg; return 2
+    | .ok wire =>
+      if JanusRup.checkProof wire.formula wire.proof then
+        IO.println "LEAN_RUP_VERIFIED"; return 0
+      else
+        IO.eprintln "LEAN_RUP_REJECTED"; return 1
+  | _ => IO.eprintln "usage: lean --run formal/Rup.lean proof.json"; return 2
