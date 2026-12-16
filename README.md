@@ -44,7 +44,7 @@ janus bench --suite localized --seed 42 --output results.json
 
 Main remains AssertFailed at step 4, fuel 6; alternative Halts at step 5, fuel 5. The certified repair has cost 1 and canonical rank 2. New output files must not already exist. Edit, fork and resume are locked transactions. Optional initial file: `{"registers":[{"i64":"0"},{"i64":"0"},{"bool":false}],"heap":{}}`; optional tape file: JSON array of `{"channel":0,"value":{"i64":"7"}}` items. See [archive/interface ADR](docs/adr/0007-portable-archive-interfaces.md) for wire and crash-recovery semantics, and [certificate ADR](docs/adr/0006-independent-certificates.md) for exact proof encoding.
 
-CLI exit codes: 0 successful operation, 2 malformed request, 3 host/resource failure, 4 verification failure, 5 incomplete search/verification, 6 feasible not proven, 7 optional fail-on-guest-fault. Diagnostics are JSON on stderr; reports are JSON on stdout (legacy validate without --json prints the digest). Search workers >1 are not available until K3.
+CLI exit codes: 0 successful operation, 2 malformed request, 3 host/resource failure, 4 verification failure, 5 incomplete search/verification, 6 feasible not proven, 7 optional fail-on-guest-fault. Diagnostics are JSON on stderr; reports are JSON on stdout (legacy validate without --json prints the digest). Parallel search accepts 1–64 workers. With multiple workers the deterministic rank-batch engine uses reference replay or worker-local VFR, rather than the serial best-first traversal. Complete results agree in canonical (cost, rank); no speedup is promised.
 
 ### Python
 
