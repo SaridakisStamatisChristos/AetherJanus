@@ -977,7 +977,7 @@ def verify_store(args, out, manifest, save):
                  "right_prefix(key, 31 - depth)",
                  "!patch_output_fits(self.output_len as usize, emitted.len(), MAX_OUTPUT)",
                  "patch_payload(*bytes, previous, replacement)",
-                 "next.registers.patch_cell(", "next\n                        .heap\n                        .patch_cell(", "next.output.patch_cell("):
+                 "next.registers.patch_dense_cell(", "next\n                        .heap\n                        .patch_cell(", "next.output.patch_dense_cell("):
         if source.count(call) != 1:
             raise ValueError(f"trie routing caller drift: {call}")
     names = list(STORE_CONTRACTS)

@@ -150,27 +150,20 @@
     ]
   },
   "pending_candidate": {
-    "base": "dff63ac761caff4edf6d7bd9bd799d4f9c576b2d",
-    "status": "UNQUALIFIED; final-bit partition repair submitted",
+    "base": "b5ea08e82043ca10f0bd96a0697d791a5c3d8971",
+    "status": "UNQUALIFIED storage construction/patch/materialization view bridge",
     "qualified_baseline": {
-      "commit": "fc045ec267ee07640226035605a9c3871d8d0739",
-      "run": 49895252874,
-      "production": 111,
-      "mutations": 111,
-      "composition": 39
+      "commit": "b5ea08e82043ca10f0bd96a0697d791a5c3d8971",
+      "run": 49900150710,
+      "production": 112,
+      "mutations": 112,
+      "composition": 39,
+      "materialization": 29,
+      "rational": 12
     },
-    "prior_evidence": {
-      "run": 49899086853,
-      "strict": "PASS",
-      "lean": "PASS",
-      "rational_refinement": "12 verified, 0 errors",
-      "core_composition": "39 verified, 0 errors",
-      "exact_payload_fold": "PASS",
-      "trie_materialization": "27 verified, 2 errors; shared depth-31 partition assertion"
-    },
-    "submitted_production_targets": 112,
-    "submitted": "sparse and dense representation bridges, exact rational algebra and budget, actual validation defect repair",
-    "remaining": "dense root construction/update invariant, concrete full storage patch and interpreter transition proof, num-bigint semantics, recorder/admissibility instantiation and application-premise closure"
+    "submitted_production_targets": 117,
+    "submitted": "actual dense/sparse builders, dense patch, dense/sparse materialization; shared logical root views",
+    "remaining": "whole state caller invariant and cost/metadata correspondence, concrete interpreter, external exact dependency semantics, recorder/admissibility instantiation"
   },
   "active_objective": "Omega Core — consolidated three-batch candidate"
 }

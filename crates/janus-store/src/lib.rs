@@ -152,6 +152,50 @@ fn patch_cell<T: Eq>(
     Some(result)
 }
 
+// Dense roots have exactly the keys 0..values.len(). The caller checks
+// that the length is representable before entering this constructor.
+fn trie_build_dense<T: Clone + Eq>(values: &[T]) -> Link<T> {
+    let mut root = None;
+    let mut index = 0;
+    while index < values.len() {
+        let copied = values[index].clone();
+        trie_update(&mut root, index as u32, Some(copied));
+        index += 1;
+    }
+    root
+}
+
+// The heap caller supplies borrowed entries of its ordered map. The
+// constructor preserves last-write semantics even for repeated keys.
+fn trie_build_sparse<T: Clone + Eq>(entries: &[(u32, &T)]) -> Link<T> {
+    let mut root = None;
+    let mut index = 0;
+    while index < entries.len() {
+        let (key, value) = entries[index];
+        let copied = value.clone();
+        trie_update(&mut root, key, Some(copied));
+        index += 1;
+    }
+    root
+}
+
+// A dense write either replaces an existing slot or appends precisely
+// one slot. Holes, deletion and an unrepresentable new length are rejected.
+fn trie_patch_dense<T: Eq>(
+    root: &mut Link<T>,
+    bytes: &mut usize,
+    length: u32,
+    key: u32,
+    value: T,
+    previous: usize,
+    replacement: usize,
+) -> Option<(bool, usize)> {
+    if key > length || (key == length && length == u32::MAX) {
+        return None;
+    }
+    patch_cell(root, bytes, key, Some(value), previous, replacement)
+}
+
 // Materialization traverses the actual immutable roots in key order.
 fn trie_append_dense<T: Clone>(root: &Link<T>, depth: u32, out: &mut Vec<T>) {
     if let Some(node) = root {
@@ -190,6 +234,20 @@ fn trie_insert_sparse<T: Clone>(
     }
 }
 
+// Both observation adapters return fresh collections, not a mutable
+// alias of a retained snapshot.
+fn trie_materialize_dense<T: Clone>(root: &Link<T>, length: u32) -> Vec<T> {
+    let mut out = Vec::with_capacity(length as usize);
+    trie_append_dense(root, 0, &mut out);
+    out
+}
+
+fn trie_materialize_sparse<T: Clone>(root: &Link<T>) -> BTreeMap<u32, T> {
+    let mut out = BTreeMap::new();
+    trie_insert_sparse(root, 0, 0, &mut out);
+    out
+}
+
 impl<T: Clone + Eq + Payload> Trie<T> {
     fn get(&self, key: u32) -> Option<T> {
         trie_lookup(&self.root, key, 0).cloned()
@@ -213,6 +271,24 @@ impl<T: Clone + Eq + Payload> Trie<T> {
         let payload = value.as_ref().map_or(0, Payload::payload_bytes);
         let (changed, allocated) = patch_cell(&mut self.root, bytes, key, value, previous, payload)
             .ok_or(StoreError::Limit)?;
+        Ok(if changed {
+            allocated * node_bytes::<T>() + payload
+        } else {
+            0
+        })
+    }
+    fn patch_dense_cell(
+        &mut self,
+        bytes: &mut usize,
+        length: u32,
+        key: u32,
+        value: T,
+        previous: usize,
+    ) -> Result<usize, StoreError> {
+        let payload = value.payload_bytes();
+        let (changed, allocated) =
+            trie_patch_dense(&mut self.root, bytes, length, key, value, previous, payload)
+                .ok_or(StoreError::Limit)?;
         Ok(if changed {
             allocated * node_bytes::<T>() + payload
         } else {
@@ -291,25 +367,22 @@ impl PersistentState {
     pub fn from_state(s: &State) -> Result<Self, StoreError> {
         let register_len = u32::try_from(s.registers.len()).map_err(|_| StoreError::Shape)?;
         let output_len = u32::try_from(s.output.len()).map_err(|_| StoreError::Shape)?;
-        let mut r = Self {
+        let entries: Vec<_> = s.heap.iter().map(|(&key, value)| (key, value)).collect();
+        Ok(Self {
             meta: Self::stripped(s),
-            registers: Trie::default(),
-            heap: Trie::default(),
-            output: Trie::default(),
+            registers: Trie {
+                root: trie_build_dense(&s.registers),
+            },
+            heap: Trie {
+                root: trie_build_sparse(&entries),
+            },
+            output: Trie {
+                root: trie_build_dense(&s.output),
+            },
             register_len,
             output_len,
             dynamic_bytes: s.dynamic_bytes(),
-        };
-        for (i, v) in s.registers.iter().enumerate() {
-            r.registers.set(i as u32, Some(v.clone()));
-        }
-        for (&i, v) in &s.heap {
-            r.heap.set(i, Some(v.clone()));
-        }
-        for (i, v) in s.output.iter().enumerate() {
-            r.output.set(i as u32, Some(v.clone()));
-        }
-        Ok(r)
+        })
     }
     pub fn dynamic_bytes(&self) -> usize {
         self.dynamic_bytes
@@ -370,10 +443,11 @@ impl PersistentState {
                     if old.ty() != v.ty() {
                         return Err(StoreError::Shape);
                     }
-                    bytes += next.registers.patch_cell(
+                    bytes += next.registers.patch_dense_cell(
                         &mut next.dynamic_bytes,
+                        next.register_len,
                         i,
-                        Some(v.clone()),
+                        v.clone(),
                         old.dynamic_bytes(),
                     )?;
                 }
@@ -399,10 +473,11 @@ impl PersistentState {
             if !item.value.within_guest_limits() {
                 return Err(StoreError::Limit);
             }
-            bytes += next.output.patch_cell(
+            bytes += next.output.patch_dense_cell(
                 &mut next.dynamic_bytes,
                 next.output_len,
-                Some(item.clone()),
+                next.output_len,
+                item.clone(),
                 0,
             )?;
             next.output_len += 1;
@@ -418,11 +493,9 @@ impl PersistentState {
     }
     pub fn materialize(&self) -> State {
         let mut s = self.meta.clone();
-        s.registers.reserve(self.register_len as usize);
-        s.output.reserve(self.output_len as usize);
-        trie_append_dense(&self.registers.root, 0, &mut s.registers);
-        trie_insert_sparse(&self.heap.root, 0, 0, &mut s.heap);
-        trie_append_dense(&self.output.root, 0, &mut s.output);
+        s.registers = trie_materialize_dense(&self.registers.root, self.register_len);
+        s.heap = trie_materialize_sparse(&self.heap.root);
+        s.output = trie_materialize_dense(&self.output.root, self.output_len);
         s
     }
     pub fn derive(&self, next: &State) -> Result<(Self, usize), StoreError> {
@@ -479,6 +552,30 @@ mod tests {
     use super::*;
     use janus_ir::assembly;
     use janus_ref::Machine;
+    #[test]
+    fn constructor_and_dense_patch_preserve_logical_views() {
+        let mut root = trie_build_dense(&[10i32, 20, 30]);
+        let retained = trie_clone_link(&root);
+        let mut bytes = 0;
+        assert!(trie_patch_dense(&mut root, &mut bytes, 3, 1, 21, 0, 0).is_some());
+        assert!(trie_patch_dense(&mut root, &mut bytes, 3, 3, 40, 0, 0).is_some());
+        assert!(trie_patch_dense(&mut root, &mut bytes, 4, 5, 50, 0, 0).is_none());
+        assert_eq!(trie_materialize_dense(&root, 4), vec![10, 21, 30, 40]);
+        assert_eq!(trie_materialize_dense(&retained, 3), vec![10, 20, 30]);
+        let entries = [(u32::MAX, &10), (0, &20), (u32::MAX, &30)];
+        let mut heap = trie_build_sparse(&entries);
+        let old_heap = trie_clone_link(&heap);
+        assert!(patch_cell(&mut heap, &mut bytes, 0, None, 0, 0).is_some());
+        assert_eq!(
+            trie_materialize_sparse(&heap),
+            BTreeMap::from([(u32::MAX, 30)])
+        );
+        assert_eq!(
+            trie_materialize_sparse(&old_heap),
+            BTreeMap::from([(0, 20), (u32::MAX, 30)])
+        );
+    }
+
     #[test]
     fn checked_patch_preserves_root_and_accounting_on_error() {
         let mut root = None;

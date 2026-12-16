@@ -298,11 +298,72 @@ spec fn borrowed_payload<T>(value: Option<&T>) -> Option<T> {
 """
 
 
+ROOT_VIEWS = """
+spec fn dense_at<T>(values:Seq<T>,query:u32) -> Option<T> {
+    if (query as int) < values.len() { Some(values[query as int]) } else { None }
+}
+
+spec fn trie_sequence_view<T>(root:Link<T>,values:Seq<T>) -> bool {
+    trie_wf(root,0) && values.len() <= u32::MAX as int
+    && forall |q:u32| #[trigger] trie_read(root,q,0) == dense_at(values,q)
+}
+
+spec fn trie_root_map<T>(root:Link<T>) -> Map<u32,T> {
+    Map::new(Set::new(|q:u32| trie_read(root,q,0).is_some()),
+             |q:u32| trie_read(root,q,0).unwrap())
+}
+
+spec fn root_map_at<T>(m:Map<u32,T>,query:u32) -> Option<T> {
+    if m.dom().contains(query) { Some(m[query]) } else { None }
+}
+
+proof fn trie_root_map_lookup<T>(root:Link<T>,query:u32)
+    ensures root_map_at(trie_root_map(root),query)==trie_read(root,query,0),
+{
+    assert(trie_root_map(root).dom().contains(query)==trie_read(root,query,0).is_some());
+    if trie_read(root,query,0).is_some() {} else {}
+}
+
+proof fn trie_root_map_update<T>(old:Link<T>,new:Link<T>,key:u32,value:Option<T>)
+    requires forall |q:u32| #[trigger] trie_read(new,q,0)==
+        if q==key { value } else { trie_read(old,q,0) },
+    ensures trie_root_map(new) =~=
+        match value { Some(v) => trie_root_map(old).insert(key,v),
+                      None => trie_root_map(old).remove(key) },
+{
+    let before=trie_root_map(old);
+    let after=trie_root_map(new);
+    let expected=match value { Some(v) => before.insert(key,v),None => before.remove(key) };
+    assert forall |q:u32| #[trigger] after.dom().contains(q)==expected.dom().contains(q) by {
+        trie_root_map_lookup(old,q);
+        trie_root_map_lookup(new,q);
+        if q==key { match value { Some(_) => {},None => {} } } else {}
+    }
+    assert forall |q:u32| #[trigger] after.dom().contains(q) implies after[q]==expected[q] by {
+        trie_root_map_lookup(old,q);
+        trie_root_map_lookup(new,q);
+        if q==key { match value { Some(_) => {},None => {} } } else {}
+    }
+    assert(after =~= expected);
+}
+
+spec fn sparse_entry_fold<T>(entries:Seq<(u32,&T)>) -> Map<u32,T>
+    decreases entries.len(),
+{
+    if entries.len()==0 { Map::empty() }
+    else { sparse_entry_fold(entries.drop_last()).insert(entries.last().0,*entries.last().1) }
+}
+"""
+
+
 def verify_trie(args, out, manifest, save):
     source = (ROOT / STORE).read_text()
     for token in ("trie_lookup(&self.root, key, 0).cloned()",
                   "trie_update(&mut self.root, key, value)",
-                  "patch_cell(&mut self.root, bytes, key, value, previous, payload)"):
+                  "patch_cell(&mut self.root, bytes, key, value, previous, payload)",
+                  "trie_patch_dense(&mut self.root, bytes, length, key, value, previous, payload)",
+                  "trie_build_dense(&s.registers)", "trie_build_dense(&s.output)",
+                  "trie_build_sparse(&entries)"):
         if source.count(token) != 1:
             raise ValueError(f"actual trie caller drift: {token}")
     start = source.index("type Link<T> =")
@@ -452,20 +513,142 @@ def verify_trie(args, out, manifest, save):
             && forall |query: u32| #[trigger] trie_read(*final(root),query,0) ==
                 (if query == key { value } else { trie_read(*old(root),query,0) })),
 """)
+
+    # Construct and patch actual dense/sparse roots using the already
+    # verified per-key publication contract. No abstract storage callbacks.
+    sig, body = split_function(source, "trie_build_dense")
+    sig = sig.replace(" -> Link<T>", " -> (out: Link<T>)")
+    body = replace_once(body, "    while index < values.len() {", """
+    proof {
+        assert(values@.take(0) =~= Seq::<T>::empty());
+        assert(trie_sequence_view(root,values@.take(0)));
+    }
+    while index < values.len()
+        invariant index <= values.len(), values@.len() <= u32::MAX as int,
+            obeys_concrete_eq::<T>(), obeys_clone_eq::<T>(),
+            trie_sequence_view(root,values@.take(index as int)),
+        decreases values.len() - index,
+    {""")
+    body = replace_once(body, "        let copied = values[index].clone();", """
+        let ghost prior = root;
+        let copied = values[index].clone();
+        proof {
+            assert(vstd::pervasive::cloned(values@[index as int],copied));
+            assert(copied == values@[index as int]);
+            assert(index as u32 as int == index as int);
+        }""")
+    body = replace_once(body, "        index += 1;", """
+        proof {
+            let extended=values@.take(index as int+1);
+            assert forall |q:u32| #[trigger] trie_read(root,q,0)==dense_at(extended,q) by {
+                assert(trie_read(prior,q,0)==dense_at(values@.take(index as int),q));
+                if q==index as u32 {} else if (q as int)<index as int {} else {}
+            }
+            assert(trie_sequence_view(root,extended));
+        }
+        index += 1;""")
+    body = replace_once(body, "    root", """
+    proof { assert(values@.take(values@.len() as int) =~= values@); }
+    root""")
+    build_dense = emit(sig,body,"""
+    requires values@.len() <= u32::MAX as int, obeys_concrete_eq::<T>(), obeys_clone_eq::<T>(),
+    ensures trie_sequence_view(out,values@),
+""")
+    sig, body = split_function(source, "trie_build_sparse")
+    sig = sig.replace(" -> Link<T>", " -> (out: Link<T>)")
+    body = replace_once(body, "    while index < entries.len() {", """
+    proof {
+        assert forall |q:u32| !(#[trigger] trie_root_map(root).dom().contains(q)) by {
+            trie_root_map_lookup(root,q);
+        }
+        assert(trie_root_map(root) =~= Map::<u32,T>::empty());
+        assert(entries@.take(0) =~= Seq::<(u32,&T)>::empty());
+    }
+    while index < entries.len()
+        invariant index <= entries.len(), trie_wf(root,0),
+            obeys_concrete_eq::<T>(), obeys_clone_eq::<T>(),
+            trie_root_map(root) == sparse_entry_fold(entries@.take(index as int)),
+        decreases entries.len() - index,
+    {""")
+    body = replace_once(body, "        let (key, value) = entries[index];", """
+        let ghost prior = root;
+        let ghost extended = entries@.take(index as int+1);
+        let (key, value) = entries[index];
+        proof {
+            assert((key,value)==entries@[index as int]);
+            assert(extended.drop_last() =~= entries@.take(index as int));
+            assert(extended.last()==entries@[index as int]);
+        }""")
+    body = replace_once(body, "        let copied = value.clone();", """
+        let copied = value.clone();
+        proof {
+            assert(vstd::pervasive::cloned(*value,copied));
+            assert(copied==*value);
+        }""")
+    body = replace_once(body, "        index += 1;", """
+        proof {
+            trie_root_map_update(prior,root,key,Some(copied));
+            reveal_with_fuel(sparse_entry_fold,2);
+            assert(trie_root_map(root)==sparse_entry_fold(extended));
+        }
+        index += 1;""")
+    body = replace_once(body, "    root", """
+    proof { assert(entries@.take(entries@.len() as int) =~= entries@); }
+    root""")
+    build_sparse = emit(sig,body,"""
+    requires obeys_concrete_eq::<T>(), obeys_clone_eq::<T>(),
+    ensures trie_wf(out,0), trie_root_map(out)==sparse_entry_fold(entries@),
+""")
+    sig, body = split_function(source,"trie_patch_dense")
+    sig = sig.replace(" -> Option<(bool, usize)>"," -> (out: Option<(bool, usize)>)")
+    sig = replace_once(sig,"    replacement: usize,","    replacement: usize,\n    Ghost(entry): Ghost<Seq<T>>,")
+    body = replace_once(body, "    patch_cell(root, bytes, key, Some(value), previous, replacement)", """
+    let ghost prior = *root;
+    let result=patch_cell(root, bytes, key, Some(value), previous, replacement);
+    proof {
+        if result.is_some() {
+            let next=if key==length { entry.push(value) } else { entry.update(key as int,value) };
+            assert forall |q:u32| #[trigger] trie_read(*root,q,0)==dense_at(next,q) by {
+                assert(trie_read(prior,q,0)==dense_at(entry,q));
+                if q==key {} else if (q as int)<entry.len() {} else {}
+            }
+            assert(trie_sequence_view(*root,next));
+        }
+    }
+    result""")
+    dense_patch = emit(sig,body,"""
+    requires obeys_concrete_eq::<T>(), trie_sequence_view(*old(root),entry),
+        length as int==entry.len(),
+    ensures
+        out.is_none() == (key>length || (key==length && length==u32::MAX)
+            || previous>*old(bytes)
+            || *old(bytes) as int-previous as int+replacement as int>usize::MAX as int),
+        out.is_none() ==> (*final(root)==*old(root) && *final(bytes)==*old(bytes)),
+        out.is_some() ==> (
+            trie_sequence_view(*final(root),
+                if key==length { entry.push(value) } else { entry.update(key as int,value) })
+            && *final(bytes) as int==*old(bytes) as int-previous as int+replacement as int
+            && out.unwrap().1<=33),
+""")
     generated = ("use std::sync::Arc;\nuse vstd::prelude::*;\n"
+                 "use vstd::pervasive::obeys_clone_eq;\n"
                  "use vstd::laws_eq::obeys_concrete_eq;\nverus! {\n"
-                 + declaration + TRIE_SPECS + branch + lookup + clone_link + change + publish
-                 + update + payload + patch + "\n}\n")
+                 + declaration + TRIE_SPECS + ROOT_VIEWS + branch + lookup + clone_link + change + publish
+                 + update + payload + patch + build_dense + build_sparse + dense_patch + "\n}\n")
     qualify(args, out, manifest, save, "trie-structural", generated,
             ["trie_lookup", "trie_clone_link", "trie_change", "trie_replace_root",
-             "trie_update", "patch_cell"], 12,
+             "trie_update", "patch_cell", "trie_build_dense", "trie_build_sparse", "trie_patch_dense"], 17,
             {"trie_lookup": ("trie_lookup(left, key, depth + 1)", "trie_lookup(right, key, depth + 1)"),
              "trie_clone_link": ("Some(Arc::clone(node))", "None"),
              "trie_change": ("let (left, sibling, allocated) = if !right {",
                              "let (left, sibling, allocated) = if right {"),
              "trie_replace_root": ("*root = next;", "let _ = next;"),
              "trie_update": ("(None, None) => true,", "(None, None) => false,"),
-             "patch_cell": ("*bytes = next;", "let _ = next;")})
+             "patch_cell": ("*bytes = next;", "let _ = next;"),
+             "trie_build_dense": ("trie_update(&mut root, index as u32, Some(copied));", "let _ = copied;"),
+             "trie_build_sparse": ("trie_update(&mut root, key, Some(copied));", "let _ = copied;"),
+             "trie_patch_dense": ("patch_cell(root, bytes, key, Some(value), previous, replacement)",
+                                  "patch_cell(root, bytes, key, None, previous, replacement)")})
 
 
 RECORDER_BRIDGE = """
@@ -886,9 +1069,9 @@ proof fn dense_traversal_lookup<T>(
 
 def verify_materialization(args, out, manifest, save):
     source = (ROOT / STORE).read_text()
-    for token in ("trie_append_dense(&self.registers.root, 0, &mut s.registers)",
-                  "trie_insert_sparse(&self.heap.root, 0, 0, &mut s.heap)",
-                  "trie_append_dense(&self.output.root, 0, &mut s.output)"):
+    for token in ("trie_materialize_dense(&self.registers.root, self.register_len)",
+                  "trie_materialize_sparse(&self.heap.root)",
+                  "trie_materialize_dense(&self.output.root, self.output_len)"):
         if source.count(token) != 1:
             raise ValueError(f"materialization caller drift: {token}")
     start = source.index("type Link<T> =")
@@ -942,6 +1125,61 @@ def verify_materialization(args, out, manifest, save):
         final(out)@ == sparse_overlay(*root,prefix,depth,old(out)@),
     decreases 32int - depth as int,
 """)
+
+    sig,body=split_function(source,"trie_materialize_dense")
+    sig=sig.replace(" -> Vec<T>"," -> (out: Vec<T>)")
+    sig=replace_once(sig,"length: u32)","length: u32, Ghost(entry): Ghost<Seq<T>>)")
+    body=replace_once(body,"    trie_append_dense(root, 0, &mut out);","""
+    proof {
+        assert((u32::MAX >> 0u32) as u32==u32::MAX) by(bit_vector);
+        assert(remaining_mask(0)==u32::MAX);
+        assert forall |q:u32| has_prefix(0,q,0) implies
+            #[trigger] trie_read(*root,q,0).is_some()==(dense_index(q,0)<entry.len()) by {
+            assert((q & u32::MAX) as u32==q) by(bit_vector);
+            assert(trie_read(*root,q,0)==dense_at(entry,q));
+        }
+        assert(dense_domain(*root,0,0,entry.len() as int));
+        assert(canonical_prefix(0,0));
+        assert(has_prefix(0,0,0));
+        dense_traversal_lookup(*root,0,0,entry.len() as int,0);
+        assert forall |i:int| 0<=i<entry.len() implies #[trigger] dense_values(*root,0)[i]==entry[i] by {
+            let q=i as u32;
+            assert(q as int==i);
+            assert((q & !u32::MAX) as u32==0u32 && (q & u32::MAX) as u32==q) by(bit_vector);
+            assert(has_prefix(0,q,0));
+            dense_traversal_lookup(*root,0,0,entry.len() as int,q);
+            assert(trie_read(*root,q,0)==dense_at(entry,q));
+        }
+        assert(dense_values(*root,0) =~= entry);
+    }
+    trie_append_dense(root, 0, &mut out);""")
+    dense_materialize=emit(sig,body,"""
+    requires trie_sequence_view(*root,entry), length as int==entry.len(), obeys_clone_eq::<T>(),
+    ensures out@==entry,
+""")
+    sig,body=split_function(source,"trie_materialize_sparse")
+    sig=sig.replace(" -> BTreeMap<u32, T>"," -> (out: BTreeMap<u32, T>)")
+    body=replace_once(body,"    trie_insert_sparse(root, 0, 0, &mut out);","""
+    proof {
+        let view=sparse_overlay(*root,0,0,Map::empty());
+        let target=trie_root_map(*root);
+        assert forall |q:u32| #[trigger] view.dom().contains(q)==target.dom().contains(q) by {
+            sparse_root_abstraction(*root,q);
+            trie_root_map_lookup(*root,q);
+        }
+        assert forall |q:u32| #[trigger] view.dom().contains(q) implies view[q]==target[q] by {
+            sparse_root_abstraction(*root,q);
+            trie_root_map_lookup(*root,q);
+        }
+        assert(view =~= target);
+    }
+    trie_insert_sparse(root, 0, 0, &mut out);""")
+    sparse_materialize=emit(sig,body,"""
+    requires trie_wf(*root,0), obeys_clone_eq::<T>(),
+        obeys_cmp::<u32>(), obeys_cmp_concrete_eq::<u32>(),
+        borrowed_key_ordering_matches::<u32,u32>(),
+    ensures btree_map_inv(&out), out@==trie_root_map(*root),
+""")
     generated = ("""use std::sync::Arc;
 use std::collections::BTreeMap;
 use vstd::prelude::*;
@@ -950,9 +1188,11 @@ use vstd::pervasive::obeys_clone_eq;
 use vstd::std_specs::btree::{btree_map_inv, borrowed_key_ordering_matches};
 verus! {
 broadcast use vstd::std_specs::btree::group_btree_axioms;
-""" + declaration + route + wf + read + MATERIALIZATION_SPECS + SPARSE_REFINEMENT
-                 + right + dense + sparse + "\n}\n")
+""" + declaration + route + wf + read + ROOT_VIEWS + MATERIALIZATION_SPECS + SPARSE_REFINEMENT
+                 + right + dense + sparse + dense_materialize + sparse_materialize + "\n}\n")
     qualify(args, out, manifest, save, "trie-materialization", generated,
-            ["trie_append_dense", "trie_insert_sparse"], 27,
+            ["trie_append_dense", "trie_insert_sparse", "trie_materialize_dense", "trie_materialize_sparse"], 33,
             {"trie_append_dense": ("trie_append_dense(right, depth + 1, out);", "let _ = right;"),
-             "trie_insert_sparse": ("out.insert(prefix, copied);", "let _ = copied;")})
+             "trie_insert_sparse": ("out.insert(prefix, copied);", "let _ = copied;"),
+             "trie_materialize_dense": ("trie_append_dense(root, 0, &mut out);", "let _ = root;"),
+             "trie_materialize_sparse": ("trie_insert_sparse(root, 0, 0, &mut out);", "let _ = root;")})
