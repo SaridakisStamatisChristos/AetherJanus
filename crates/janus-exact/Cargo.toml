@@ -1,0 +1,14 @@
+[package]
+name = "janus-exact"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+num-bigint = "=0.4.6"
+num-integer = "=0.1.46"
+num-traits = "=0.2.19"
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
