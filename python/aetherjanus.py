@@ -127,6 +127,9 @@ class Client:
     def verify(self, problem: str | Path, certificate: str | Path) -> Mapping[str, Any]:
         return self._invoke("verify", problem, certificate)
 
+    def attach_certificate(self, archive: str | Path, certificate: str | Path) -> Mapping[str, Any]:
+        return self._invoke("archive", "attach", archive, certificate)
+
     def verify_archive(self, archive: str | Path) -> Mapping[str, Any]:
         return self._invoke("archive", "verify", archive, "--full")
 
