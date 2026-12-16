@@ -1,0 +1,41 @@
+name: L scientific qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/exact-value-integration]
+    paths:
+      - '.github/workflows/l-scientific-qualification.yml'
+      - 'research/scientific_trials.py'
+      - 'crates/janus-vm/examples/scientific.rs'
+      - 'crates/janus-vm/tests/differential.rs'
+permissions:
+  contents: read
+jobs:
+  differential:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo test --release --locked -p janus-vm --test differential -- --nocapture
+      - run: cargo test --release --locked -p janus-vm --test differential full_seeded_differential -- --ignored --nocapture
+      - run: cargo test --release --locked -p janus-vm --test exact_pipeline -- --nocapture
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [arithmetic, memory, branching]
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.85.1 --profile minimal
+      - run: cargo build --release --locked -p janus-vm --example scientific
+      - run: python3 research/scientific_trials.py --binary target/release/examples/scientific --kind ${{ matrix.kind }} --output research/results/smoke
+      - run: python3 research/scientific_trials.py --binary target/release/examples/scientific --kind ${{ matrix.kind }} --output research/results/full --full
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: L3-${{ matrix.kind }}
+          path: research/results/
+          if-no-files-found: warn
