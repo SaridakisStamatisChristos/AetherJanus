@@ -351,8 +351,18 @@ fn assignment(s: &str) -> Result<Edit> {
     let value = match p[1] {
         "i64" => Value::I64(p[2].parse().map_err(|e| err(2, e))?),
         "u64" => Value::U64(p[2].parse().map_err(|e| err(2, e))?),
-        "bigint" => Value::Bigint(janus_ir::exact::Int::parse(p[2],janus_ir::EXACT_LIMITS).map_err(|e|err(2,e))?),
-        "rational" => {let (n,d)=p[2].split_once('/').ok_or_else(||err(2,"expected numerator/denominator"))?;Value::Rational(janus_ir::exact::Rational::parse(n,d,janus_ir::EXACT_LIMITS).map_err(|e|err(2,e))?)}
+        "bigint" => Value::Bigint(
+            janus_ir::exact::Int::parse(p[2], janus_ir::EXACT_LIMITS).map_err(|e| err(2, e))?,
+        ),
+        "rational" => {
+            let (n, d) = p[2]
+                .split_once('/')
+                .ok_or_else(|| err(2, "expected numerator/denominator"))?;
+            Value::Rational(
+                janus_ir::exact::Rational::parse(n, d, janus_ir::EXACT_LIMITS)
+                    .map_err(|e| err(2, e))?,
+            )
+        }
         "bool" => Value::Bool(p[2].parse().map_err(|e| err(2, e))?),
         _ => return Err(err(2, "type")),
     };
