@@ -1,7 +1,7 @@
 name: K advanced kernel qualification
 on:
   push:
-    branches: [feature/counterfactual-kernel]
+    branches: [feature/counterfactual-kernel, feature/exact-value-integration]
 permissions:
   contents: read
 jobs:
@@ -28,4 +28,6 @@ jobs:
       - run: python3 research/exact_oracle.py target/debug/examples/oracle
       - run: cargo test --locked -p janus-vm --test parallel -- --nocapture
       - run: python3 research/model_checks.py
+      - run: cargo test --locked -p janus-vm --test exact_pipeline -- --nocapture
+        if: github.ref_name == 'feature/exact-value-integration'
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
