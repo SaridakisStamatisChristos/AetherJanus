@@ -326,7 +326,9 @@ def guest_mutation(s, name):
         elif name.startswith("compare_"):
             return "    false\n}"
         elif name.startswith("shift_"):
-            return "    Ok(a)\n}"
+            # Preserve the checked ghost identity and mutate the executable
+            # right-shift return, so verifier proof count cannot drift.
+            old, new = "Ok(a >> n)", "Ok(a)"
         elif name == "neg_i64":
             return "    Ok(a)\n}"
         elif name == "binary_value":
@@ -402,8 +404,9 @@ def main():
         old_names = arithmetic.FUNCTIONS + arithmetic.DISPATCH
         meta_names = metadata.NAMES[crate]
         names = old_names + meta_names + NAMES
-        # Arithmetic Clone, Fault/Status Clone, and four new operation-enum Clones.
-        expected = len(names) + 7
+        # Seven derived Clone obligations; the optimized bit-vector
+        # identity is an additional separately counted proof query.
+        expected = len(names) + 7 + (1 if engine == "optimized" else 0)
         ev = {"generated_sha256": arithmetic.digest(target.read_bytes()), "functions": names,
               "positive": "NOT_RUN", "mutations": {}}
         manifest["engines"][engine] = ev
