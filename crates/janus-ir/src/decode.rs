@@ -1,7 +1,7 @@
 //! Canonical v1 byte reader. Counts are bounded before allocations.
 use super::{
     Channel, Heap, Instr, Program, Ty, Value, VerifiedProgram, MAX_CHANNELS, MAX_HEAP,
-    MAX_INSTRUCTIONS, MAX_REGISTERS, VERSION,
+    MAX_INSTRUCTIONS, MAX_REGISTERS, VERSION, EXACT_VERSION, EXACT_LIMITS, exact,
 };
 pub const MAX_BINARY: usize = 64 * 1024 * 1024;
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -78,10 +78,19 @@ impl<'a> Reader<'a> {
             0 => Ok(Ty::Bool),
             1 => Ok(Ty::I64),
             2 => Ok(Ty::U64),
+            3 => Ok(Ty::Bigint),
+            4 => Ok(Ty::Rational),
             _ => Err(DecodeError("type tag")),
         }
     }
     pub fn value(&mut self) -> Result<Value> {
+        if matches!(self.bytes.get(self.at), Some(3 | 4)) {
+            let start = &self.bytes[self.at..];
+            let mut rest = start;
+            let x = exact::Scalar::decode_prefix(&mut rest, EXACT_LIMITS).map_err(|_| DecodeError("exact scalar"))?;
+            self.at += start.len() - rest.len();
+            return Ok(match x { exact::Scalar::Bigint(x) => Value::Bigint(x), exact::Scalar::Rational(x) => Value::Rational(x) });
+        }
         match self.ty()? {
             Ty::Bool => match self.tag()? {
                 0 => Ok(Value::Bool(false)),
@@ -90,6 +99,7 @@ impl<'a> Reader<'a> {
             },
             Ty::I64 => Ok(Value::I64(i64::from_be_bytes(self.array()?))),
             Ty::U64 => Ok(Value::U64(self.u64()?)),
+            _ => Err(DecodeError("exact scalar tag")),
         }
     }
     fn instr(&mut self) -> Result<Instr> {
@@ -184,7 +194,7 @@ impl<'a> Reader<'a> {
 }
 pub fn program(bytes: &[u8]) -> Result<VerifiedProgram> {
     let mut r = Reader::new(bytes)?;
-    r.prefix(b"janus:program:v1\0")?;
+    let version = if bytes.starts_with(b"janus:program:v2\0") { r.prefix(b"janus:program:v2\0")?; EXACT_VERSION } else { r.prefix(b"janus:program:v1\0")?; VERSION };
     let n = r.count32(MAX_REGISTERS, 1)?;
     let mut registers = Vec::with_capacity(n);
     for _ in 0..n {
@@ -216,7 +226,7 @@ pub fn program(bytes: &[u8]) -> Result<VerifiedProgram> {
     }
     r.finish()?;
     let p = VerifiedProgram::verify(Program {
-        format: VERSION.into(),
+        format: version.into(),
         registers,
         heap,
         channels,
