@@ -117,6 +117,7 @@ dependencies = [
 name = "janus-ir"
 version = "0.1.0"
 dependencies = [
+ "janus-exact",
  "serde",
  "serde_json",
  "sha2",
