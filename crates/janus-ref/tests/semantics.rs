@@ -191,7 +191,11 @@ fn assertion_and_fuel() {
     assert_eq!(m.run(zero).unwrap().events.len(), 0);
     let t = m.run(m.initial(None, BTreeMap::new(), 1).unwrap()).unwrap();
     assert_eq!(
-        (t.states[1].status, t.states[1].pc, t.states[1].registers[0].clone()),
+        (
+            t.states[1].status,
+            t.states[1].pc,
+            t.states[1].registers[0].clone()
+        ),
         (Status::FuelExhausted, 1, Value::I64(10))
     );
 }
@@ -481,7 +485,10 @@ fn shift_negate_and_exhaustion_faults() {
             .initial(Some(vec![V::I64(x), V::U64(c)]), BTreeMap::new(), 2)
             .unwrap();
         let (n, _) = m.step(&s).unwrap();
-        assert_eq!((n.registers[0].clone(), n.status), (V::I64(expected), status));
+        assert_eq!(
+            (n.registers[0].clone(), n.status),
+            (V::I64(expected), status)
+        );
     }
     let m = machine(vec![I64], vec![Neg { dst: 0, src: 0 }, Halt {}], vec![]);
     let s = m
