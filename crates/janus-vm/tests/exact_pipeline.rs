@@ -153,17 +153,32 @@ fn near_cap_exact_reuse_preserves_valid_overwrites_and_rejects_growth() {
     let p = VerifiedProgram::verify(Program {
         format: EXACT_VERSION.into(),
         registers: vec![Ty::Bigint; count + 1],
-        heap: Heap { ty: Ty::Bigint, capacity: 0, default: small.clone() },
+        heap: Heap {
+            ty: Ty::Bigint,
+            capacity: 0,
+            default: small.clone(),
+        },
         channels: vec![],
-        instructions: vec![Instr::Mov { dst: 0, src: 0 }, Instr::Mov { dst: count as u32, src: 0 }, Instr::Halt {}],
-    }).unwrap();
+        instructions: vec![
+            Instr::Mov { dst: 0, src: 0 },
+            Instr::Mov {
+                dst: count as u32,
+                src: 0,
+            },
+            Instr::Halt {},
+        ],
+    })
+    .unwrap();
     let m = Machine::new(p.clone(), vec![]).unwrap();
     let vm = Vm::new(p, vec![]).unwrap();
     let s = m.initial(Some(regs), BTreeMap::new(), 3).unwrap();
     let root = vm.import(&s).unwrap();
     let (end, seg) = vm.record(&root, 1).unwrap();
     assert!(vm.matches(&root, &seg, 1).unwrap());
-    assert_eq!(vm.expand(&root, &seg, 1).unwrap()[0].0.snapshot(), end.snapshot());
+    assert_eq!(
+        vm.expand(&root, &seg, 1).unwrap()[0].0.snapshot(),
+        end.snapshot()
+    );
     assert!(matches!(vm.step(&end), Err(janus_ref::Error::Limit)));
     assert_eq!(m.step(&end.snapshot()), Err(janus_ref::Error::Limit));
     // A lower-payload source can record this same write successfully.
