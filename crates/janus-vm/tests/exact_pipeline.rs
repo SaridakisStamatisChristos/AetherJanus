@@ -1,65 +1,141 @@
 use janus_cert::{self as cert, Claim};
-use janus_history::{persistent::{archive::{Archive, ArchiveLimits}, PersistentHistory}, Limits, Schedule};
+use janus_history::{
+    persistent::{
+        archive::{Archive, ArchiveLimits},
+        PersistentHistory,
+    },
+    Limits, Schedule,
+};
 use janus_ir::{assembly, exact, Value, EXACT_LIMITS};
 use janus_ref::{Location, Machine, Status};
 use janus_vm::{causality, certificates, inverse, reuse, Vm};
 use std::collections::BTreeMap;
 
-fn big(s:&str)->Value {Value::Bigint(exact::Int::parse(s,EXACT_LIMITS).unwrap())}
-fn rat(n:&str,d:&str)->Value {Value::Rational(exact::Rational::parse(n,d,EXACT_LIMITS).unwrap())}
+fn big(s: &str) -> Value {
+    Value::Bigint(exact::Int::parse(s, EXACT_LIMITS).unwrap())
+}
+fn rat(n: &str, d: &str) -> Value {
+    Value::Rational(exact::Rational::parse(n, d, EXACT_LIMITS).unwrap())
+}
 
 #[test]
 fn reference_optimized_reuse_exact_boundaries() {
     let p=assembly::compile(".reg a rational\n.reg b rational\n.reg result rational\n.reg unused rational\n.heap rational 2 0/1\n.channel out rational\nconst a, 1/3\nconst b, 7/12\nmul result, a, b\nadd result, result, a\nemit out, result\nhalt").unwrap();
-    let m=Machine::new(p.clone(),vec![]).unwrap();
-    let mut engine=reuse::Engine::new(Vm::new(p,vec![]).unwrap(),reuse::Config::default()).unwrap();
+    let m = Machine::new(p.clone(), vec![]).unwrap();
+    let mut engine =
+        reuse::Engine::new(Vm::new(p, vec![]).unwrap(), reuse::Config::default()).unwrap();
     for i in 1..=16 {
-        let values=vec![rat("0","1"),rat("0","1"),rat("0","1"),rat(&i.to_string(),"1")];
-        let initial=m.initial(Some(values),BTreeMap::new(),20).unwrap();
-        let oracle=m.run(initial.clone()).unwrap();
-        let root=engine.vm().import(&initial).unwrap();
-        let span=engine.advance(&root,20).unwrap();
-        assert_eq!(span.end().snapshot(),*oracle.states.last().unwrap());
-        assert_eq!(span.end().snapshot().registers[2],rat("19","36"));
-        let expanded=span.expand(engine.vm()).unwrap();
-        for (j,(r,e)) in expanded.into_iter().enumerate(){
-            assert_eq!(r.snapshot(),oracle.states[j+1]);
-            assert_eq!(e,oracle.events[j]);
+        let values = vec![
+            rat("0", "1"),
+            rat("0", "1"),
+            rat("0", "1"),
+            rat(&i.to_string(), "1"),
+        ];
+        let initial = m.initial(Some(values), BTreeMap::new(), 20).unwrap();
+        let oracle = m.run(initial.clone()).unwrap();
+        let root = engine.vm().import(&initial).unwrap();
+        let span = engine.advance(&root, 20).unwrap();
+        assert_eq!(span.end().snapshot(), *oracle.states.last().unwrap());
+        assert_eq!(span.end().snapshot().registers[2], rat("19", "36"));
+        let expanded = span.expand(engine.vm()).unwrap();
+        for (j, (r, e)) in expanded.into_iter().enumerate() {
+            assert_eq!(r.snapshot(), oracle.states[j + 1]);
+            assert_eq!(e, oracle.events[j]);
         }
-        assert_eq!(span.reused(),i>1);
+        assert_eq!(span.reused(), i > 1);
     }
-    assert_eq!(engine.stats().hits,15);
+    assert_eq!(engine.stats().hits, 15);
 }
 #[test]
 fn exact_inverse_certificate_archive_and_causality() {
     let p=assembly::compile(".reg a bigint\n.reg b bigint\n.reg ok bool\n.heap bigint 1 0\nlt ok, a, b\nassert ok\nhalt").unwrap();
-    let m=Machine::new(p.clone(),vec![]).unwrap();
-    let init=vec![big("184467440737095516160"),big("0"),Value::Bool(false)];
-    let s=m.initial(Some(init.clone()),BTreeMap::new(),5).unwrap();
-    let manifest=inverse::Manifest{
-        domains:vec![inverse::Domain{step:0,target:Location::Register(1),choices:vec![inverse::Choice::NoChange,inverse::Choice::Set{value:big("184467440737095516161"),cost:1},inverse::Choice::Set{value:big("184467440737095516162"),cost:1}]}],
-        goal:vec![inverse::Expr::Cell{location:Location::Register(1),cmp:inverse::Cmp::Gt,value:big("184467440737095516160")}],
+    let m = Machine::new(p.clone(), vec![]).unwrap();
+    let init = vec![big("184467440737095516160"), big("0"), Value::Bool(false)];
+    let s = m.initial(Some(init.clone()), BTreeMap::new(), 5).unwrap();
+    let manifest = inverse::Manifest {
+        domains: vec![inverse::Domain {
+            step: 0,
+            target: Location::Register(1),
+            choices: vec![
+                inverse::Choice::NoChange,
+                inverse::Choice::Set {
+                    value: big("184467440737095516161"),
+                    cost: 1,
+                },
+                inverse::Choice::Set {
+                    value: big("184467440737095516162"),
+                    cost: 1,
+                },
+            ],
+        }],
+        goal: vec![inverse::Expr::Cell {
+            location: Location::Register(1),
+            cmp: inverse::Cmp::Gt,
+            value: big("184467440737095516160"),
+        }],
         ..inverse::Manifest::default()
     };
-    let problem=inverse::Problem::new(&m,&s,manifest,inverse::SchemaLimits::default()).unwrap();
-    let report=inverse::solve(&problem,reuse::Config::default(),inverse::SearchLimits::default()).unwrap();
-    assert_eq!(report.verdict,inverse::Verdict::Optimal);
-    assert_eq!(report.witness.as_ref().unwrap().key.rank,1);
-    let binding=certificates::inverse_binding(&problem,&s,vec![]);
-    let proof=certificates::write_inverse(Vec::new(),&problem,&binding,&report,false).unwrap();
-    assert!(matches!(cert::verify(proof.as_slice(),cert::Limits::default(),Some(&binding)),cert::Verdict::Verified(v) if v.claim==Claim::Optimal));
-    let mut archive=Archive::single(PersistentHistory::new(Machine::new(p,vec![]).unwrap(),Some(init),BTreeMap::new(),5,Limits::default()).unwrap()).unwrap();
-    let head=archive.history().head(archive.branch("main").unwrap()).unwrap();
-    archive.fork("main",head,"repair").unwrap();
-    archive.run("main",&Schedule::new()).unwrap();
-    archive.edit("repair",&[janus_history::Edit{target:janus_history::Target::Register(1),value:big("184467440737095516161")}]).unwrap();
-    archive.run("repair",&Schedule::new()).unwrap();
-    archive.attach_certificate(proof,ArchiveLimits::default()).unwrap();
-    let bytes=archive.encode(ArchiveLimits::default()).unwrap();
-    let a=Archive::decode(&bytes,ArchiveLimits::default(),Limits::default()).unwrap();
-    assert_eq!(a.encode(ArchiveLimits::default()).unwrap(),bytes);
-    let t=causality::Timeline::from_persistent(a.machine(),a.history(),a.branch("repair").unwrap(),causality::Limits::default()).unwrap();
-    assert_eq!(t.end().status,Status::Halted);
-    let mut g=causality::Graph::build(&t,causality::Limits::default()).unwrap();
-    assert!(!g.explain(causality::Observation::Cell(Location::Register(2))).unwrap().nodes.is_empty());
+    let problem =
+        inverse::Problem::new(&m, &s, manifest, inverse::SchemaLimits::default()).unwrap();
+    let report = inverse::solve(
+        &problem,
+        reuse::Config::default(),
+        inverse::SearchLimits::default(),
+    )
+    .unwrap();
+    assert_eq!(report.verdict, inverse::Verdict::Optimal);
+    assert_eq!(report.witness.as_ref().unwrap().key.rank, 1);
+    let binding = certificates::inverse_binding(&problem, &s, vec![]);
+    let proof =
+        certificates::write_inverse(Vec::new(), &problem, &binding, &report, false).unwrap();
+    assert!(
+        matches!(cert::verify(proof.as_slice(),cert::Limits::default(),Some(&binding)),cert::Verdict::Verified(v) if v.claim==Claim::Optimal)
+    );
+    let mut archive = Archive::single(
+        PersistentHistory::new(
+            Machine::new(p, vec![]).unwrap(),
+            Some(init),
+            BTreeMap::new(),
+            5,
+            Limits::default(),
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let head = archive
+        .history()
+        .head(archive.branch("main").unwrap())
+        .unwrap();
+    archive.fork("main", head, "repair").unwrap();
+    archive.run("main", &Schedule::new()).unwrap();
+    archive
+        .edit(
+            "repair",
+            &[janus_history::Edit {
+                target: janus_history::Target::Register(1),
+                value: big("184467440737095516161"),
+            }],
+        )
+        .unwrap();
+    archive.run("repair", &Schedule::new()).unwrap();
+    archive
+        .attach_certificate(proof, ArchiveLimits::default())
+        .unwrap();
+    let bytes = archive.encode(ArchiveLimits::default()).unwrap();
+    let a = Archive::decode(&bytes, ArchiveLimits::default(), Limits::default()).unwrap();
+    assert_eq!(a.encode(ArchiveLimits::default()).unwrap(), bytes);
+    let t = causality::Timeline::from_persistent(
+        a.machine(),
+        a.history(),
+        a.branch("repair").unwrap(),
+        causality::Limits::default(),
+    )
+    .unwrap();
+    assert_eq!(t.end().status, Status::Halted);
+    let mut g = causality::Graph::build(&t, causality::Limits::default()).unwrap();
+    assert!(!g
+        .explain(causality::Observation::Cell(Location::Register(2)))
+        .unwrap()
+        .nodes
+        .is_empty());
 }
