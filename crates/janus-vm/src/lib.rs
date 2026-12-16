@@ -5,7 +5,7 @@ pub mod certificates;
 pub mod inverse;
 pub mod reuse;
 pub mod search;
-use janus_ir::{Instr, Value, VerifiedProgram};
+use janus_ir::{exact, Instr, Value, VerifiedProgram, EXACT_LIMITS};
 use janus_ref::{
     Error, Event, Fault, Item, Location, Machine, State, Status, MAX_FUEL, MAX_OUTPUT,
 };
@@ -49,13 +49,6 @@ fn storage_error(e: StoreError) -> Error {
         _ => Error::Invariant,
     }
 }
-fn i64v(v: Value) -> Result<i64, Error> {
-    if let Value::I64(x) = v {
-        Ok(x)
-    } else {
-        Err(Error::Invariant)
-    }
-}
 fn u64v(v: Value) -> Result<u64, Error> {
     if let Value::U64(x) = v {
         Ok(x)
@@ -77,6 +70,11 @@ enum Arithmetic {
     Mul,
     Div,
     Rem,
+}
+fn exact_error(e:exact::Error)->Error { if e==exact::Error::Limit { Error::Limit } else { Error::Invariant } }
+fn exact_op(op:Arithmetic)->exact::Op { match op { Arithmetic::Add=>exact::Op::Add,Arithmetic::Sub=>exact::Op::Sub,Arithmetic::Mul=>exact::Op::Mul,Arithmetic::Div=>exact::Op::Div,Arithmetic::Rem=>exact::Op::Rem } }
+fn exact_result<T>(r:Result<T,exact::Error>,wrap:impl FnOnce(T)->Value)->Result<Result<Value,Fault>,Error>{
+    match r { Ok(v)=>Ok(Ok(wrap(v))), Err(exact::Error::DivideByZero)=>Ok(Err(Fault::DivideByZero)), Err(e)=>Err(exact_error(e)) }
 }
 fn arithmetic(op: Arithmetic, a: Value, b: Value) -> Result<Result<Value, Fault>, Error> {
     // Widened arithmetic, rather than the reference checked-op dispatch.
@@ -120,6 +118,8 @@ fn arithmetic(op: Arithmetic, a: Value, b: Value) -> Result<Result<Value, Fault>
                     .map_err(|_| Fault::Overflow)
             }
         }
+        (Value::Bigint(a),Value::Bigint(b))=>return exact_result(a.binary(&b,exact_op(op),EXACT_LIMITS),Value::Bigint),
+        (Value::Rational(a),Value::Rational(b))=>return exact_result(a.binary(&b,exact_op(op),exact::Path::Reduced,EXACT_LIMITS),Value::Rational),
         _ => return Err(Error::Invariant),
     })
 }
@@ -151,6 +151,8 @@ fn ordering(a: Value, b: Value) -> Result<std::cmp::Ordering, Error> {
         (Value::Bool(a), Value::Bool(b)) => a.cmp(&b),
         (Value::I64(a), Value::I64(b)) => a.cmp(&b),
         (Value::U64(a), Value::U64(b)) => a.cmp(&b),
+        (Value::Bigint(a),Value::Bigint(b))=>a.compare(&b),
+        (Value::Rational(a),Value::Rational(b))=>a.compare(&b,EXACT_LIMITS).map_err(exact_error)?,
         _ => return Err(Error::Invariant),
     })
 }
@@ -164,10 +166,10 @@ impl Access<'_> {
     fn read(&mut self, l: Location) -> Result<Value, Error> {
         let v = match l {
             Location::Register(i) => self.root.state.register(i).ok_or(Error::Invariant)?,
-            Location::Heap(i) => self.root.state.heap_cell(i).unwrap_or(self.heap_default),
+            Location::Heap(i) => self.root.state.heap_cell(i).unwrap_or_else(||self.heap_default.clone()),
             Location::Cursor => Value::U64(self.root.state.cursor()),
         };
-        self.reads.push((l, v));
+        self.reads.push((l, v.clone()));
         Ok(v)
     }
     fn reg(&mut self, i: u32) -> Result<Value, Error> {
@@ -258,7 +260,7 @@ impl Vm {
         match l {
             Location::Register(i) => r.state.register(i).ok_or(Error::Invariant),
             Location::Heap(i) if i < p.heap.capacity => {
-                Ok(r.state.heap_cell(i).unwrap_or(p.heap.default))
+                Ok(r.state.heap_cell(i).unwrap_or_else(||p.heap.default.clone()))
             }
             Location::Heap(_) => Err(Error::Invariant),
             Location::Cursor => Ok(Value::U64(r.state.cursor())),
@@ -274,8 +276,9 @@ impl Vm {
             return Err(Error::InvalidInitial);
         }
         let mut seen = BTreeSet::new();
-        for &(l, v) in edits {
-            if l == Location::Cursor || !seen.insert(l) || self.value(r, l)?.ty() != v.ty() {
+        for (l,v) in edits {
+            let l=*l;
+            if l == Location::Cursor || !seen.insert(l) || self.value(r, l)?.ty() != v.ty() || !v.within_guest_limits() {
                 return Err(Error::InvalidInitial);
             }
         }
@@ -285,7 +288,7 @@ impl Vm {
             .patch(
                 edits,
                 &[],
-                p.heap.default,
+                p.heap.default.clone(),
                 p.heap.capacity,
                 PatchMeta {
                     pc: r.pc(),
@@ -309,13 +312,13 @@ impl Vm {
             return Err(Error::Invariant);
         }
         let p = self.context.program().program();
-        let instr = *p
+        let instr = p
             .instructions
             .get(r.pc() as usize)
-            .ok_or(Error::Invariant)?;
+            .ok_or(Error::Invariant)?.clone();
         let mut a = Access {
             root: r,
-            heap_default: p.heap.default,
+            heap_default: p.heap.default.clone(),
             reads: Vec::new(),
             writes: Vec::new(),
         };
@@ -350,11 +353,12 @@ impl Vm {
                 }
             }
             Neg { dst, src } => {
-                let x = i64v(a.reg(src)?)?;
-                if x == i64::MIN {
-                    status = Status::Fault(Fault::Overflow);
-                } else {
-                    a.write(dst, Value::I64(-x));
+                match a.reg(src)? {
+                    Value::I64(x) if x==i64::MIN =>status=Status::Fault(Fault::Overflow),
+                    Value::I64(x)=>a.write(dst,Value::I64(-x)),
+                    Value::Bigint(x)=>a.write(dst,Value::Bigint(x.neg(EXACT_LIMITS).map_err(exact_error)?)),
+                    Value::Rational(x)=>a.write(dst,Value::Rational(x.neg(EXACT_LIMITS).map_err(exact_error)?)),
+                    _=>return Err(Error::Invariant),
                 }
             }
             And { dst, lhs, rhs } | Or { dst, lhs, rhs } | Xor { dst, lhs, rhs } => {
@@ -372,6 +376,7 @@ impl Vm {
                     Value::Bool(x) => Value::Bool(!x),
                     Value::I64(x) => Value::I64(!x),
                     Value::U64(x) => Value::U64(!x),
+                    _=>return Err(Error::Invariant),
                 };
                 a.write(dst, v);
             }
@@ -449,7 +454,7 @@ impl Vm {
                         status = Status::Fault(Fault::TapeMismatch)
                     }
                     Some(i) => {
-                        a.write(dst, i.value);
+                        a.write(dst, i.value.clone());
                         a.writes.push((Location::Cursor, Value::U64(cursor + 1)));
                     }
                 }
@@ -503,7 +508,7 @@ impl Vm {
             .patch(
                 &t.event.writes,
                 t.event.emitted.as_slice(),
-                p.heap.default,
+                p.heap.default.clone(),
                 p.heap.capacity,
                 PatchMeta {
                     pc: t.next_pc,
@@ -547,16 +552,16 @@ impl Vm {
         };
         while segment.len() < cap && state.status() == Status::Running {
             let t = self.evaluate(&state)?;
-            for &(l, v) in &t.event.reads {
-                if !segment.writes.contains_key(&l) {
-                    segment.footprint.entry(l).or_insert(v);
+            for (l,v) in &t.event.reads {
+                if !segment.writes.contains_key(l) {
+                    segment.footprint.entry(*l).or_insert_with(||v.clone());
                 }
             }
-            for &(l, v) in &t.event.writes {
-                segment.writes.insert(l, v);
+            for (l,v) in &t.event.writes {
+                segment.writes.insert(*l, v.clone());
             }
-            if let Some(i) = t.event.emitted {
-                segment.output.push(i);
+            if let Some(i) = &t.event.emitted {
+                segment.output.push(i.clone());
             }
             state = self.apply(&state, &t)?.0;
             segment.templates.push(t);
@@ -578,8 +583,14 @@ impl Vm {
         if r.output_len() as usize + s.output.len() > MAX_OUTPUT {
             return Ok(false);
         }
-        for (&l, &v) in &s.footprint {
-            if self.value(r, l)? != v {
+        // The target may contain more unrelated exact payload than the source.
+        // Conservatively bound every intermediate state, not just the final patch.
+        if self.context.program().program().format == janus_ir::EXACT_VERSION {
+            let added = s.templates.iter().flat_map(|t|t.event.writes.iter().map(|(_,v)|v.dynamic_bytes()).chain(t.event.emitted.iter().map(|i|i.value.dynamic_bytes()))).try_fold(0usize,usize::checked_add).ok_or(Error::Limit)?;
+            if r.state.dynamic_bytes().checked_add(added).is_none_or(|n|n>32*1024*1024){return Ok(false);}
+        }
+        for (&l, v) in &s.footprint {
+            if self.value(r, l)? != *v {
                 return Ok(false);
             }
         }
@@ -599,13 +610,13 @@ impl Vm {
             last.intrinsic
         };
         let p = self.context.program().program();
-        let writes: Vec<_> = s.writes.iter().map(|(&l, &v)| (l, v)).collect();
+        let writes: Vec<_> = s.writes.iter().map(|(&l,v)|(l,v.clone())).collect();
         let (state, _) = r
             .state
             .patch(
                 &writes,
                 &s.output,
-                p.heap.default,
+                p.heap.default.clone(),
                 p.heap.capacity,
                 PatchMeta {
                     pc: last.next_pc,
