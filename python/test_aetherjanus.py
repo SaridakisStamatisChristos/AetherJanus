@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -23,6 +24,11 @@ class NativeClientTests(unittest.TestCase):
         report = self.cli.run(self.program, archive, fuel=10)
         self.assertEqual(report["state"]["status"], "AssertFailed")
         before = archive.read_bytes()
+        self.assertTrue(before.startswith(b"janus:archive:v1\x00"))
+        self.assertEqual(hashlib.sha256(before[:-32]).digest(), before[-32:])
+        repeat = self.root / "repeat.janus"
+        self.cli.run(self.program, repeat, fuel=10)
+        self.assertEqual(before, repeat.read_bytes())
         self.assertTrue(self.cli.verify_archive(archive)["verified"])
         self.assertEqual(archive.read_bytes(), before)
         self.cli.fork(archive, name="alternative", step=2)
