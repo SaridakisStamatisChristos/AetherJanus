@@ -1,4 +1,5 @@
 //! Campaign D alternate backend; C delta history remains a baseline.
+pub mod archive;
 use super::{Edit, Error, HistoryEvent, Limits, Schedule, Selector, Target};
 use janus_ir::{sha256, Value};
 use janus_ref::{Error as VmError, Event, Fault, Location, Machine, State, Status};
