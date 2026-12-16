@@ -285,8 +285,9 @@ fn valid_edits(machine: &Machine, edits: &[(Location, Value)]) -> bool {
     let mut seen = BTreeSet::new();
     !edits.is_empty()
         && edits.len() <= 65536
-        && edits.iter().all(|&(l, v)| {
-            seen.insert(l)
+        && edits.iter().all(|(l, v)| {
+            let l=*l;
+            v.within_guest_limits() && seen.insert(l)
                 && match l {
                     Location::Register(i) => p.registers.get(i as usize).copied() == Some(v.ty()),
                     Location::Heap(i) => i < p.heap.capacity && v.ty() == p.heap.ty,
