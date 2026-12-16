@@ -157,4 +157,100 @@ theorem finite_search_sound (feasible : Nat → Prop)
 #print axioms adjacent_partition
 #print axioms finite_search_sound
 
+-- Concrete executable register-effect fragment. This is intentionally a small
+-- natural-number model, not the complete fixed-width Rust guest semantics.
+inductive Op where
+  | nop
+  | set (dst value : Nat)
+  | mov (dst src : Nat)
+  | add (dst lhs rhs : Nat)
+  | branch (dst cond yes no : Nat)
+  | halt (statusCell : Nat)
+  deriving DecidableEq
+
+def Op.reads : Op → Cell → Prop
+  | .nop, _ => False
+  | .set _ _, _ => False
+  | .mov _ src, c => c = src
+  | .add _ lhs rhs, c => c = lhs ∨ c = rhs
+  | .branch _ cond _ _, c => c = cond
+  | .halt _, _ => False
+
+def writeAt (dst value : Nat) : Cell → Option Nat :=
+  fun c => if c = dst then some value else none
+
+def Op.writes : Op → Mem → Cell → Option Nat
+  | .nop, _ => fun _ => none
+  | .set dst v, _ => writeAt dst v
+  | .mov dst src, s => writeAt dst (s src)
+  | .add dst lhs rhs, s => writeAt dst (s lhs + s rhs)
+  | .branch dst cond yes no, s => writeAt dst (if s cond = 0 then no else yes)
+  | .halt dst, _ => writeAt dst 1
+
+theorem concrete_writes_local (op : Op) (s t : Mem)
+    (h : agree op.reads s t) : op.writes s = op.writes t := by
+  cases op with
+  | nop => rfl
+  | set dst v => rfl
+  | halt dst => rfl
+  | mov dst src =>
+    have hv : s src = t src := h src rfl
+    simp [Op.writes, hv]
+  | add dst lhs rhs =>
+    have hl : s lhs = t lhs := h lhs (Or.inl rfl)
+    have hr : s rhs = t rhs := h rhs (Or.inr rfl)
+    simp [Op.writes, hl, hr]
+  | branch dst cond yes no =>
+    have hv : s cond = t cond := h cond rfl
+    simp [Op.writes, hv]
+
+-- Instruction selection is explicitly a read dependency as well.
+def dispatch (program : Nat → Op) (pcCell : Cell) (s : Mem) : Effect :=
+  let op := program (s pcCell)
+  ⟨fun c => c = pcCell ∨ op.reads c, op.writes s⟩
+
+def concreteStep (program : Nat → Op) (pcCell : Cell) (s : Mem) (e : Effect) : Prop :=
+  e = dispatch program pcCell s
+
+theorem dispatch_local (program : Nat → Op) (pcCell : Cell) (s t : Mem)
+    (h : agree (dispatch program pcCell s).reads s t) :
+    dispatch program pcCell s = dispatch program pcCell t := by
+  have hp : s pcCell = t pcCell := h pcCell (Or.inl rfl)
+  have hr : agree (program (s pcCell)).reads s t := by
+    intro c hc
+    exact h c (Or.inr hc)
+  have hw := concrete_writes_local (program (s pcCell)) s t hr
+  unfold dispatch
+  rw [← hp, hw]
+
+theorem concrete_locality (program : Nat → Op) (pcCell : Cell) :
+    Local (concreteStep program pcCell) := by
+  intro s t e hs h
+  change e = dispatch program pcCell s at hs
+  subst e
+  exact dispatch_local program pcCell s t h
+
+theorem concrete_determinism (program : Nat → Op) (pcCell : Cell)
+    (s : Mem) (e f : Effect)
+    (he : concreteStep program pcCell s e)
+    (hf : concreteStep program pcCell s f) : e = f :=
+  he.trans hf.symm
+
+theorem concrete_progress (program : Nat → Op) (pcCell : Cell) (s : Mem) :
+    ∃ e, concreteStep program pcCell s e :=
+  ⟨dispatch program pcCell s, rfl⟩
+
+theorem concrete_trace_reuse (program : Nat → Op) (pcCell : Cell)
+    (es : List Effect) (s t : Mem)
+    (h : agree (footprint es) s t)
+    (v : validTrace (concreteStep program pcCell) es s) :
+    validTrace (concreteStep program pcCell) es t :=
+  footprint_substitution (concreteStep program pcCell)
+    (concrete_locality program pcCell) es s t h v
+
+#print axioms concrete_trace_reuse
+#print axioms concrete_determinism
+#print axioms concrete_progress
+
+
 end Janus
