@@ -1,0 +1,98 @@
+{
+  "program": {
+    "format": "janus-program-v1",
+    "registers": [
+      "i64",
+      "i64",
+      "bool"
+    ],
+    "heap": {
+      "type": "i64",
+      "capacity": 1024,
+      "default": {
+        "i64": "0"
+      }
+    },
+    "channels": [],
+    "instructions": [
+      {
+        "op": "CONST",
+        "dst": 0,
+        "value": {
+          "i64": "10"
+        }
+      },
+      {
+        "op": "CONST",
+        "dst": 1,
+        "value": {
+          "i64": "2"
+        }
+      },
+      {
+        "op": "LT",
+        "dst": 2,
+        "lhs": 0,
+        "rhs": 1
+      },
+      {
+        "op": "ASSERT",
+        "cond": 2
+      },
+      {
+        "op": "HALT"
+      }
+    ]
+  },
+  "fuel": 10,
+  "manifest": {
+    "prefix": [
+      {
+        "Advance": 2
+      }
+    ],
+    "domains": [
+      {
+        "step": 2,
+        "target": {
+          "Register": 1
+        },
+        "choices": [
+          "NoChange",
+          {
+            "Set": {
+              "value": {
+                "i64": "3"
+              },
+              "cost": 1
+            }
+          },
+          {
+            "Set": {
+              "value": {
+                "i64": "11"
+              },
+              "cost": 1
+            }
+          },
+          {
+            "Set": {
+              "value": {
+                "i64": "12"
+              },
+              "cost": 1
+            }
+          }
+        ]
+      }
+    ],
+    "allowed": [
+      "Halted"
+    ],
+    "goal": [
+      {
+        "Bool": true
+      }
+    ]
+  }
+}
