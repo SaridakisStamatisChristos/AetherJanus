@@ -320,7 +320,8 @@ spec fn root_map_at<T>(m:Map<u32,T>,query:u32) -> Option<T> {
 proof fn trie_root_map_lookup<T>(root:Link<T>,query:u32)
     ensures root_map_at(trie_root_map(root),query)==trie_read(root,query,0),
 {
-    vstd::set_lib::full_set_properties::<u32>();
+    <u32 as vstd::set_lib::FiniteFull>::full_properties();
+    assert(Set::<u32>::full().is_some());
     vstd::set::lemma_set_new(|q:u32| true,query);
     vstd::set::lemma_set_filter(Set::<u32>::full().unwrap(),
         |q:u32| trie_read(root,q,0).is_some(),query);

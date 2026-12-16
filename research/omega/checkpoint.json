@@ -151,7 +151,7 @@
   },
   "pending_candidate": {
     "base": "b5ea08e82043ca10f0bd96a0697d791a5c3d8971",
-    "status": "UNQUALIFIED; finite-set API and production caller anchor repaired",
+    "status": "UNQUALIFIED; finite-set witness proof invocation repaired",
     "qualified_baseline": {
       "commit": "b5ea08e82043ca10f0bd96a0697d791a5c3d8971",
       "run": 49900150710,
@@ -165,10 +165,10 @@
     "submitted": "actual dense/sparse builders, dense patch, dense/sparse materialization; shared logical root views",
     "remaining": "whole state caller invariant and cost/metadata correspondence, concrete interpreter, external exact dependency semantics, recorder/admissibility instantiation",
     "prior_evidence": {
-      "run": 49901831674,
+      "run": 49902677413,
       "strict": "PASS",
       "lean": "PASS",
-      "scalar": "FAIL: Set::new return type; duplicate sparse constructor anchor"
+      "scalar": "FAIL: direct zero-argument broadcast proof invocation"
     }
   },
   "active_objective": "Omega Core — consolidated three-batch candidate"
