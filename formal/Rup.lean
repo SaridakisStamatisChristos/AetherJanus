@@ -207,8 +207,7 @@ structure Wire where
 -- Tiny executable sanity fixture, checked in the kernel.
 def sampleFormula : Formula := [[(0,true)],[(0,false)]]
 def sampleProof : List ProofRow :=
-  [{clause := [], hints := {units := [{clause := [(0,true)],literal := (0,true)}],
-    last := .clause [(0,false)]}}]
+  [⟨[], ⟨[⟨[(0,true)], (0,true)⟩], .clause [(0,false)]⟩⟩]
 
 example : checkProof sampleFormula sampleProof = true := by decide
 example : checkProof [[(0,true)]] sampleProof = false := by decide
@@ -220,6 +219,9 @@ end JanusRup
 -- The executable uses the same function covered by executable_checker_unsat.
 def main (args : List String) : IO UInt32 := do
   match args with
+  | ["--sample"] =>
+    IO.println (Lean.toJson (⟨JanusRup.sampleFormula, JanusRup.sampleProof⟩ : JanusRup.Wire)).compress
+    return 0
   | [path] =>
     let input ← IO.FS.readFile path
     match Lean.Json.parse input >>= Lean.fromJson? (α := JanusRup.Wire) with
