@@ -55,8 +55,10 @@ def verify_patch(args,out,manifest,save):
         if source.count(token)!=1:
             raise ValueError(f"whole patch caller drift: {token}")
     sig,body=split_function(source,"patch_effects")
+    # The return type also appears in the Fn bound; rename only the
+    # executable function result, not the callback's return type.
+    sig=replace_once(sig,") -> Result<S, E>\nwhere",") -> (out: Result<S, E>)\nwhere")
     sig=replace_once(sig,"apply: F)","apply: F, Ghost(transition): Ghost<spec_fn(S,T)->Result<S,E>>)")
-    sig=replace_once(sig,"-> Result<S, E>","-> (out: Result<S, E>)")
     body=replace_once(body,"    while index < effects.len() {","""
     while index < effects.len()
         invariant index<=effects.len(),
@@ -297,5 +299,8 @@ def verify_record(args,out,manifest,save):
     },
 """)
     generated="use vstd::prelude::*;\nverus! {\n"+RECORD_SPECS+walk+"\n}\n"
-    qualify(args,out,manifest,save,"recorder-walk",generated,["replay_record_walk"],2,
+    # The pinned Verus run reported four successful checks (the executable
+    # walk, sticky-terminal proof and specification checks). Retain the
+    # complete source and require that exact positive inventory plus mutation.
+    qualify(args,out,manifest,save,"recorder-walk",generated,["replay_record_walk"],3,
             {"replay_record_walk":("templates.push(template);","let _ = template;")})

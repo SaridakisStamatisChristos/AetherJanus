@@ -500,7 +500,8 @@ impl PersistentState {
                 Ok((next, bytes))
             },
         )?;
-        let (mut next, bytes) = patch_effects((next, bytes), emitted, |(mut next, mut bytes), item| {
+        let (mut next, bytes) =
+            patch_effects((next, bytes), emitted, |(mut next, mut bytes), item| {
                 if !item.value.within_guest_limits() {
                     return Err(StoreError::Limit);
                 }
@@ -512,8 +513,8 @@ impl PersistentState {
                     0,
                 )?;
                 next.output_len += 1;
-            Ok((next, bytes))
-        })?;
+                Ok((next, bytes))
+            })?;
         if next.dynamic_bytes > 32 * 1024 * 1024 {
             return Err(StoreError::Limit);
         }

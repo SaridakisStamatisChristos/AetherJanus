@@ -151,7 +151,7 @@
   },
   "pending_candidate": {
     "base": "389861373d9df8a24f9c4b0fe33703f7ceddd84b",
-    "status": "UNQUALIFIED consolidated patch/interpreter/dependency/recorder candidate",
+    "status": "UNQUALIFIED; rustfmt, patch signature extraction and recorder inventory repaired",
     "qualified_baseline": {
       "commit": "389861373d9df8a24f9c4b0fe33703f7ceddd84b",
       "run": 49904189426,
@@ -161,7 +161,15 @@
     },
     "submitted_production_targets": 126,
     "submitted": "actual detached patch fold and metadata, sparse map patch correspondence, independent tape and heap routing, bigint work and canonical wire width, bounded recorder walk, final conditional certificate composition",
-    "remaining": "actual callback refinement, complete instruction equivalence, num-bigint dependency bodies, concrete end-to-end theorem instantiation"
+    "remaining": "actual callback refinement, complete instruction equivalence, num-bigint dependency bodies, concrete end-to-end theorem instantiation",
+    "prior_evidence": {
+      "run": 49908208717,
+      "strict": "FAIL: rustfmt",
+      "lean": "PASS",
+      "composition": "40 verified, 0 errors",
+      "patch": "FAIL: ambiguous return-type extraction",
+      "recorder": "positive count mismatch; require 4 checks plus mutation"
+    }
   },
   "active_objective": "Omega Core — consolidated three-batch candidate"
 }
