@@ -606,6 +606,7 @@ fn generated_suite(program_count: usize, all_policies: bool) {
                 janus_vm::reuse::Policy::Exact,
                 janus_vm::reuse::Policy::Footprint,
                 janus_vm::reuse::Policy::Adaptive,
+                janus_vm::reuse::Policy::AdaptiveStable,
             ] {
                 engines.push(
                     janus_vm::reuse::Engine::new(
