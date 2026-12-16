@@ -11,16 +11,16 @@ use std::{
     time::Instant,
 };
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Choice {
     NoChange,
     Set { value: Value, cost: u128 },
 }
 impl Choice {
-    pub fn cost(self) -> u128 {
+    pub fn cost(&self) -> u128 {
         match self {
             Self::NoChange => 0,
-            Self::Set { cost, .. } => cost,
+            Self::Set { cost, .. } => *cost,
         }
     }
 }
@@ -51,16 +51,13 @@ impl Cmp {
         }
     }
     fn value(self, a: Value, b: Value) -> bool {
-        match (a, b) {
-            (Value::I64(a), Value::I64(b)) => self.test(a, b),
-            (Value::U64(a), Value::U64(b)) => self.test(a, b),
-            (Value::Bool(a), Value::Bool(b)) => self.test(a, b),
-            _ => false,
-        }
+        // Schema validation guarantees same type and the fixed guest width.
+        // Comparison work (2*65536^2) fits the declared exact comparison budget.
+        a.compare(&b).is_ok_and(|o| self.test(o, std::cmp::Ordering::Equal))
     }
 }
 /// Bounded, total postfix Boolean expression. Missing outputs are explicit Option values.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Expr {
     Bool(bool),
     Cell {
@@ -174,8 +171,8 @@ impl Problem {
             let mut max = 0;
             let mut values = Vec::new();
             for c in &d.choices[1..] {
-                match *c {
-                    Choice::Set { value, cost } if value.ty() == ty => {
+                match c.clone() {
+                    Choice::Set { value, cost } if value.ty() == ty && value.within_guest_limits() => {
                         if values.contains(&value) {
                             return Err(SchemaError::InvalidDomain);
                         }
@@ -209,7 +206,7 @@ impl Problem {
         }
         let mut depth = 0usize;
         for e in &manifest.goal {
-            match *e {
+            match e.clone() {
                 Expr::Not => {
                     if depth == 0 {
                         return Err(SchemaError::InvalidGoal);
@@ -226,7 +223,7 @@ impl Problem {
                     cmp,
                     value,
                 } => {
-                    if cell_type(machine.program(), location) != Some(value.ty())
+                    if cell_type(machine.program(), location) != Some(value.ty()) || !value.within_guest_limits()
                         || (value.ty() == Ty::Bool && !matches!(cmp, Cmp::Eq | Cmp::Ne))
                     {
                         return Err(SchemaError::InvalidGoal);
@@ -242,7 +239,7 @@ impl Problem {
                         .channels
                         .get(item.channel as usize)
                         .map(|c| c.ty)
-                        != Some(item.value.ty())
+                        != Some(item.value.ty()) || !item.value.within_guest_limits()
                     {
                         return Err(SchemaError::InvalidGoal);
                     }
@@ -322,8 +319,8 @@ impl Problem {
         self.bound(choices)?;
         let mut schedule = reuse::Schedule::new();
         for (d, &i) in self.manifest.domains.iter().zip(choices) {
-            if let Choice::Set { value, .. } = d.choices[i] {
-                schedule.entry(d.step).or_default().push((d.target, value));
+            if let Choice::Set { value, .. } = &d.choices[i] {
+                schedule.entry(d.step).or_default().push((d.target, value.clone()));
             }
         }
         for edits in schedule.values_mut() {
@@ -338,7 +335,7 @@ impl Problem {
         }
         let mut stack = Vec::new();
         for e in &self.manifest.goal {
-            let value = match *e {
+            let value = match e.clone() {
                 Expr::Bool(x) => x,
                 Expr::Status(x) => s.status == x,
                 Expr::Step(c, x) => c.test(s.step, x),
@@ -349,7 +346,7 @@ impl Problem {
                     usize::try_from(index)
                         .ok()
                         .and_then(|i| s.output.get(i))
-                        .copied()
+                        .cloned()
                         == item
                 }
                 Expr::Cell {
@@ -358,12 +355,12 @@ impl Problem {
                     value,
                 } => {
                     let actual = match location {
-                        Location::Register(i) => s.registers.get(i as usize).copied(),
+                        Location::Register(i) => s.registers.get(i as usize).cloned(),
                         Location::Heap(i) => Some(
                             s.heap
                                 .get(&i)
-                                .copied()
-                                .unwrap_or(self.program.program().heap.default),
+                                .cloned()
+                                .unwrap_or_else(||self.program.program().heap.default.clone()),
                         ),
                         Location::Cursor => Some(Value::U64(s.cursor)),
                     };
