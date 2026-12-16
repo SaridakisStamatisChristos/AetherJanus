@@ -2,28 +2,28 @@
   "schema": 1,
   "branch": "research/omega-mechanical-verification",
   "base": "bf09182437fe3226a785ecbea724be876e3f258e",
-  "verified_revision": "af69765860b747e7c5623b73ecaf48043075bbf9",
+  "verified_revision": "2691a12316248ab51c98df8e88a1118c99de204a",
   "prior_strict_revision": "4b71e7f947d397d7c88b28316c39dd8ad956cb1c",
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
-  "phase": "80 production bodies verified; replay-first prioritization",
-  "next_action": "Qualify repaired replay guards and external-read decision; check two conditional local observation/overwrite lemmas; next prove map fold, persistent patches and actual history reversal.",
+  "phase": "85 production bodies and 85 rejected mutations; replay guard and local composition qualified",
+  "next_action": "Qualify history and storage actual mutation bodies; prove map fold, persistent tree refinement, full delta inversion and replay composition.",
   "merge_authorized": false,
   "release_authorized": false,
-  "verified_scope": "80 production bodies, 80 semantic mutations rejected; scalar/control execution, selected actual state operations, trie routing and exact resource preflight. Replay equivalence remains open.",
-  "latest_source_revision": "af69765860b747e7c5623b73ecaf48043075bbf9",
+  "verified_scope": "85 production bodies, two conditional replay lemmas; complete map fold and replay theorem remain open.",
+  "latest_source_revision": "2691a12316248ab51c98df8e88a1118c99de204a",
   "proof_evidence": {
-    "revision": "af69765860b747e7c5623b73ecaf48043075bbf9",
-    "run": 49821967687,
-    "proof_job": 153506497992,
-    "strict_job": 153506498510,
-    "lean_job": 153506498644,
-    "positive": "optimized 43, reference 48, storage 3, exact limits 3; zero errors",
-    "mutations": "80/80 rejected",
+    "revision": "2691a12316248ab51c98df8e88a1118c99de204a",
+    "run": 49824966591,
+    "proof_job": 153517308916,
+    "strict_job": 153517310026,
+    "lean_job": 153517309617,
+    "positive": "optimized 50, reference 48, storage 3, exact 3; zero errors",
+    "mutations": "85/85 rejected",
     "strict": "success",
     "lean": "success",
-    "scope": "80 production bodies, 80 semantic mutations rejected; scalar/control execution, selected actual state operations, trie routing and exact resource preflight. Replay equivalence remains open.",
-    "platform": "other platform workflows queued at observation",
+    "scope": "85 production bodies, two conditional replay lemmas; complete map fold and replay theorem remain open.",
+    "platform": "8/9 workflows successful, native Python queued",
     "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
   },
   "prior_platform_regression": {
@@ -150,17 +150,9 @@
     ]
   },
   "pending_candidate": {
-    "base": "5505d169a0f3b88cdfbdb680532825a305809bdc",
-    "submitted_production_targets": 85,
-    "status": "UNQUALIFIED; guard formatting and enum translation repaired; external-read production body and two conditional proof lemmas added",
-    "prior_failure": {
-      "run": 49823624596,
-      "strict": "rustfmt only",
-      "optimized": "enum executable equality unavailable in projected declaration",
-      "reference": "48 verified, mutation suite passed",
-      "storage_and_exact": "positive proofs and mutations passed",
-      "lean": "success"
-    }
+    "base": "2691a12316248ab51c98df8e88a1118c99de204a",
+    "submitted_production_targets": 91,
+    "status": "UNQUALIFIED; 4 history delta and 2 storage patch bodies"
   },
   "active_objective": "Omega Core: replay, state patch, history and counterfactual reuse; preserve extended and absolute obligations"
 }

@@ -435,10 +435,17 @@ STORE = "crates/janus-store/src/lib.rs"
 STORE_CONTRACTS = {
     "branch_right": ("bit < 32,", "out == (((key >> bit) as u32 & 1u32) == 1u32),"),
     "right_prefix": ("bit < 32,", "out == ((key | (1u32 << bit)) as u32),"),
+    "patch_payload": ("", """out == (
+        if previous > bytes || bytes as int - previous as int + replacement as int > usize::MAX as int {
+            None
+        } else { Some((bytes as int - previous as int + replacement as int) as usize) }),"""),
+    "patch_output_fits": ("", "out == (current as int + added as int <= limit as int),"),
 }
 STORE_MUTATIONS = {
     "branch_right": ("key & (1 << bit) != 0", "key & (1 << bit) == 0"),
     "right_prefix": ("key | (1 << bit)", "key & (1 << bit)"),
+    "patch_payload": ("remaining.checked_add(replacement)", "remaining.checked_add(0)"),
+    "patch_output_fits": ("total <= limit", "total < limit"),
 }
 
 
@@ -690,7 +697,10 @@ def location_decl(ref):
 def verify_store(args, out, manifest, save):
     source = (ROOT / STORE).read_text()
     for call in ("!branch_right(key, bit)", "!branch_right(key, 31 - depth)",
-                 "right_prefix(key, 31 - depth)"):
+                 "right_prefix(key, 31 - depth)",
+                 "!patch_output_fits(self.output_len as usize, emitted.len(), MAX_OUTPUT)",
+                 "patch_payload(next.dynamic_bytes, old.dynamic_bytes(), v.dynamic_bytes())",
+                 "patch_payload(next.dynamic_bytes, 0, item.value.dynamic_bytes())"):
         if source.count(call) != 1:
             raise ValueError(f"trie routing caller drift: {call}")
     names = list(STORE_CONTRACTS)
@@ -703,7 +713,7 @@ def verify_store(args, out, manifest, save):
     manifest["engines"]["storage-routing"] = ev
     save()
     code, log = arithmetic.verify(args.verus.resolve(), target, out / "storage_positive.log")
-    if code or not re.search(r"verification results::\s*3 verified,\s*0 errors", log):
+    if code or not re.search(r"verification results::\s*5 verified,\s*0 errors", log):
         ev["positive"] = "FAIL"
         save()
         raise SystemExit("storage routing proof failed or count drift")
@@ -714,7 +724,7 @@ def verify_store(args, out, manifest, save):
         mutant.write_text(effect_mutation(generated, name, STORE_MUTATIONS))
         code, log = arithmetic.verify(args.verus.resolve(), mutant, out / f"storage_mutant_{name}.log")
         passed = (code != 0 and "postcondition" in log.lower()
-                  and re.search(r"verification results::\s*2 verified,\s*1 errors", log))
+                  and re.search(r"verification results::\s*4 verified,\s*1 errors", log))
         ev["mutations"][name] = "REJECTED" if passed else "FAIL"
         save()
         if not passed:
@@ -781,6 +791,61 @@ spec fn spec_width(n: u64) -> int {
 
 
 
+
+HISTORY = "crates/janus-history/src/lib.rs"
+HISTORY_CONTRACTS = {
+    "delta_direction": ("", "out == (if forward { (before, after) } else { (after, before) }),"),
+    "delta_replace": ("", "out == matched,\n"
+        "        *final(slot) == (if matched { replacement } else { *old(slot) }),"),
+    "delta_output_undo": ("", "out == (prefix as int <= old(output)@.len() && suffix_matches),\n"
+        "        final(output)@ == (if out { old(output)@.take(prefix as int) } else { old(output)@ }),"),
+    "delta_apply_meta": ("", "*final(pc) == next.0 && *final(cursor) == next.1\n"
+        "        && *final(step) == next.2 && *final(fuel) == next.3 && *final(status) == next.4,"),
+}
+HISTORY_MUTATIONS = {
+    "delta_direction": ("        (after, before)\n", "        (before, after)\n"),
+    "delta_replace": ("*slot = replacement;", "let _ = replacement;"),
+    "delta_output_undo": ("output.truncate(prefix);", "let _ = prefix;"),
+    "delta_apply_meta": ("*fuel = next.3;", "*fuel = 0;"),
+}
+
+def verify_history(args, out, manifest, save):
+    source = (ROOT / HISTORY).read_text()
+    for token, count in (("delta_direction(", 4), ("delta_replace(", 1),
+                         ("delta_output_undo(", 1), ("delta_apply_meta(", 1)):
+        # Definitions have generic signatures and are not matched by these tokens.
+        production = source.split("#[cfg(test)]\nmod omega_delta_tests", 1)[0]
+        if production.count(token) != count:
+            raise ValueError(f"history production caller missing {token}")
+    names = list(HISTORY_CONTRACTS)
+    generated = ("use vstd::prelude::*;\nverus! {\n"
+                 + extract_effects(source, names, HISTORY_CONTRACTS) + "\n}\n")
+    target = out / "history_production.rs"
+    target.write_text(generated)
+    ev = {"generated_sha256": arithmetic.digest(target.read_bytes()), "functions": names,
+          "positive": "NOT_RUN", "mutations": {}}
+    manifest["engines"]["history-delta"] = ev
+    save()
+    code, log = arithmetic.verify(args.verus.resolve(), target, out / "history_positive.log")
+    if code or not re.search(r"verification results::\s*4 verified,\s*0 errors", log):
+        ev["positive"] = "FAIL"
+        save()
+        raise SystemExit("history delta proof failed or count drift")
+    ev["positive"] = "PASS"
+    save()
+    for name in names:
+        mutant = out / f"history_mutant_{name}.rs"
+        mutant.write_text(effect_mutation(generated, name, HISTORY_MUTATIONS))
+        code, log = arithmetic.verify(args.verus.resolve(), mutant, out / f"history_mutant_{name}.log")
+        passed = (code != 0 and "postcondition" in log.lower()
+                  and re.search(r"verification results::\s*3 verified,\s*1 errors", log))
+        ev["mutations"][name] = "REJECTED" if passed else "FAIL"
+        save()
+        if not passed:
+            raise SystemExit(f"history mutation not rejected: {name}")
+
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--verus", type=Path, required=True)
@@ -788,7 +853,7 @@ def main():
     args = parser.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    paths = [IR, REF, SCRIPT, arithmetic.SCRIPT, metadata.SCRIPT, arithmetic.PIN, STORE, EXACT]
+    paths = [IR, REF, SCRIPT, arithmetic.SCRIPT, metadata.SCRIPT, arithmetic.PIN, STORE, EXACT, HISTORY]
     for crate in arithmetic.ENGINES.values():
         paths.extend(f"crates/{crate}/src/{n}.rs" for n in ("lib", "fixed_width", "metadata", "guest_ops"))
     paths = sorted(set(paths))
@@ -888,6 +953,7 @@ def main():
     }
     groups["storage-routing"] = lambda dest, record, persist: verify_store(args, dest, record, persist)
     groups["exact-limits"] = lambda dest, record, persist: verify_exact_limits(args, dest, record, persist)
+    groups["history-delta"] = lambda dest, record, persist: verify_history(args, dest, record, persist)
 
     def run_group(name, action):
         dest = out / name

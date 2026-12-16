@@ -51,6 +51,18 @@ fn right_prefix(key: u32, bit: u32) -> u32 {
     key | (1 << bit)
 }
 
+fn patch_payload(bytes: usize, previous: usize, replacement: usize) -> Option<usize> {
+    let remaining = bytes.checked_sub(previous)?;
+    remaining.checked_add(replacement)
+}
+
+fn patch_output_fits(current: usize, added: usize, limit: usize) -> bool {
+    match current.checked_add(added) {
+        Some(total) => total <= limit,
+        None => false,
+    }
+}
+
 impl<T: Clone + Eq + Payload> Trie<T> {
     fn get(&self, key: u32) -> Option<T> {
         let mut n = self.root.as_deref();
@@ -244,7 +256,7 @@ impl PersistentState {
         heap_capacity: u32,
         meta: PatchMeta,
     ) -> Result<(Self, usize), StoreError> {
-        if self.output_len as usize + emitted.len() > MAX_OUTPUT {
+        if !patch_output_fits(self.output_len as usize, emitted.len(), MAX_OUTPUT) {
             return Err(StoreError::Limit);
         }
         let mut next = self.clone();
@@ -261,7 +273,8 @@ impl PersistentState {
                         return Err(StoreError::Shape);
                     }
                     next.dynamic_bytes =
-                        next.dynamic_bytes - old.dynamic_bytes() + v.dynamic_bytes();
+                        patch_payload(next.dynamic_bytes, old.dynamic_bytes(), v.dynamic_bytes())
+                            .ok_or(StoreError::Limit)?;
                     bytes += next.registers.set(i, Some(v.clone()));
                 }
                 Location::Heap(i) => {
@@ -270,8 +283,12 @@ impl PersistentState {
                     }
                     let old = next.heap_cell(i).map_or(0, |x| x.dynamic_bytes());
                     let value = (v != &heap_default).then(|| v.clone());
-                    next.dynamic_bytes =
-                        next.dynamic_bytes - old + value.as_ref().map_or(0, Value::dynamic_bytes);
+                    next.dynamic_bytes = patch_payload(
+                        next.dynamic_bytes,
+                        old,
+                        value.as_ref().map_or(0, Value::dynamic_bytes),
+                    )
+                    .ok_or(StoreError::Limit)?;
                     bytes += next.heap.set(i, value);
                 }
                 Location::Cursor => {
@@ -286,7 +303,8 @@ impl PersistentState {
             if !item.value.within_guest_limits() {
                 return Err(StoreError::Limit);
             }
-            next.dynamic_bytes += item.value.dynamic_bytes();
+            next.dynamic_bytes = patch_payload(next.dynamic_bytes, 0, item.value.dynamic_bytes())
+                .ok_or(StoreError::Limit)?;
             bytes += next.output.set(next.output_len, Some(item.clone()));
             next.output_len += 1;
         }

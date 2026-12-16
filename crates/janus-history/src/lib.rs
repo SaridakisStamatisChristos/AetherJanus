@@ -45,6 +45,45 @@ impl From<VmError> for Error {
     }
 }
 
+fn delta_direction<T>(forward: bool, before: T, after: T) -> (T, T) {
+    if forward {
+        (before, after)
+    } else {
+        (after, before)
+    }
+}
+
+fn delta_replace<T>(slot: &mut T, matched: bool, replacement: T) -> bool {
+    if !matched {
+        return false;
+    }
+    *slot = replacement;
+    true
+}
+
+fn delta_output_undo<T>(output: &mut Vec<T>, prefix: usize, suffix_matches: bool) -> bool {
+    if prefix > output.len() || !suffix_matches {
+        return false;
+    }
+    output.truncate(prefix);
+    true
+}
+
+fn delta_apply_meta<T>(
+    pc: &mut u32,
+    cursor: &mut u64,
+    step: &mut u64,
+    fuel: &mut u64,
+    status: &mut T,
+    next: (u32, u64, u64, u64, T),
+) {
+    *pc = next.0;
+    *cursor = next.1;
+    *step = next.2;
+    *fuel = next.3;
+    *status = next.4;
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct Scalars {
     pc: u32,
@@ -64,11 +103,14 @@ impl Scalars {
         }
     }
     fn apply(self, s: &mut State) {
-        s.pc = self.pc;
-        s.cursor = self.cursor;
-        s.step = self.step;
-        s.fuel = self.fuel;
-        s.status = self.status;
+        delta_apply_meta(
+            &mut s.pc,
+            &mut s.cursor,
+            &mut s.step,
+            &mut s.fuel,
+            &mut s.status,
+            (self.pc, self.cursor, self.step, self.fuel, self.status),
+        );
     }
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -119,25 +161,22 @@ impl Delta {
         })
     }
     fn apply(&self, s: &State, forward: bool) -> Result<State, Error> {
-        let (src, dst, meta) = if forward {
-            (self.before_hash, self.after_hash, self.after)
-        } else {
-            (self.after_hash, self.before_hash, self.before)
-        };
+        let (src, dst) = delta_direction(forward, self.before_hash, self.after_hash);
+        let (_, meta) = delta_direction(forward, self.before, self.after);
         if s.digest() != src {
             return Err(Error::Integrity);
         }
         let mut n = s.clone();
         for (i, a, b) in &self.regs {
             let slot = n.registers.get_mut(*i).ok_or(Error::Integrity)?;
-            let (x, y) = if forward { (a, b) } else { (b, a) };
-            if slot != x {
+            let (x, y) = delta_direction(forward, a, b);
+            let matched = slot == x;
+            if !delta_replace(slot, matched, y.clone()) {
                 return Err(Error::Integrity);
             }
-            *slot = y.clone();
         }
         for (k, a, b) in &self.heap {
-            let (x, y) = if forward { (a, b) } else { (b, a) };
+            let (x, y) = delta_direction(forward, a, b);
             if n.heap.get(k) != x.as_ref() {
                 return Err(Error::Integrity);
             }
@@ -156,10 +195,11 @@ impl Delta {
             }
             n.output.extend_from_slice(&self.append);
         } else {
-            if n.output.get(self.old_output_len..) != Some(self.append.as_slice()) {
+            let suffix_matches =
+                n.output.get(self.old_output_len..) == Some(self.append.as_slice());
+            if !delta_output_undo(&mut n.output, self.old_output_len, suffix_matches) {
                 return Err(Error::Integrity);
             }
-            n.output.truncate(self.old_output_len);
         }
         meta.apply(&mut n);
         if n.digest() != dst {
@@ -550,4 +590,29 @@ impl History {
 }
 fn state_bytes(s: &State) -> usize {
     256 + s.registers.len() * 32 + s.heap.len() * 64 + s.output.len() * 32 + s.dynamic_bytes()
+}
+
+#[cfg(test)]
+mod omega_delta_tests {
+    use super::*;
+
+    #[test]
+    fn delta_local_forward_reverse_and_rejection() {
+        let (before, after) = delta_direction(true, 12, 31);
+        let mut slot = before;
+        assert!(delta_replace(&mut slot, true, after));
+        assert_eq!(slot, 31);
+        let (_, replacement) = delta_direction(false, 12, 31);
+        assert!(delta_replace(&mut slot, true, replacement));
+        assert_eq!(slot, 12);
+        assert!(!delta_replace(&mut slot, false, 99));
+        assert_eq!(slot, 12);
+
+        let mut output = vec![1, 2, 3];
+        assert!(!delta_output_undo(&mut output, 1, false));
+        assert!(!delta_output_undo(&mut output, 4, true));
+        assert_eq!(output, vec![1, 2, 3]);
+        assert!(delta_output_undo(&mut output, 1, true));
+        assert_eq!(output, vec![1]);
+    }
 }
