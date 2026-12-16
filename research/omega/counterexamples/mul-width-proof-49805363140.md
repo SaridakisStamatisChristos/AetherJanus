@@ -1,0 +1,3 @@
+# Widened multiplication proof obligation
+
+Revision 5d1dba67f94f8180834304752b063fcd1e5fb137, run 49805363140, job 153447930058. Verus reported possible arithmetic underflow/overflow for u128 and i128 products; 11 verified, 2 errors. No execution counterexample was established. The missing obligations are bounds on products of two 64-bit inputs. For unsigned, 0 <= xy <= (2^64-1)^2 < 2^128. For signed, |xy| <= 2^126 < 2^127. The next revision adds ghost proofs using checked vstd lemmas and sign cases, preserves the production bodies/contracts and accounts for the extra derived Clone verification obligation. Raw log retained. New result not yet credited.

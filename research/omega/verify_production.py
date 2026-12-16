@@ -57,7 +57,45 @@ def scalar_contract(op, ty):
     return f"if {invalid} {{ None }} else {{ Some({total} as {ty}) }}"
 
 
-def extract(source):
+def multiplication_hint(name):
+    # These are checked ghost proof statements only; the Rust body below is
+    # untouched. In particular no widening arithmetic operation is trusted.
+    if name == "checked_mul_u64":
+        return """    proof {
+        lemma_mul_upper_bound(a as int, u64::MAX as int, b as int, u64::MAX as int);
+        lemma_mul_nonnegative(a as int, b as int);
+        assert((a as int) * (b as int) <= u128::MAX as int);
+    }
+"""
+    if name == "checked_mul_i64":
+        return """    proof {
+        let x = a as int;
+        let y = b as int;
+        let ax = if x < 0 { -x } else { x };
+        let ay = if y < 0 { -y } else { y };
+        let m = -(i64::MIN as int);
+        lemma_mul_upper_bound(ax, m, ay, m);
+        lemma_mul_nonnegative(ax, ay);
+        lemma_mul_unary_negation(x, y);
+        lemma_mul_cancels_negatives(x, y);
+        if x < 0 {
+            if y < 0 {
+                assert(x * y == ax * ay);
+            } else {
+                assert(x * y == -(ax * ay));
+            }
+        } else if y < 0 {
+            assert(x * y == -(ax * ay));
+        } else {
+            assert(x * y == ax * ay);
+        }
+        assert(i128::MIN as int <= x * y <= i128::MAX as int);
+    }
+"""
+    return ""
+
+
+def extract(source, engine):
     prefix = HEADER + "\n" + ENUMS + "\n\n"
     if not source.startswith(prefix):
         raise ValueError("unexpected source enums/header")
@@ -99,11 +137,13 @@ def extract(source):
             spec = f"spec_arithmetic_{ty}(op, a, b)"
         if re.search(r"\b(assume|admit|axiom|external_body|trusted|unsafe|proof|spec)\b|#|!", body):
             raise ValueError("unsupported proof or conditional source")
+        hints = multiplication_hint(name) if engine == "optimized" else ""
         output.append(f"pub(crate) fn {name}({args}) -> (out: {result})\n"
                       f"    ensures out == {spec},\n"
-                      "{\n" + body + "\n}")
+                      "{\n" + hints + body + "\n}")
     return ("use vstd::prelude::*;\n"
             "use vstd::arithmetic::div_mod::{rust_div, rust_rem};\n"
+            "use vstd::arithmetic::mul::*;\n"
             "verus! {\n" + "\n\n".join(output) + "\n}\n")
 
 
@@ -152,6 +192,8 @@ def main():
         (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     save()
     count = len(FUNCTIONS + DISPATCH)
+    # Verus also verifies the derived Clone implementation on Arithmetic.
+    expected_positive = count + 1
     for engine, crate in ENGINES.items():
         source = (ROOT / f"crates/{crate}/src/fixed_width.rs").read_text()
         dispatch = (ROOT / f"crates/{crate}/src/lib.rs").read_text()
@@ -159,7 +201,7 @@ def main():
             f"fixed_width::{name}(" not in dispatch for name in DISPATCH
         ):
             raise ValueError("production dispatch link missing")
-        generated = extract(source)
+        generated = extract(source, engine)
         positive = out / f"{engine}_production.rs"
         positive.write_text(generated, encoding="utf-8")
         evidence = {"generated_sha256": digest(positive.read_bytes()),
@@ -167,7 +209,7 @@ def main():
         manifest["engines"][engine] = evidence
         save()
         code, log = verify(args.verus.resolve(), positive, out / f"{engine}_positive.log")
-        if code != 0 or not re.search(rf"verification results::\s*{count} verified,\s*0 errors", log):
+        if code != 0 or not re.search(rf"verification results::\s*{expected_positive} verified,\s*0 errors", log):
             evidence["positive"] = "FAIL"
             save()
             raise SystemExit(f"{engine} positive proof failed or unexpected proof count")
