@@ -1,0 +1,29 @@
+name: L auxiliary scientific qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/exact-value-integration]
+    paths:
+      - '.github/workflows/l-auxiliary.yml'
+      - 'crates/janus-vm/tests/scientific_aux.rs'
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.85.1 --profile minimal
+      - run: |
+          mkdir -p research/results/auxiliary
+          { git rev-parse HEAD; rustc -Vv; lscpu; cat /proc/meminfo; } > research/results/auxiliary/environment.txt
+          cargo test --release --locked -p janus-vm --test scientific_aux --no-run
+          set -o pipefail
+          /usr/bin/time -v cargo test --release --locked -p janus-vm --test scientific_aux -- --ignored --nocapture --test-threads=1 2>&1 | tee research/results/auxiliary/raw.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: L3-storage-search
+          path: research/results/auxiliary
+          if-no-files-found: warn
