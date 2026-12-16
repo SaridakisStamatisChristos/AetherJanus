@@ -450,30 +450,50 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
             let witness = if let Some(path) = args.get("choices") {
                 let choices: Vec<usize> = parse(path)?;
                 let w = janus_vm::symbolic::check_candidate(&p, &choices, p.root().fuel)
-                    .map_err(|e| err(2,e))?.ok_or_else(||err(2,"candidate is not feasible"))?;
+                    .map_err(|e| err(2, e))?
+                    .ok_or_else(|| err(2, "candidate is not feasible"))?;
                 // The independently replayed witness is the only optimization bound.
                 Some(cert::Witness {
                     choices: w.choices.iter().map(|&x| x as u32).collect(),
-                    key: cert::Key { cost: w.key.cost, rank: w.key.rank },
-                    edits: p.schedule(&w.choices).map_err(|e|err(2,e))?.into_iter()
-                        .map(|(step,assignments)|cert::Edit { step, assignments }).collect(),
+                    key: cert::Key {
+                        cost: w.key.cost,
+                        rank: w.key.rank,
+                    },
+                    edits: p
+                        .schedule(&w.choices)
+                        .map_err(|e| err(2, e))?
+                        .into_iter()
+                        .map(|(step, assignments)| cert::Edit { step, assignments })
+                        .collect(),
                     outcome_digest: w.digest,
                 })
-            } else { None };
-            let limits=cert::Limits::default();
+            } else {
+                None
+            };
+            let limits = cert::Limits::default();
             match cert::symbolic_proof::prove(&binding, witness, limits) {
                 Ok(Some(bytes)) => {
-                    let cert::Verdict::Verified(v)=cert::verify(bytes.as_slice(),limits,Some(&binding)) else {
-                        return Err(err(4,"symbolic proof rejected"));
+                    let cert::Verdict::Verified(v) =
+                        cert::verify(bytes.as_slice(), limits, Some(&binding))
+                    else {
+                        return Err(err(4, "symbolic proof rejected"));
                     };
-                    let path=args.need("certificate")?;
-                    let _lock=lock(Path::new(path))?;
-                    if Path::new(path).exists(){return Err(err(3,"output already exists"));}
-                    publish(Path::new(path),&bytes)?;
-                    print(out,json!({"verdict":format!("{:?}",v.claim),"cardinality":v.cardinality.to_string(),"proof_bytes":bytes.len(),"guest_steps":v.guest_steps,"checked_symbolic":true}))?;
+                    let path = args.need("certificate")?;
+                    let _lock = lock(Path::new(path))?;
+                    if Path::new(path).exists() {
+                        return Err(err(3, "output already exists"));
+                    }
+                    publish(Path::new(path), &bytes)?;
+                    print(
+                        out,
+                        json!({"verdict":format!("{:?}",v.claim),"cardinality":v.cardinality.to_string(),"proof_bytes":bytes.len(),"guest_steps":v.guest_steps,"checked_symbolic":true}),
+                    )?;
                 }
-                Ok(None) => print(out,json!({"verdict":"Unknown","reason":"symbolic formula satisfiable"}))?,
-                Err(e) => print(out,json!({"verdict":"Unknown","reason":format!("{e:?}")}))?,
+                Ok(None) => print(
+                    out,
+                    json!({"verdict":"Unknown","reason":"symbolic formula satisfiable"}),
+                )?,
+                Err(e) => print(out, json!({"verdict":"Unknown","reason":format!("{e:?}")}))?,
             }
         }
         "symbolic-export" | "symbolic-check" | "symbolic-execution" | "symbolic-state" => {
