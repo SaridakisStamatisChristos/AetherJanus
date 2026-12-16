@@ -35,26 +35,38 @@ class StateView:
 class Client:
     executable: str | os.PathLike[str] = "janus"
     timeout: float | None = None
+    native: bool = False
 
     def _invoke(self, *args: Any, accepted: Sequence[int] = (0,)) -> Any:
+        argv = [*(str(a) for a in args), "--json"]
+        if self.native:
+            if self.timeout is not None:
+                raise JanusError(2, "native calls have no subprocess timeout")
+            try:
+                from _aetherjanus_native import invoke
+            except ImportError as exc:
+                raise JanusError(3, "optional native extension not installed") from exc
+            code, stdout, stderr = invoke(argv)
+        else:
+            try:
+                result = subprocess.run(
+                    [os.fspath(self.executable), *argv],
+                    check=False, capture_output=True, text=True, encoding="utf-8",
+                    timeout=self.timeout, shell=False,
+                )
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                raise JanusError(3, str(exc)) from exc
+            code, stdout, stderr = result.returncode, result.stdout, result.stderr
         try:
-            result = subprocess.run(
-                [os.fspath(self.executable), *(str(a) for a in args), "--json"],
-                check=False, capture_output=True, text=True, encoding="utf-8",
-                timeout=self.timeout, shell=False,
-            )
-        except (OSError, subprocess.TimeoutExpired) as exc:
-            raise JanusError(3, str(exc)) from exc
-        try:
-            report = json.loads(result.stdout) if result.stdout.strip() else None
+            report = json.loads(stdout) if stdout.strip() else None
         except json.JSONDecodeError as exc:
             raise JanusError(3, "invalid native JSON report") from exc
-        if result.returncode not in accepted:
+        if code not in accepted:
             try:
-                message = json.loads(result.stderr)["error"]
+                message = json.loads(stderr)["error"]
             except (ValueError, KeyError, TypeError):
-                message = result.stderr.strip() or "native execution failed"
-            raise JanusError(result.returncode, message, report)
+                message = stderr.strip() or "native execution failed"
+            raise JanusError(code, message, report)
         return freeze(report)
 
     def validate(self, program: str | Path) -> Mapping[str, Any]:
