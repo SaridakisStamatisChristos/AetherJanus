@@ -7,8 +7,65 @@
       "id": "M1.1",
       "title": "Audit Rust implementation and verification compatibility",
       "status": "IMPLEMENTED",
-      "evidence": [],
-      "note": "Initial inventory only; full per-function audit open"
+      "evidence": [
+        {
+          "revision": "ba774b80491d02e159659039a9f8d9820a0adeb5",
+          "run": 49806376360,
+          "scope": "actual Cargo library crate LLBC extraction and JSON parse, not verification or validated complete body coverage",
+          "jobs": [
+            {
+              "id": 153451449591,
+              "name": "Actual crate extraction (janus-vm)",
+              "status": "in_progress",
+              "conclusion": null
+            },
+            {
+              "id": 153451450372,
+              "name": "Actual crate extraction (janus-ref)",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ],
+          "artifacts": [
+            {
+              "id": 17003883756,
+              "name": "omega-charon-janus-ref",
+              "sha256": "sha256:ce836ad1386e604049a0cdd0f628786b002c56f344fceac3846b93bc5cbccf81",
+              "bytes": 1606269,
+              "expired": false
+            }
+          ],
+          "omega_rerun": {
+            "run": 49806376172,
+            "jobs": [
+              {
+                "id": 153451448600,
+                "name": "lean-regression",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 153451448976,
+                "name": "strict-regression",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 153451449073,
+                "name": "scalar-proof",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          "limitations": [
+            "Charon available binary differs from Aeneas required commit",
+            "janus-ref log warned cargo-miri not installed, fallback to rustc default sysroot; not an approved Aeneas toolchain",
+            "LLBC structural/function body inventory not audited; external and opaque declarations not proved"
+          ]
+        }
+      ],
+      "note": "Initial inventory only; full per-function audit open Actual Charon extraction probe recorded, without implementation proof credit."
     },
     {
       "id": "M1.2",
@@ -81,9 +138,65 @@
             "2026-12-16T13:18:40.9405164Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
             "2026-12-16T13:18:46.8222865Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
           ]
+        },
+        {
+          "revision": "ba774b80491d02e159659039a9f8d9820a0adeb5",
+          "run": 49806376360,
+          "scope": "actual Cargo library crate LLBC extraction and JSON parse, not verification or validated complete body coverage",
+          "jobs": [
+            {
+              "id": 153451449591,
+              "name": "Actual crate extraction (janus-vm)",
+              "status": "in_progress",
+              "conclusion": null
+            },
+            {
+              "id": 153451450372,
+              "name": "Actual crate extraction (janus-ref)",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ],
+          "artifacts": [
+            {
+              "id": 17003883756,
+              "name": "omega-charon-janus-ref",
+              "sha256": "sha256:ce836ad1386e604049a0cdd0f628786b002c56f344fceac3846b93bc5cbccf81",
+              "bytes": 1606269,
+              "expired": false
+            }
+          ],
+          "omega_rerun": {
+            "run": 49806376172,
+            "jobs": [
+              {
+                "id": 153451448600,
+                "name": "lean-regression",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 153451448976,
+                "name": "strict-regression",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 153451449073,
+                "name": "scalar-proof",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          "limitations": [
+            "Charon available binary differs from Aeneas required commit",
+            "janus-ref log warned cargo-miri not installed, fallback to rustc default sysroot; not an approved Aeneas toolchain",
+            "LLBC structural/function body inventory not audited; external and opaque declarations not proved"
+          ]
         }
       ],
-      "note": "Verus exact-body annotation and typed scalar dispatch reproduced; Charon full-crate extraction submitted as diagnostic. Matching Aeneas translation/Lean linkage open."
+      "note": "Verus exact-body annotation and typed scalar dispatch reproduced; Charon full-crate extraction submitted as diagnostic. Matching Aeneas translation/Lean linkage open. Actual Charon extraction probe recorded, without implementation proof credit."
     },
     {
       "id": "M1.4",
@@ -217,9 +330,65 @@
             "2026-12-16T13:18:40.9405164Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
             "2026-12-16T13:18:46.8222865Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
           ]
+        },
+        {
+          "revision": "ba774b80491d02e159659039a9f8d9820a0adeb5",
+          "run": 49806376360,
+          "scope": "actual Cargo library crate LLBC extraction and JSON parse, not verification or validated complete body coverage",
+          "jobs": [
+            {
+              "id": 153451449591,
+              "name": "Actual crate extraction (janus-vm)",
+              "status": "in_progress",
+              "conclusion": null
+            },
+            {
+              "id": 153451450372,
+              "name": "Actual crate extraction (janus-ref)",
+              "status": "completed",
+              "conclusion": "success"
+            }
+          ],
+          "artifacts": [
+            {
+              "id": 17003883756,
+              "name": "omega-charon-janus-ref",
+              "sha256": "sha256:ce836ad1386e604049a0cdd0f628786b002c56f344fceac3846b93bc5cbccf81",
+              "bytes": 1606269,
+              "expired": false
+            }
+          ],
+          "omega_rerun": {
+            "run": 49806376172,
+            "jobs": [
+              {
+                "id": 153451448600,
+                "name": "lean-regression",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 153451448976,
+                "name": "strict-regression",
+                "status": "completed",
+                "conclusion": "success"
+              },
+              {
+                "id": 153451449073,
+                "name": "scalar-proof",
+                "status": "completed",
+                "conclusion": "success"
+              }
+            ]
+          },
+          "limitations": [
+            "Charon available binary differs from Aeneas required commit",
+            "janus-ref log warned cargo-miri not installed, fallback to rustc default sysroot; not an approved Aeneas toolchain",
+            "LLBC structural/function body inventory not audited; external and opaque declarations not proved"
+          ]
         }
       ],
-      "note": "Previous 9/9 platform/regression workflows passed; current three Omega jobs passed. Full coverage denominator/independent extraction and new platform matrix open."
+      "note": "Previous 9/9 platform/regression workflows passed; current three Omega jobs passed. Full coverage denominator/independent extraction and new platform matrix open. Actual Charon extraction probe recorded, without implementation proof credit."
     },
     {
       "id": "M2.1",

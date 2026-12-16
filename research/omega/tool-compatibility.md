@@ -6,3 +6,7 @@
 - [Kani 0.68.0](https://github.com/model-checking/kani/releases/tag/kani-0.68.0) is a bit-precise model checker, dual MIT/Apache-2.0 as documented by upstream README. It is complementary to deductive proofs, especially parser and bounded index/fault checks; no Kani qualification claimed.
 
 Decision: use proven Verus route as primary implementation verifier, Lean for mathematical semantics, and perform independent whole-crate Charon compatibility probe. Aeneas linkage requires a compatible exact pinned Charon and Lean dependency set. Kani to be used where it adds independent counterexample discovery. No silently trusted application-specific contracts. Diagnostic failure will remain visible and will not erase existing proof evidence or pass M1 by itself.
+
+## Observed extraction probe
+
+Run 49806376360 at ba774b80491d02e159659039a9f8d9820a0adeb5: Actual crate extraction (janus-vm): in_progress; Actual crate extraction (janus-ref): success. Actual janus-ref LLBC emitted, parsed, source and Cargo.lock checks unchanged; cargo-miri unavailable and default rustc sysroot fallback logged. Artifact IDs/digests, job states and raw available logs in evidence/charon-probe.json. No complete-body inventory or matching Aeneas proof claimed.

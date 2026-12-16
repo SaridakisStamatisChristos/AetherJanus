@@ -1,0 +1,267 @@
+﻿2026-12-16T13:20:48.3421450Z Current runner version: '2.338.2'
+2026-12-16T13:20:48.3444633Z ##[group]Runner Image Provisioner
+2026-12-16T13:20:48.3445509Z Hosted Compute Agent
+2026-12-16T13:20:48.3446017Z Version: 20261111.635
+2026-12-16T13:20:48.3446578Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-16T13:20:48.3447203Z Build Date: 2026-11-11T01:49:01Z
+2026-12-16T13:20:48.3447799Z Worker ID: {5c00976c-4a60-4f8b-8b6b-160231f45699}
+2026-12-16T13:20:48.3448474Z Region: westus2
+2026-12-16T13:20:48.3448942Z Cloud: Azure
+2026-12-16T13:20:48.3449542Z ##[endgroup]
+2026-12-16T13:20:48.3450757Z ##[group]Operating System
+2026-12-16T13:20:48.3451326Z Ubuntu
+2026-12-16T13:20:48.3451857Z 24.04.5
+2026-12-16T13:20:48.3452300Z LTS
+2026-12-16T13:20:48.3452733Z ##[endgroup]
+2026-12-16T13:20:48.3453260Z ##[group]Runner Image
+2026-12-16T13:20:48.3453773Z Image: ubuntu-24.04
+2026-12-16T13:20:48.3454296Z Version: 20261129.29.1
+2026-12-16T13:20:48.3455370Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-16T13:20:48.3456684Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-16T13:20:48.3457490Z ##[endgroup]
+2026-12-16T13:20:48.3458858Z ##[group]GITHUB_TOKEN Permissions
+2026-12-16T13:20:48.3460849Z Contents: read
+2026-12-16T13:20:48.3461402Z Metadata: read
+2026-12-16T13:20:48.3461902Z ##[endgroup]
+2026-12-16T13:20:48.3464096Z Secret source: Actions
+2026-12-16T13:20:48.3464946Z Cache mode: write
+2026-12-16T13:20:48.3465535Z Prepare workflow directory
+2026-12-16T13:20:48.3738448Z Prepare all required actions
+2026-12-16T13:20:48.3796576Z Getting action download info
+2026-12-16T13:20:48.8187263Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-16T13:20:48.9848081Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-16T13:20:49.2340581Z Complete job name: Actual crate extraction (janus-ref)
+2026-12-16T13:20:49.3043574Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-16T13:20:49.3044400Z with:
+2026-12-16T13:20:49.3044821Z   repository: SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:20:49.3047998Z   token: ***
+2026-12-16T13:20:49.3048352Z   ssh-strict: true
+2026-12-16T13:20:49.3048706Z   ssh-user: git
+2026-12-16T13:20:49.3049059Z   persist-credentials: true
+2026-12-16T13:20:49.3049595Z   clean: true
+2026-12-16T13:20:49.3049959Z   sparse-checkout-cone-mode: true
+2026-12-16T13:20:49.3050380Z   fetch-depth: 1
+2026-12-16T13:20:49.3050728Z   fetch-tags: false
+2026-12-16T13:20:49.3051086Z   show-progress: true
+2026-12-16T13:20:49.3051445Z   lfs: false
+2026-12-16T13:20:49.3051780Z   submodules: false
+2026-12-16T13:20:49.3052142Z   set-safe-directory: true
+2026-12-16T13:20:49.3052554Z   allow-unsafe-pr-checkout: false
+2026-12-16T13:20:49.3053112Z ##[endgroup]
+2026-12-16T13:20:49.5417933Z Syncing repository: SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:20:49.5420153Z ##[group]Getting Git version info
+2026-12-16T13:20:49.5421053Z Working directory is '/home/runner/work/AetherJanus/AetherJanus'
+2026-12-16T13:20:49.5422120Z [command]/usr/bin/git version
+2026-12-16T13:20:49.5465243Z git version 2.56.1
+2026-12-16T13:20:49.5485396Z ##[endgroup]
+2026-12-16T13:20:49.5499008Z Temporarily overriding HOME='/home/runner/work/_temp/e0a57224-8c88-4352-a418-826fd6f9d08e' before making global git config changes
+2026-12-16T13:20:49.5500513Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T13:20:49.5504000Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:20:49.5574913Z Deleting the contents of '/home/runner/work/AetherJanus/AetherJanus'
+2026-12-16T13:20:49.5576698Z ##[group]Initializing the repository
+2026-12-16T13:20:49.5577721Z [command]/usr/bin/git init /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:20:49.5652087Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-16T13:20:49.5653702Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-16T13:20:49.5654774Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-16T13:20:49.5655667Z hint: call:
+2026-12-16T13:20:49.5656147Z hint:
+2026-12-16T13:20:49.5656765Z hint: 	git config --global init.defaultBranch <name>
+2026-12-16T13:20:49.5657517Z hint:
+2026-12-16T13:20:49.5658180Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-16T13:20:49.5659426Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-16T13:20:49.5660344Z hint:
+2026-12-16T13:20:49.5660839Z hint: 	git branch -m <name>
+2026-12-16T13:20:49.5661408Z hint:
+2026-12-16T13:20:49.5662155Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-16T13:20:49.5668756Z Initialized empty Git repository in /home/runner/work/AetherJanus/AetherJanus/.git/
+2026-12-16T13:20:49.5684922Z [command]/usr/bin/git remote add origin https://github.com/SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:20:49.5744853Z ##[endgroup]
+2026-12-16T13:20:49.5745851Z ##[group]Disabling automatic garbage collection
+2026-12-16T13:20:49.5759540Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-16T13:20:49.5797571Z ##[endgroup]
+2026-12-16T13:20:49.5798428Z ##[group]Setting up auth
+2026-12-16T13:20:49.5804716Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T13:20:49.5839474Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T13:20:49.6177053Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T13:20:49.6219717Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T13:20:49.6445642Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T13:20:49.6484268Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T13:20:49.6693022Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-16T13:20:49.6737250Z ##[endgroup]
+2026-12-16T13:20:49.6738216Z ##[group]Fetching the repository
+2026-12-16T13:20:49.6748319Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +ba774b80491d02e159659039a9f8d9820a0adeb5:refs/remotes/origin/research/omega-mechanical-verification
+2026-12-16T13:20:50.0700487Z From https://github.com/SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:20:50.0701701Z  * [new ref]         ba774b80491d02e159659039a9f8d9820a0adeb5 -> origin/research/omega-mechanical-verification
+2026-12-16T13:20:50.0704353Z ##[endgroup]
+2026-12-16T13:20:50.0705258Z ##[group]Determining the checkout info
+2026-12-16T13:20:50.0706167Z ##[endgroup]
+2026-12-16T13:20:50.0710681Z [command]/usr/bin/git sparse-checkout disable
+2026-12-16T13:20:50.0910409Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-16T13:20:50.0954084Z ##[group]Checking out the ref
+2026-12-16T13:20:50.0958132Z [command]/usr/bin/git checkout --progress --force -B research/omega-mechanical-verification refs/remotes/origin/research/omega-mechanical-verification
+2026-12-16T13:20:50.1106853Z Switched to a new branch 'research/omega-mechanical-verification'
+2026-12-16T13:20:50.1112754Z branch 'research/omega-mechanical-verification' set up to track 'origin/research/omega-mechanical-verification'.
+2026-12-16T13:20:50.1117014Z ##[endgroup]
+2026-12-16T13:20:50.1159416Z [command]/usr/bin/git log -1 --format=%H
+2026-12-16T13:20:50.1188231Z ba774b80491d02e159659039a9f8d9820a0adeb5
+2026-12-16T13:20:50.1396229Z ##[group]Run set -euxo pipefail
+2026-12-16T13:20:50.1396823Z [36;1mset -euxo pipefail[0m
+2026-12-16T13:20:50.1397358Z [36;1mmkdir -p omega-charon "$RUNNER_TEMP/omega-charon"[0m
+2026-12-16T13:20:50.1398586Z [36;1mpython3 -c 'import json; p=json.load(open("research/omega/toolchain.json"))["compatibility_candidates"]["charon_probe"]; print(p["url"]); print(p["sha256"]); print(p["rust"])' > omega-charon/pin.txt[0m
+2026-12-16T13:20:50.1400001Z [36;1mmapfile -t pin < omega-charon/pin.txt[0m
+2026-12-16T13:20:50.1400660Z [36;1mcurl --fail --location --retry 3 "${pin[0]}" -o "$RUNNER_TEMP/charon.tar.gz"[0m
+2026-12-16T13:20:50.1401376Z [36;1mecho "${pin[1]}  $RUNNER_TEMP/charon.tar.gz" | sha256sum --check[0m
+2026-12-16T13:20:50.1402101Z [36;1mtar -xzf "$RUNNER_TEMP/charon.tar.gz" -C "$RUNNER_TEMP/omega-charon"[0m
+2026-12-16T13:20:50.1403056Z [36;1mrustup toolchain install "${pin[2]}" --profile minimal --component rustc-dev --component llvm-tools --component rust-src[0m
+2026-12-16T13:20:50.1403998Z [36;1mecho "RUSTUP_TOOLCHAIN=${pin[2]}" >> "$GITHUB_ENV"[0m
+2026-12-16T13:20:50.1404701Z [36;1mcharon="$(find "$RUNNER_TEMP/omega-charon" -type f -name charon -print -quit)"[0m
+2026-12-16T13:20:50.1405331Z [36;1mtest -n "$charon"[0m
+2026-12-16T13:20:50.1405781Z [36;1mecho "OMEGA_CHARON=$charon" >> "$GITHUB_ENV"[0m
+2026-12-16T13:20:50.1448897Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:20:50.1449616Z ##[endgroup]
+2026-12-16T13:20:50.1529107Z + mkdir -p omega-charon /home/runner/work/_temp/omega-charon
+2026-12-16T13:20:50.1542922Z + python3 -c 'import json; p=json.load(open("research/omega/toolchain.json"))["compatibility_candidates"]["charon_probe"]; print(p["url"]); print(p["sha256"]); print(p["rust"])'
+2026-12-16T13:20:50.1731065Z + mapfile -t pin
+2026-12-16T13:20:50.1801763Z + curl --fail --location --retry 3 https://github.com/AeneasVerif/charon/releases/download/nightly-2026.12.15/charon-linux-x86_64.tar.gz -o /home/runner/work/_temp/charon.tar.gz
+2026-12-16T13:20:50.1803722Z   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+2026-12-16T13:20:50.1804773Z                                  Dload  Upload   Total   Spent    Left  Speed
+2026-12-16T13:20:50.1805187Z 
+2026-12-16T13:20:51.2022606Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-16T13:20:52.2034052Z   0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0
+2026-12-16T13:20:52.4961425Z   0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0
+2026-12-16T13:20:52.4962049Z   0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0
+2026-12-16T13:20:52.8150518Z 
+2026-12-16T13:20:52.8151247Z 100 11.5M  100 11.5M    0     0  4492k      0  0:00:02  0:00:02 --:--:-- 4492k
+2026-12-16T13:20:52.8185136Z + echo 'd194a74c61dc853043d6f848cf93c39b3ad60739dc6b9d3e430744abb7d5a681  /home/runner/work/_temp/charon.tar.gz'
+2026-12-16T13:20:52.8186338Z + sha256sum --check
+2026-12-16T13:20:52.8288615Z /home/runner/work/_temp/charon.tar.gz: OK
+2026-12-16T13:20:52.8291699Z + tar -xzf /home/runner/work/_temp/charon.tar.gz -C /home/runner/work/_temp/omega-charon
+2026-12-16T13:20:53.0584670Z + rustup toolchain install nightly-2026-11-25 --profile minimal --component rustc-dev --component llvm-tools --component rust-src
+2026-12-16T13:20:53.1849412Z info: syncing channel updates for nightly-2026-11-25-x86_64-unknown-linux-gnu
+2026-12-16T13:20:53.4240390Z info: latest update on 2026-11-25 for version 1.102.0-nightly (739adecd4 2026-11-24)
+2026-12-16T13:20:53.4241023Z info: downloading 6 components
+2026-12-16T13:21:10.6491808Z 
+2026-12-16T13:21:10.6556691Z   nightly-2026-11-25-x86_64-unknown-linux-gnu installed - rustc 1.102.0-nightly (739adecd4 2026-11-24)
+2026-12-16T13:21:10.6557458Z 
+2026-12-16T13:21:10.6747747Z + echo RUSTUP_TOOLCHAIN=nightly-2026-11-25
+2026-12-16T13:21:10.6751045Z ++ find /home/runner/work/_temp/omega-charon -type f -name charon -print -quit
+2026-12-16T13:21:10.6766431Z + charon=/home/runner/work/_temp/omega-charon/charon
+2026-12-16T13:21:10.6767327Z + test -n /home/runner/work/_temp/omega-charon/charon
+2026-12-16T13:21:10.6768029Z + echo OMEGA_CHARON=/home/runner/work/_temp/omega-charon/charon
+2026-12-16T13:21:10.6817371Z ##[group]Run set -euxo pipefail
+2026-12-16T13:21:10.6817644Z [36;1mset -euxo pipefail[0m
+2026-12-16T13:21:10.6817904Z [36;1mgit rev-parse HEAD > omega-charon/source-commit.txt[0m
+2026-12-16T13:21:10.6818190Z [36;1mrustc -Vv > omega-charon/rustc.txt[0m
+2026-12-16T13:21:10.6818447Z [36;1m"$OMEGA_CHARON" --help > omega-charon/help.txt[0m
+2026-12-16T13:21:10.6818745Z [36;1msha256sum Cargo.lock > omega-charon/cargo-lock.sha256[0m
+2026-12-16T13:21:10.6819487Z [36;1mfind "crates/$OMEGA_CRATE/src" -type f -name '*.rs' -print0 | sort -z | xargs -0 sha256sum > omega-charon/source.sha256[0m
+2026-12-16T13:21:10.6819938Z [36;1mset +e[0m
+2026-12-16T13:21:10.6820496Z [36;1m"$OMEGA_CHARON" cargo --preset=aeneas --dest-file "$GITHUB_WORKSPACE/omega-charon/$OMEGA_CRATE.llbc" -- --locked -p "$OMEGA_CRATE" --lib 2>&1 | tee omega-charon/extraction.log[0m
+2026-12-16T13:21:10.6821070Z [36;1mstatus=${PIPESTATUS[0]}[0m
+2026-12-16T13:21:10.6821272Z [36;1mset -e[0m
+2026-12-16T13:21:10.6821537Z [36;1mecho "$status" > omega-charon/extraction.exit[0m
+2026-12-16T13:21:10.6821823Z [36;1msha256sum -c omega-charon/cargo-lock.sha256[0m
+2026-12-16T13:21:10.6822086Z [36;1msha256sum -c omega-charon/source.sha256[0m
+2026-12-16T13:21:10.6822321Z [36;1mtest "$status" = 0[0m
+2026-12-16T13:21:10.6822539Z [36;1mtest -s "omega-charon/$OMEGA_CRATE.llbc"[0m
+2026-12-16T13:21:10.6822870Z [36;1mpython3 -m json.tool "omega-charon/$OMEGA_CRATE.llbc" > /dev/null[0m
+2026-12-16T13:21:10.6823269Z [36;1msha256sum "omega-charon/$OMEGA_CRATE.llbc" > omega-charon/llbc.sha256[0m
+2026-12-16T13:21:10.6863771Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:21:10.6933000Z env:
+2026-12-16T13:21:10.6933340Z   RUSTUP_TOOLCHAIN: nightly-2026-11-25
+2026-12-16T13:21:10.6933647Z   OMEGA_CHARON: /home/runner/work/_temp/omega-charon/charon
+2026-12-16T13:21:10.6933963Z   OMEGA_CRATE: janus-ref
+2026-12-16T13:21:10.6934170Z ##[endgroup]
+2026-12-16T13:21:10.6999139Z + git rev-parse HEAD
+2026-12-16T13:21:10.7015119Z + rustc -Vv
+2026-12-16T13:21:10.7123968Z + /home/runner/work/_temp/omega-charon/charon --help
+2026-12-16T13:21:10.7142913Z + sha256sum Cargo.lock
+2026-12-16T13:21:10.7160206Z + find crates/janus-ref/src -type f -name '*.rs' -print0
+2026-12-16T13:21:10.7160951Z + sort -z
+2026-12-16T13:21:10.7162385Z + xargs -0 sha256sum
+2026-12-16T13:21:10.7191207Z + set +e
+2026-12-16T13:21:10.7196481Z + /home/runner/work/_temp/omega-charon/charon cargo --preset=aeneas --dest-file /home/runner/work/AetherJanus/AetherJanus/omega-charon/janus-ref.llbc -- --locked -p janus-ref --lib
+2026-12-16T13:21:10.7198097Z + tee omega-charon/extraction.log
+2026-12-16T13:21:10.8428759Z warning: `cargo miri setup` failed for target `x86_64-unknown-linux-gnu`; falling back to rustc's default sysroot: error: 'cargo-miri' is not installed for the toolchain 'nightly-2026-11-25-x86_64-unknown-linux-gnu'.
+2026-12-16T13:21:10.8429925Z help: run `rustup component add --toolchain nightly-2026-11-25-x86_64-unknown-linux-gnu miri` to install it
+2026-12-16T13:21:11.1923593Z    Compiling proc-macro2 v1.0.107
+2026-12-16T13:21:11.1924020Z    Compiling quote v1.0.47
+2026-12-16T13:21:11.1930763Z    Compiling version_check v0.9.5
+2026-12-16T13:21:11.1931255Z    Compiling unicode-ident v1.0.27
+2026-12-16T13:21:11.2522138Z    Compiling autocfg v1.5.2
+2026-12-16T13:21:11.3614612Z    Compiling typenum v1.20.1
+2026-12-16T13:21:11.4258328Z    Compiling generic-array v0.14.7
+2026-12-16T13:21:11.5169698Z    Compiling serde v1.0.219
+2026-12-16T13:21:11.5799373Z    Compiling num-traits v0.2.19
+2026-12-16T13:21:11.6740694Z    Compiling serde_json v1.0.140
+2026-12-16T13:21:12.0026981Z    Compiling syn v2.0.119
+2026-12-16T13:21:12.0210302Z    Compiling cfg-if v1.0.5
+2026-12-16T13:21:12.0512806Z    Compiling cpufeatures v0.2.17
+2026-12-16T13:21:12.0810470Z    Compiling itoa v1.0.19
+2026-12-16T13:21:12.1980629Z    Compiling memchr v2.8.4
+2026-12-16T13:21:12.4594999Z    Compiling num-integer v0.1.46
+2026-12-16T13:21:12.7050445Z    Compiling num-bigint v0.4.6
+2026-12-16T13:21:12.7530583Z    Compiling ryu v1.0.23
+2026-12-16T13:21:12.7880528Z    Compiling crypto-common v0.1.7
+2026-12-16T13:21:12.8380303Z    Compiling block-buffer v0.10.4
+2026-12-16T13:21:12.9076415Z    Compiling digest v0.10.7
+2026-12-16T13:21:13.0326557Z    Compiling sha2 v0.10.8
+2026-12-16T13:21:13.6336657Z    Compiling serde_derive v1.0.219
+2026-12-16T13:21:15.7920358Z    Compiling janus-exact v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-exact)
+2026-12-16T13:21:16.1652156Z    Compiling janus-ir v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-ir)
+2026-12-16T13:21:16.5811698Z    Compiling janus-ref v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-ref)
+2026-12-16T13:21:17.4196653Z     Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.27s
+2026-12-16T13:21:17.4234163Z + status=0
+2026-12-16T13:21:17.4236399Z + set -e
+2026-12-16T13:21:17.4237027Z + echo 0
+2026-12-16T13:21:17.4237558Z + sha256sum -c omega-charon/cargo-lock.sha256
+2026-12-16T13:21:17.4249970Z Cargo.lock: OK
+2026-12-16T13:21:17.4252479Z + sha256sum -c omega-charon/source.sha256
+2026-12-16T13:21:17.4265367Z crates/janus-ref/src/fixed_width.rs: OK
+2026-12-16T13:21:17.4265755Z crates/janus-ref/src/lib.rs: OK
+2026-12-16T13:21:17.4268204Z + test 0 = 0
+2026-12-16T13:21:17.4268650Z + test -s omega-charon/janus-ref.llbc
+2026-12-16T13:21:17.4269114Z + python3 -m json.tool omega-charon/janus-ref.llbc
+2026-12-16T13:21:23.5100953Z + sha256sum omega-charon/janus-ref.llbc
+2026-12-16T13:21:23.5342397Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-16T13:21:23.5342731Z with:
+2026-12-16T13:21:23.5342907Z   name: omega-charon-janus-ref
+2026-12-16T13:21:23.5343120Z   path: omega-charon
+2026-12-16T13:21:23.5343298Z   if-no-files-found: warn
+2026-12-16T13:21:23.5343496Z   compression-level: 6
+2026-12-16T13:21:23.5343694Z   overwrite: false
+2026-12-16T13:21:23.5343867Z   include-hidden-files: false
+2026-12-16T13:21:23.5344050Z env:
+2026-12-16T13:21:23.5344214Z   RUSTUP_TOOLCHAIN: nightly-2026-11-25
+2026-12-16T13:21:23.5344484Z   OMEGA_CHARON: /home/runner/work/_temp/omega-charon/charon
+2026-12-16T13:21:23.5344737Z ##[endgroup]
+2026-12-16T13:21:23.7207951Z (node:2692) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-16T13:21:23.7208553Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-16T13:21:23.7332154Z With the provided path, there will be 10 files uploaded
+2026-12-16T13:21:23.7332768Z Artifact name is valid!
+2026-12-16T13:21:23.7333061Z Root directory input is valid!
+2026-12-16T13:21:24.1320334Z Beginning upload of artifact content to blob storage
+2026-12-16T13:21:24.4009156Z (node:2692) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-16T13:21:25.1349012Z Uploaded bytes 1606269
+2026-12-16T13:21:25.2150184Z Finished uploading artifact content to blob storage!
+2026-12-16T13:21:25.2150866Z SHA256 digest of uploaded artifact zip is ce836ad1386e604049a0cdd0f628786b002c56f344fceac3846b93bc5cbccf81
+2026-12-16T13:21:25.2151727Z Finalizing artifact upload
+2026-12-16T13:21:25.6022407Z Artifact omega-charon-janus-ref.zip successfully finalized. Artifact ID 17003883756
+2026-12-16T13:21:25.6023305Z Artifact omega-charon-janus-ref has been successfully uploaded! Final size is 1606269 bytes. Artifact ID is 17003883756
+2026-12-16T13:21:25.6029877Z Artifact download URL: https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49806376360/artifacts/17003883756
+2026-12-16T13:21:25.6265408Z Post job cleanup.
+2026-12-16T13:21:25.6996744Z [command]/usr/bin/git version
+2026-12-16T13:21:25.7067294Z git version 2.56.1
+2026-12-16T13:21:25.7102710Z Temporarily overriding HOME='/home/runner/work/_temp/fbb92a63-bd4a-407c-aa29-f9cbd3a28841' before making global git config changes
+2026-12-16T13:21:25.7103900Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T13:21:25.7105920Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:21:25.7146422Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T13:21:25.7183897Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T13:21:25.7441687Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T13:21:25.7473836Z http.https://github.com/.extraheader
+2026-12-16T13:21:25.7483953Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-16T13:21:25.7517118Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T13:21:25.7746062Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T13:21:25.7785319Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T13:21:25.8153063Z Cleaning up orphan processes
+2026-12-16T13:21:25.8499502Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

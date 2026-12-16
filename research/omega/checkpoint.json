@@ -6,8 +6,8 @@
   "prior_strict_revision": "4b71e7f947d397d7c88b28316c39dd8ad956cb1c",
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
-  "phase": "24 production scalar/dispatch functions verified; experimental actual-crate Charon extraction submitted",
-  "next_action": "Inspect Omega Charon extraction probe on current branch head; retain LLBC and errors. Aeneas exact upstream Charon pin differs; do not combine mismatched versions. Prove instruction mapping and state/event application; expand fixed-width non-arithmetic operations.",
+  "phase": "24 production functions and typed dispatch verified; Charon compatibility probe observed",
+  "next_action": "Recover Charon probe and current CI status, inspect actual LLBC bodies/opaque declarations, qualify exact Aeneas/Charon version if used, and prove production Instr/Value mapping and state/event application. Do not equate extraction with proof.",
   "merge_authorized": false,
   "release_authorized": false,
   "verified_scope": "typed scalar arithmetic helper and operation dispatch bodies, with overflow/zero divisor classification. Signed division/remainder use vstd rust_div/rust_rem; mathematical range/Lean linkage and typed guest Instr/Value/state adapters OPEN.",
@@ -36,5 +36,61 @@
     "archive": 49798230840,
     "native": 49798231091,
     "all": "success, including macOS, Windows, Linux x64 and Linux arm64 where configured"
+  },
+  "charon_probe": {
+    "revision": "ba774b80491d02e159659039a9f8d9820a0adeb5",
+    "run": 49806376360,
+    "scope": "actual Cargo library crate LLBC extraction and JSON parse, not verification or validated complete body coverage",
+    "jobs": [
+      {
+        "id": 153451449591,
+        "name": "Actual crate extraction (janus-vm)",
+        "status": "in_progress",
+        "conclusion": null
+      },
+      {
+        "id": 153451450372,
+        "name": "Actual crate extraction (janus-ref)",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ],
+    "artifacts": [
+      {
+        "id": 17003883756,
+        "name": "omega-charon-janus-ref",
+        "sha256": "sha256:ce836ad1386e604049a0cdd0f628786b002c56f344fceac3846b93bc5cbccf81",
+        "bytes": 1606269,
+        "expired": false
+      }
+    ],
+    "omega_rerun": {
+      "run": 49806376172,
+      "jobs": [
+        {
+          "id": 153451448600,
+          "name": "lean-regression",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 153451448976,
+          "name": "strict-regression",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "id": 153451449073,
+          "name": "scalar-proof",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    "limitations": [
+      "Charon available binary differs from Aeneas required commit",
+      "janus-ref log warned cargo-miri not installed, fallback to rustc default sysroot; not an approved Aeneas toolchain",
+      "LLBC structural/function body inventory not audited; external and opaque declarations not proved"
+    ]
   }
 }

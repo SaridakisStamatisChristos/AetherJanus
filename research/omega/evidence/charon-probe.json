@@ -1,0 +1,56 @@
+{
+  "revision": "ba774b80491d02e159659039a9f8d9820a0adeb5",
+  "run": 49806376360,
+  "scope": "actual Cargo library crate LLBC extraction and JSON parse, not verification or validated complete body coverage",
+  "jobs": [
+    {
+      "id": 153451449591,
+      "name": "Actual crate extraction (janus-vm)",
+      "status": "in_progress",
+      "conclusion": null
+    },
+    {
+      "id": 153451450372,
+      "name": "Actual crate extraction (janus-ref)",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 17003883756,
+      "name": "omega-charon-janus-ref",
+      "sha256": "sha256:ce836ad1386e604049a0cdd0f628786b002c56f344fceac3846b93bc5cbccf81",
+      "bytes": 1606269,
+      "expired": false
+    }
+  ],
+  "omega_rerun": {
+    "run": 49806376172,
+    "jobs": [
+      {
+        "id": 153451448600,
+        "name": "lean-regression",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 153451448976,
+        "name": "strict-regression",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "id": 153451449073,
+        "name": "scalar-proof",
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "limitations": [
+    "Charon available binary differs from Aeneas required commit",
+    "janus-ref log warned cargo-miri not installed, fallback to rustc default sysroot; not an approved Aeneas toolchain",
+    "LLBC structural/function body inventory not audited; external and opaque declarations not proved"
+  ]
+}
