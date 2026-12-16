@@ -1,4 +1,4 @@
-# AetherJanus continuation — A–G qualified
+# AetherJanus continuation — A–H qualified; I in qualification
 
 Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711d2ed63accdf002c7797f9df9313117294` (README only). No merge or release authorization. License remains pending owner approval.
 
@@ -31,7 +31,9 @@ Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711
 | F1–F4 | VERIFIED (tested scope) | Exact-state memo, guarded VFR final patch, bounded shape index/FIFO/adaptive policy |
 | F5 | VERIFIED (adversarial and development fixture) | 3000 forks, 693306/694000 avoided suffix instructions, exact outputs, collision/fuel/intervention guards |
 | G1–G5 | VERIFIED (tested conservative model) | Versioned DDG, typed dependencies, slices, exact comparison, explicit intervention trials; 9 tests and 256 seeded histories |
-| H–L | NOT RUN | No implementation claim |
+| H1–H5 | VERIFIED (tested scope) | Two finite inverse APIs; 19 tests, 384 seeded problems, 6656 exhaustive candidates; complete H and kernel CI green |
+| I | IMPLEMENTED; qualification pending | Separate reference-only verifier, streaming partition and producers |
+| J–L | NOT RUN | No implementation claim |
 
 No formal verification, performance, VFR, certificate or full release claim.
 
@@ -85,10 +87,17 @@ No formal verification, performance, VFR, certificate or full release claim.
 - G1–G5 passed within tested conservative model; no precise minimal causal claims, formal refinement, or lazy/sublinear analysis claim. Compact spans are eagerly expanded for verification, delta reconstruction can be expensive. Portable archive and certificate integrations remain later campaigns. See ADR 0005.
 - Final non-mutating G workflow and ADR are committed; their redundant CI was still executing at checkpoint. Previous F/A-B macOS jobs remain queued; do not infer success from prior four-platform baseline.
 
+## Campaign H evidence
+
+- Verified code commit `1190d094a3e6c060da4a500701750685d366863d`: [H CI 49674314381](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49674314381) SUCCESS, [Kernel CI 49674314384](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49674314384) SUCCESS, A/B 49674314389, F 49674314509, G 49674314382 all success. Reconciles latest H matrix across Linux x86-64/ARM64, Windows, macOS.
+- 19 inverse tests: 8 postfix inverse API and 11 search API including cross-implementation agreement. 256+128 seeded problems, 4608+2048 exhaustive candidate cases. No observed disagreements. Assertion-repair optimum b=11, cost 1, rank 2; rank 3 tied but later. Explicit same-value cost, checked u128 arithmetic, deterministic ties, terminal schedule reach, resource-limited Unknown, partition coverage and VFR reuse tested.
+- Two existing public inverse APIs retained rather than deleting either. Both have independent reference enumeration and optimized cost-ordered search. The new certificate checker is a single independently implemented evidence model with adapters from both.
+- H1–H5 accepted within tested finite domain scope. I verifier qualification pending.
+
 ## Next action
 
-1. Confirm branch head and reconcile queued macOS/final documentation CI; retain all verified baselines.
-2. Proceed H1–H5: typed finite intervention problem, exhaustive reference oracle, cost-ordered exact branch-and-bound, VFR reuse across candidates, checked cost/rank arithmetic and sound Unknown/tie handling. Never prune on a dynamic slice. Preserve independent oracle and prepare proof ledger for I.
+1. Finish I qualification, verify independent dependency closure, adversarial and streaming cases, record results; do not claim I complete until green.
+2. Proceed J only after I acceptance: portable archives, semantic import, CLI, Python, examples/recovery.
 
 Commands: `cargo test --workspace --locked`; `cargo run --locked -p janus-cli -- validate examples/assertion.json`; `cargo run --locked -p janus-cli -- run examples/assertion.json 10`.
 
