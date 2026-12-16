@@ -7,7 +7,7 @@
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
   "phase": "59 production bodies in composed deductive verification; 59 mutations rejected; strict and Lean green",
-  "next_action": "Recheck archive qualification, then batch remaining instruction/control/heap/tape/output and real ordered state/event application obligations; do not repeat scalar proofs except regression. Exact-number fallbacks and persistent store proof remain open.",
+  "next_action": "Qualify consolidated state application, trie routing and exact-number resource preflight submission; repair verifier or strict failures without reducing gates. Then close full caller invariants, actual heap/Arc and ordered transition coverage, exact arithmetic dependency contracts.",
   "merge_authorized": false,
   "release_authorized": false,
   "verified_scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
@@ -155,5 +155,18 @@
         "def_id": 41
       }
     ]
+  },
+  "pending_candidate": {
+    "base": "4a0088510cc4f0457baec2a2b0f77531ba564d28",
+    "first_run": 49819207190,
+    "artifact": 17011045035,
+    "status": "UNQUALIFIED; optimized positive and mutations passed, reference parser and strict Clippy failed; repairs and two exact-number resource preflight bodies in this checkpoint revision",
+    "submitted_production_targets": 75,
+    "archive_previous": {
+      "run": 49811522658,
+      "linux": "success",
+      "windows": "success",
+      "macos": "cancelled"
+    }
   }
 }

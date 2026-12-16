@@ -41,9 +41,26 @@ pub enum Path {
     Reduced,
 }
 type Result<T> = std::result::Result<T, Error>;
+fn valid_bit_limit(max_bits: u64) -> bool {
+    max_bits != 0 && max_bits <= MAX_BITS
+}
+
+fn within_work_budget(a: u64, b: u64, factor: u64, max_work: u64) -> bool {
+    let a = if a == 0 { 1 } else { a };
+    let b = if b == 0 { 1 } else { b };
+    let pair = match a.checked_mul(b) {
+        Some(n) => n,
+        None => return false,
+    };
+    match pair.checked_mul(factor) {
+        Some(work) => work <= max_work,
+        None => false,
+    }
+}
+
 impl Limits {
     fn check(self) -> Result<()> {
-        if self.max_bits == 0 || self.max_bits > MAX_BITS {
+        if !valid_bit_limit(self.max_bits) {
             Err(Error::Limit)
         } else {
             Ok(())
@@ -59,12 +76,7 @@ impl Limits {
     }
     fn work(self, a: u64, b: u64, factor: u64) -> Result<()> {
         self.check()?;
-        let work = a
-            .max(1)
-            .checked_mul(b.max(1))
-            .and_then(|n| n.checked_mul(factor))
-            .ok_or(Error::Limit)?;
-        if work > self.max_work {
+        if !within_work_budget(a, b, factor, self.max_work) {
             Err(Error::Limit)
         } else {
             Ok(())

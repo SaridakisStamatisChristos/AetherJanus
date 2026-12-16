@@ -363,7 +363,7 @@ STATE_CONTRACTS = {
     "select_operand": ("", "out == (if cond { yes } else { no }),"),
     "checked_address": ("", "out == (if index < capacity as u64 { Some(index as u32) } else { None }),"),
     "assertion_status": ("", "out == (if cond { Status::Running } else { Status::AssertFailed }),"),
-    "apply_register_write": ("reg as int < old(registers)@.len(),",
+    "apply_register_write": ("(reg as int) < old(registers)@.len(),",
         "final(registers)@ == old(registers)@.update(reg as int, value),\n"
         "        final(writes)@ == old(writes)@.push((Location::Register(reg), logged)),"),
     "apply_step_metadata": ("", """match result {
@@ -420,9 +420,17 @@ def extract_effects(source, names, contracts):
         signature = f"pub(crate) fn {name}{generic}({args})"
         if result is not None:
             signature += f" -> (out: {result})"
+        hints = ""
+        if name == "branch_right":
+            hints = """    proof {
+        assert((((key & ((1u32 << bit) as u32)) as u32) != 0)
+            == ((((key >> bit) as u32) & 1u32) == 1u32)) by(bit_vector)
+            requires bit < 32 { }
+    }
+"""
         out.append(signature + "\n"
                    + (f"    requires {pre}\n" if pre else "")
-                   + f"    ensures {post}\n{{\n" + body + "\n}")
+                   + f"    ensures {post}\n{{\n" + hints + body + "\n}")
     return "\n\n".join(out)
 
 
@@ -458,7 +466,7 @@ def verify_store(args, out, manifest, save):
     manifest["engines"]["storage-routing"] = ev
     save()
     code, log = arithmetic.verify(args.verus.resolve(), target, out / "storage_positive.log")
-    if code or not re.search(r"verification results::\s*2 verified,\s*0 errors", log):
+    if code or not re.search(r"verification results::\s*3 verified,\s*0 errors", log):
         ev["positive"] = "FAIL"
         save()
         raise SystemExit("storage routing proof failed or count drift")
@@ -469,11 +477,67 @@ def verify_store(args, out, manifest, save):
         mutant.write_text(effect_mutation(generated, name, STORE_MUTATIONS))
         code, log = arithmetic.verify(args.verus.resolve(), mutant, out / f"storage_mutant_{name}.log")
         passed = (code != 0 and "postcondition" in log.lower()
-                  and re.search(r"verification results::\s*1 verified,\s*1 errors", log))
+                  and re.search(r"verification results::\s*2 verified,\s*1 errors", log))
         ev["mutations"][name] = "REJECTED" if passed else "FAIL"
         save()
         if not passed:
             raise SystemExit(f"storage mutation not rejected: {name}")
+
+
+
+
+EXACT = "crates/janus-exact/src/lib.rs"
+EXACT_CONTRACTS = {
+    "valid_bit_limit": ("", "out == (0 < max_bits && max_bits <= MAX_BITS),"),
+    "within_work_budget": ("",
+        "out == (spec_width(a) * spec_width(b) <= u64::MAX as int && "
+        "spec_width(a) * spec_width(b) * factor as int <= max_work as int),"),
+}
+EXACT_MUTATIONS = {
+    "valid_bit_limit": ("max_bits != 0", "max_bits == 0"),
+    "within_work_budget": ("work <= max_work", "work < max_work"),
+}
+
+
+def verify_exact_limits(args, out, manifest, save):
+    source = (ROOT / EXACT).read_text()
+    if source.count("pub const MAX_BITS: u64 = 1_048_576;") != 1:
+        raise ValueError("exact MAX_BITS drift")
+    for call in ("!valid_bit_limit(self.max_bits)",
+                 "!within_work_budget(a, b, factor, self.max_work)"):
+        if source.count(call) != 1:
+            raise ValueError(f"exact preflight caller drift: {call}")
+    names = list(EXACT_CONTRACTS)
+    generated = """use vstd::prelude::*;
+verus! {
+pub const MAX_BITS: u64 = 1_048_576;
+spec fn spec_width(n: u64) -> int {
+    if n == 0 { 1 } else { n as int }
+}
+""" + extract_effects(source, names, EXACT_CONTRACTS) + "\n}\n"
+    target = out / "exact_limits_production.rs"
+    target.write_text(generated)
+    ev = {"generated_sha256": arithmetic.digest(target.read_bytes()), "functions": names,
+          "positive": "NOT_RUN", "mutations": {}}
+    manifest["engines"]["exact-limits"] = ev
+    save()
+    code, log = arithmetic.verify(args.verus.resolve(), target, out / "exact_limits_positive.log")
+    if code or not re.search(r"verification results::\s*2 verified,\s*0 errors", log):
+        ev["positive"] = "FAIL"
+        save()
+        raise SystemExit("exact limit proof failed or count drift")
+    ev["positive"] = "PASS"
+    save()
+    for name in names:
+        mutant = out / f"exact_limits_mutant_{name}.rs"
+        mutant.write_text(effect_mutation(generated, name, EXACT_MUTATIONS))
+        code, log = arithmetic.verify(args.verus.resolve(), mutant, out / f"exact_limits_mutant_{name}.log")
+        passed = (code != 0 and "postcondition" in log.lower()
+                  and re.search(r"verification results::\s*1 verified,\s*1 errors", log))
+        ev["mutations"][name] = "REJECTED" if passed else "FAIL"
+        save()
+        if not passed:
+            raise SystemExit(f"exact limit mutation not rejected: {name}")
 
 
 
@@ -484,7 +548,7 @@ def main():
     args = parser.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    paths = [IR, REF, SCRIPT, arithmetic.SCRIPT, metadata.SCRIPT, arithmetic.PIN, STORE]
+    paths = [IR, REF, SCRIPT, arithmetic.SCRIPT, metadata.SCRIPT, arithmetic.PIN, STORE, EXACT]
     for crate in arithmetic.ENGINES.values():
         paths.extend(f"crates/{crate}/src/{n}.rs" for n in ("lib", "fixed_width", "metadata", "guest_ops"))
     paths = sorted(set(paths))
@@ -568,6 +632,7 @@ def main():
             if not passed:
                 raise SystemExit(f"mutation not rejected at exactly one obligation: {engine}/{name}")
     verify_store(args, out, manifest, save)
+    verify_exact_limits(args, out, manifest, save)
     total = sum(len(e["functions"]) for e in manifest["engines"].values())
     print(f"OMEGA composed: {total} production bodies verified, {total} semantic mutations rejected")
 

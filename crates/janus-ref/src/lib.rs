@@ -132,7 +132,7 @@ fn assertion_status(cond: bool) -> Status {
 }
 
 fn apply_register_write<T>(
-    registers: &mut Vec<T>,
+    registers: &mut [T],
     writes: &mut Vec<(Location, T)>,
     reg: u32,
     value: T,
