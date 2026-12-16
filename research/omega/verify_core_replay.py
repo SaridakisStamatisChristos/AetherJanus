@@ -47,11 +47,12 @@ def verify_expansion(args, out, manifest, save):
     sig = replace_once(sig, "    apply: F,\n", "    apply: F,\n    Ghost(transition): Ghost<spec_fn(S,T) -> Result<(S,E),X>>,\n")
     sig = replace_once(sig," -> Result<Vec<(S, E)>, X>", " -> (out: Result<Vec<(S, E)>, X>)")
     body = replace_once(body,"    let mut out = Vec::with_capacity(templates.len());","""
-    let ghost initial = state;
+    let ghost initial = state_at_entry;
     let mut out = Vec::with_capacity(templates.len());""")
     body = replace_once(body,"    while index < templates.len() {","""
     while index < templates.len()
         invariant index <= templates.len(), out@.len() == index,
+            initial == state_at_entry,
             obeys_clone_eq::<S>(),
             forall |s: &S, t: &T| #[trigger] apply.requires((s,t)),
             forall |s: &S, t: &T, result: Result<(S,E),X>|
@@ -102,9 +103,9 @@ def verify_expansion(args, out, manifest, save):
             #[trigger] apply.ensures((s,t),result) ==> result == transition(*s,*t),
     ensures
         match out {
-            Ok(trace) => expand_prefix(state,templates@,transition) == Ok(trace@)
+            Ok(trace) => expand_prefix(state_at_entry,templates@,transition) == Ok(trace@)
                 && trace@.len() == templates@.len(),
-            Err(error) => expand_prefix(state,templates@,transition) == Err(error),
+            Err(error) => expand_prefix(state_at_entry,templates@,transition) == Err(error),
         },
 """)
     sig,body = split_function(source,"replay_budget_fits")
@@ -137,6 +138,54 @@ proof fn expansion_failure_sticky<S,T,E,X>(
 
 
 CORE_THEOREMS = """
+
+proof fn register_diff_prefix<T>(before:Seq<T>, after:Seq<T>, n:int, forward:bool)
+    requires before.len() == after.len(), 0 <= n <= before.len(),
+    ensures
+        reg_fold(if forward { before } else { after },reg_diff(before,after,n),forward).0,
+        forall |i:int| 0 <= i < before.len() ==>
+            #[trigger] reg_fold(if forward { before } else { after },reg_diff(before,after,n),forward).1[i]
+                == if i < n { if forward { after[i] } else { before[i] } }
+                   else { if forward { before[i] } else { after[i] } },
+        reg_fold(if forward { before } else { after },reg_diff(before,after,n),forward).1.len() == before.len(),
+    decreases n,
+{
+    let entry = if forward { before } else { after };
+    if n > 0 {
+        register_diff_prefix(before,after,n-1,forward);
+        let prior = reg_diff(before,after,n-1);
+        let previous = reg_fold(entry,prior,forward).1;
+        assert(previous[n-1] == entry[n-1]);
+        reveal_with_fuel(reg_diff,2);
+        if before[n-1] != after[n-1] {
+            let extended = prior.push(((n-1) as usize,before[n-1],after[n-1]));
+            assert(extended.drop_last() =~= prior);
+            assert(extended.last() == ((n-1) as usize,before[n-1],after[n-1]));
+            reveal_with_fuel(reg_fold,2);
+            assert(reg_fold(entry,extended,forward) ==
+                (true,previous.update(n-1,if forward { after[n-1] } else { before[n-1] })));
+        }
+        assert forall |i:int| 0 <= i < before.len() implies
+            reg_fold(entry,reg_diff(before,after,n),forward).1[i] ==
+                if i < n { if forward { after[i] } else { before[i] } }
+                else { entry[i] } by {
+            if i == n-1 {} else { assert(previous[i] == if i < n-1 {
+                if forward { after[i] } else { before[i] }
+            } else { entry[i] }); }
+        }
+    }
+}
+proof fn register_diff_roundtrip<T>(before:Seq<T>, after:Seq<T>)
+    requires before.len() == after.len(),
+    ensures reg_fold(before,reg_diff(before,after,before.len() as int),true) == (true,after),
+        reg_fold(after,reg_diff(before,after,before.len() as int),false) == (true,before),
+{
+    register_diff_prefix(before,after,before.len() as int,true);
+    register_diff_prefix(before,after,before.len() as int,false);
+    assert(reg_fold(before,reg_diff(before,after,before.len() as int),true).1 =~= after);
+    assert(reg_fold(after,reg_diff(before,after,before.len() as int),false).1 =~= before);
+}
+
 // History: a single changed register is reversible, with every other
 // location preserved. Sequence equality is extensional.
 proof fn register_update_inverse<T>(before:Seq<T>, index:int, replacement:T)
@@ -315,7 +364,7 @@ def verify_composition(args,out,manifest,save,replay_lemmas,replay_composition,r
     proofs=re.findall(r"(?m)^proof fn (\w+)", generated)
     recursive_specs=["replay_last_write","replay_sequential_cell","replay_summary","replay_fresh_map",
                      "replay_valid_trace","reg_fold","reg_diff","heap_fold","prefix_added"]
-    if len(proofs)!=24 or len(set(proofs))!=24:
+    if len(proofs)!=26 or len(set(proofs))!=26:
         raise ValueError("core theorem inventory drift")
     ev={"generated_sha256":arithmetic.digest(target.read_bytes()),"functions":[],
         "positive":"NOT_RUN","mutations":{},"proofs":proofs,"recursive_specifications":recursive_specs,

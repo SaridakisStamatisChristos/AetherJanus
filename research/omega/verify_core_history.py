@@ -86,6 +86,7 @@ def verify_registers(args, out, manifest, save):
     let mut index = 0;
     while index < changes.len()
         invariant index <= changes.len(),
+            initial == old(registers)@,
             registers@.len() == initial.len(),
             obeys_concrete_eq::<T>(), obeys_clone_eq::<T>(),
             reg_fold(initial,changes@.take(index as int),forward) == (true,registers@),
@@ -213,6 +214,7 @@ def verify_heap(args,out,manifest,save):
             obeys_concrete_eq::<T>(), obeys_clone_eq::<T>(),
             obeys_cmp::<u32>(), obeys_cmp_concrete_eq::<u32>(),
             borrowed_key_ordering_matches::<u32,u32>(), btree_map_inv(&*heap),
+            initial == old(heap)@,
             heap_fold(initial,changes@.take(index as int),forward) == (true,heap@),
         decreases changes.len() - index,
     {""")

@@ -269,14 +269,17 @@ fn replay_record_effects<K: Ord + Copy, V: Clone>(
 
 // Expand one ordered template stream on a detached root.  The caller
 // supplies the actual transition and has already checked replay eligibility.
+// Explicit error arm is the proof boundary for sticky prefix failure.
+#[allow(clippy::question_mark)]
 fn replay_expand_fold<S: Clone, T, E, X, F>(
-    mut state: S,
+    state_at_entry: S,
     templates: &[T],
     apply: F,
 ) -> Result<Vec<(S, E)>, X>
 where
     F: Fn(&S, &T) -> Result<(S, E), X>,
 {
+    let mut state = state_at_entry;
     let mut out = Vec::with_capacity(templates.len());
     let mut index = 0;
     while index < templates.len() {

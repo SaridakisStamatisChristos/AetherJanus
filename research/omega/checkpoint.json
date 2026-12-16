@@ -7,7 +7,7 @@
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
   "phase": "All three batches submitted together for combined qualification; not qualified",
-  "next_action": "Inspect the combined repaired CI. Diagnose any remaining actual deductive or count failures together; all caller invariants and theorem scope limitations remain explicit.",
+  "next_action": "Qualify repaired folds and register diff roundtrip; continue concrete patch/materialization and VM caller correspondence.",
   "merge_authorized": false,
   "release_authorized": false,
   "verified_scope": "92 production bodies; 12 mathematical replay proof functions and 5 recursive termination obligations. Actual recorder and trie correspondence newly submitted.",
@@ -150,23 +150,18 @@
     ]
   },
   "pending_candidate": {
-    "base": "7809dff8274104ec1c908d7260a70d0a69d5ebf1",
+    "base": "9b105386c7dfd3d69e0fea0b57fd15a20e54186e",
     "submitted_production_targets": 111,
-    "status": "UNQUALIFIED; consolidated repair of all observed parser/trigger/formatting failures, no weakened proof contract or mutation gate",
+    "status": "UNQUALIFIED; loop entry-state invariants repaired, explicit expansion error branch retained with localized Clippy allowance, register diff roundtrip bridge submitted",
     "prior_failure": {
-      "run": 49854252834,
-      "trie": "18 verified, 0 errors; mutations passed",
-      "materialization": "6 verified, 0 errors; mutations passed",
-      "recorder": "6 verified, 0 errors; mutation passed",
-      "bridge": "6 verified, 0 errors",
-      "composition": "17 verified, 0 errors",
-      "history": "five groups rejected duplicate module broadcast declarations",
-      "expansion": "ghost parameter syntax",
-      "core_composition": "missing quantifier trigger",
-      "strict": "rustfmt only",
-      "lean": "success",
-      "kernel": "success",
-      "native_python": "success"
+      "run": 49868395174,
+      "core_composition": "33 verified, 0 errors",
+      "remaining": [
+        "history-register-fold",
+        "history-heap-fold",
+        "replay-expansion",
+        "Clippy question_mark"
+      ]
     }
   },
   "active_objective": "Omega Core — consolidated three-batch candidate"
