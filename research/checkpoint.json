@@ -7,7 +7,7 @@
   "verified_tests": 97,
   "expanded_test_commit": "acca86b5fda22a23075e6b8d2eccaf9ff7a04e52",
   "expanded_test_ci": 49661621580,
-  "phase": "A–I qualified",
+  "phase": "A–I qualified; J implemented, final acceptance pending",
   "gate_status": {
     "A1": "VERIFIED",
     "A2": "VERIFIED",
@@ -49,14 +49,19 @@
     "H3": "VERIFIED_TESTED_SCOPE",
     "H4": "VERIFIED_TESTED_SCOPE",
     "H5": "VERIFIED_TESTED_SCOPE",
-    "J_to_L": "NOT_RUN",
     "I1": "VERIFIED_TESTED_SCOPE",
     "I2": "VERIFIED_TESTED_SCOPE",
     "I3": "VERIFIED_TESTED_SCOPE",
     "I4": "VERIFIED_TESTED_SCOPE",
-    "I5": "VERIFIED_TESTED_SCOPE"
+    "I5": "VERIFIED_TESTED_SCOPE",
+    "J1": "IMPLEMENTED_PRIOR_QUALIFICATION_PASSED_FINAL_PENDING",
+    "J2": "IMPLEMENTED_PRIOR_QUALIFICATION_PASSED_FINAL_PENDING",
+    "J3": "IMPLEMENTED_PRIOR_QUALIFICATION_PASSED_FINAL_PENDING",
+    "J4": "IMPLEMENTED_PRIOR_QUALIFICATION_PASSED_FINAL_PENDING",
+    "J5": "QUALIFICATION_PENDING",
+    "K_to_L": "NOT_RUN"
   },
-  "next": "Reconcile final I workflow and pending macOS; then J1–J5 archive, semantic validation, CLI, Python, examples/recovery; no merge",
+  "next": "Reconcile exact final J qualification and close J only with evidence, then K1-K5 advanced kernel; no merge",
   "merge_authorized": false,
   "license_approved": false,
   "followup_code_commit": "e18294394ffd50d549165d3340d34abeef81f98e",
@@ -174,5 +179,35 @@
     "compact_bytes": 23047,
     "compact_reference_steps": 2,
     "standalone_binary": true
+  },
+  "j_qualification": {
+    "prior_semantic_commit": "dcabd1957809fb5d5ff0abfdd670673bbf344463",
+    "prior_archive_ci": 49751461482,
+    "prior_kernel_ci": 49751461672,
+    "prior_kernel_platforms": [
+      "linux-x64",
+      "linux-arm64",
+      "windows",
+      "macos"
+    ],
+    "prior_native_ci": 49751461757,
+    "locked_native_matrix_ci": 49751684581,
+    "locked_native_platforms": [
+      "linux",
+      "windows",
+      "macos"
+    ],
+    "rust_archive_tests": 4,
+    "python_sdk_tests": 3,
+    "workspace_tests": 101,
+    "mutations": 512,
+    "forged_semantic_transition_rejected": true,
+    "embedded_certificate_verification": true,
+    "latest_source_commit": "213e29bce5eae47317ed283cbb24b83a130612f6",
+    "final_archive_ci": 49752075969,
+    "final_native_ci": 49752076019,
+    "final_kernel_ci": 49752076042,
+    "final_status": "pending",
+    "limits": "archive full snapshots; no imported cache; logical replay/bytes limits; atomic rename not power loss durability"
   }
 }
