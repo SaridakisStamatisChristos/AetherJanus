@@ -59,11 +59,11 @@ fn predicate(p: &search::Predicate, out: &mut Vec<cert::Expr>) {
         P::Cell { location, value } => out.push(cert::Expr::Cell {
             location: *location,
             cmp: cert::Cmp::Eq,
-            value: *value,
+            value: value.clone(),
         }),
         P::Output { index, item } => out.push(cert::Expr::Output {
             index: *index,
-            item: *item,
+            item: item.clone(),
         }),
         P::OutputLen(v) => out.push(cert::Expr::OutputLen(cert::Cmp::Eq, *v)),
         P::Status(s) => out.push(cert::Expr::Status(*s)),
@@ -98,7 +98,7 @@ pub fn inverse_binding(
         manifest: cert::Manifest {
             prefix,
             allowed: p.manifest().allowed_status.clone(),
-            goal: p.manifest().goal.iter().copied().map(expr).collect(),
+            goal: p.manifest().goal.iter().cloned().map(expr).collect(),
             domains: p
                 .manifest()
                 .domains
@@ -109,7 +109,7 @@ pub fn inverse_binding(
                     choices: d
                         .choices
                         .iter()
-                        .map(|&c| match c {
+                        .cloned().map(|c| match c {
                             inv::Choice::NoChange => cert::Choice::NoChange,
                             inv::Choice::Set { value, cost } => cert::Choice::Set { value, cost },
                         })
@@ -145,7 +145,7 @@ pub fn search_binding(
                     choices: d
                         .choices
                         .iter()
-                        .map(|&c| match c {
+                        .cloned().map(|c| match c {
                             search::Choice::NoChange => cert::Choice::NoChange,
                             search::Choice::Set { value, cost } => {
                                 cert::Choice::Set { value, cost }
