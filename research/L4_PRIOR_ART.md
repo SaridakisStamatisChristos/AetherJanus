@@ -1,0 +1,28 @@
+# L4 preliminary mechanism comparison — 2026-12-16
+
+Status: PRIOR_ART_FOUND, not novelty supported. This is a targeted literature reconnaissance using bibliographic records, author pages, abstracts and indexed excerpts, not a systematic full-text review. No external implementation has been built or measured. A direct claim of a novel footprint-matching algorithm is not justified.
+
+| Work | Mechanism and overlap | Janus distinction to test |
+|---|---|---|
+| González, Tubella, Molina, *Trace-Level Reuse* (1999), https://www.sciweavers.org/publications/trace-level-reuse | Dynamic instruction sequences with repeated source operands can reuse recorded outputs. Very close to Janus's entry-PC, read-before-write values and relative final write map. | CPU hardware context vs deterministic typed VM; ordered event expansion, immutable branches, tape and fuel/error semantics, independent evidence. These are engineering distinctions, not proof of algorithmic novelty. |
+| Costa et al., *The Dynamic Trace Memoization Reuse Technique*, PACT 2000, https://doi.org/10.1109/PACT.2000.888334 | Trace input/output memoization; skips redundant dynamic instructions. Follow-on DTMm adds memory-access value reuse (https://old.cos.ufrj.br/index.php/pt-BR/publicacoes-pesquisa/details/15/903). | Need full-text comparison of live-in matching, memory aliasing, output patches and guards. Do not market VFR as the first trace-level reuse method. |
+| Sodani and Sohi, *Dynamic Instruction Reuse*, ISCA 1997, https://doi.org/10.1145/264107.264200 | Hardware instruction reuse from operands and results. | Janus records variable-length deterministic traces; does not claim processor performance. |
+| Acar, Ahmed, Blume, *Imperative Self-Adjusting Computation*, https://newtraell.cs.uchicago.edu/research/publications/techreports/TR-2007-17 | Traces track read/write dependencies and drive change propagation after input changes. | Janus uses an exact admissibility guard, bypasses unchanged regions, and falls back on ordinary evaluation for misses. Neither is generally superior; propagation may exploit changes that Janus cannot. |
+| Acar, Blume, Donham, *A consistent semantics of self-adjusting computation*, JFP 2013, https://doi.org/10.1017/S0956796813000099 | Memoized change propagation with mutable memory, established semantic consistency. | Janus needs a comparable refinement argument; bounded executable checks are not equivalent to their proof. |
+| Hammer et al., *Adapton*, PLDI 2014, https://matthewhammer.org/adapton/ ; *Incremental Computation with Names*, 2015, https://arxiv.org/abs/1503.07792 | Demand-driven computation graph and explicit names for incremental reuse. | Janus does not require user naming or a demand graph, but only supports bounded VM semantics and exact entry footprints. Not a general replacement for incremental computing. |
+| Srinivasan et al., *Flashback*, USENIX ATC 2004, https://www.usenix.org/conference/2004-usenix-annual-technical-conference/flashback-lightweight-extension-rollback-and | Rollback and deterministic replay of process execution with logged environmental interactions. | Janus uses an explicit immutable tape and portable branch archive, rather than replaying native OS effects. |
+| Driscoll, Sarnak, Sleator, Tarjan, *Making data structures persistent*, 1989, https://www.cs.cmu.edu/~sleator/papers/Persistence.htm | Efficient access to previous versions. | Path-copy persistence itself is established prior art; Janus's trie and history accounting are implementation choices. |
+| *Dynamic State Alteration Techniques for Automatically Locating Software Errors*, https://escholarship.org/uc/item/7mf7w5cr | Alter concrete program state to investigate alternative outcomes. | Janus exposes finite typed intervention domains and a canonical cost/rank optimum under a declared predicate; no universal real-world causal conclusions. |
+| Shariffdeen et al., *Concolic Program Repair*, PLDI 2021, https://pldi21.sigplan.org/details/pldi-2021-papers/26/Concolic-Program-Repair | Concolic exploration and synthesis refine patch candidates. | Janus searches finite concrete edits, not arbitrary source-code patches. Its independent certificate checks coverage and exact execution, not arbitrary program correctness. |
+
+## Falsifiers and positioning
+
+- Trace reuse based on matching live-ins and applying live-outs predates Janus by decades. Treat VFR as an implementation of established reuse ideas adapted to a versioned experimental VM; novelty of the name is irrelevant.
+- A demonstrated equivalent software system with typed finite interventions, relative trace replay, portable histories and independently checked finite optimality would further narrow even the integration claim.
+- Matching a reference implementation and a bounded model is evidence of correctness in tested scope. It is not a mechanically proved refinement of the implementation.
+- No comparative speedup over Adapton, DTM, Flashback or repair systems is supported. Workload translations, semantics and baselines differ. The present confirmatory experiment only compares Janus policies with the same history mode.
+- Record negative results when the L3 artifact arrives. Continue a full-text comparison of trace reuse, program slicing and proof-producing search before any publication. No claim of patent novelty, priority, or SOTA.
+
+## Candidate contribution (unvalidated as novelty)
+
+A reproducible, deterministic counterfactual-experiment platform combining exact finite intervention search, independently verified coverage certificates, immutable portable branches and non-speculative trace substitution. Assess usefulness and performance separately from novelty.
