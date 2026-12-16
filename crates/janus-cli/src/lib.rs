@@ -59,7 +59,8 @@ fn hex(b: &[u8]) -> String {
         })
 }
 fn print(out: &mut dyn Write, v: Json) -> Result<()> {
-    writeln!(out, "{}", serde_json::to_string(&v).map_err(|e| err(3, e))?).map_err(|e| err(3, e))?;
+    writeln!(out, "{}", serde_json::to_string(&v).map_err(|e| err(3, e))?)
+        .map_err(|e| err(3, e))?;
     Ok(())
 }
 fn side(s: &str) -> Result<Selector> {
@@ -370,7 +371,7 @@ fn observation(s: &str) -> Result<c::Observation> {
         _ => return Err(err(2, "observation")),
     })
 }
-fn execute(a: &mut Archive, name: &str, engine: &str) -> Result<Json> {
+fn execute_history(a: &mut Archive, name: &str, engine: &str) -> Result<Json> {
     if state(a, name)?.status != Status::Running {
         return Err(err(2, "terminal history cannot resume"));
     }
@@ -489,7 +490,7 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
                 return Err(err(3, "output already exists"));
             }
             let report = if state(&a, "main")?.status == Status::Running {
-                execute(&mut a, "main", &args.default("engine", "reference"))?
+                execute_history(&mut a, "main", &args.default("engine", "reference"))?
             } else {
                 json!({"state":state(&a,"main")?,"error":null})
             };
@@ -501,7 +502,10 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
             args.check(1, &["branch", "step", "boundary", "json"])?;
             let a = load(&args.pos[0])?;
             let id = locate(&a, &args.default("branch", "main"), &args)?;
-            print(out, json!({"head":hex(&id.0),"state":a.history().state(id).map_err(|e|err(2,e))?}))?;
+            print(
+                out,
+                json!({"head":hex(&id.0),"state":a.history().state(id).map_err(|e|err(2,e))?}),
+            )?;
         }
         "fork" | "edit" | "resume" => {
             args.check(
@@ -534,7 +538,7 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
                     let id = a.edit(&name, &e).map_err(archive_error)?;
                     json!({"head":hex(&id.0),"state":state(&a,&name)?})
                 }
-                _ => execute(&mut a, &name, &args.default("engine", "reference"))?,
+                _ => execute_history(&mut a, &name, &args.default("engine", "reference"))?,
             };
             save(path, &a)?;
             print(out, report.clone())?;
@@ -572,7 +576,8 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
                         a.branch(r).map_err(archive_error)?,
                     )
                     .map_err(|e| err(3, e))?;
-                print(out, 
+                print(
+                    out,
                     json!({"common_prefix":x.common_prefix,"first_divergence":x.first_divergence,"ancestor":ancestor.map(|x|hex(&x.0)),"statuses":x.statuses,"scalar_diff":x.scalar_diff,"cells":x.cells.iter().map(|d|json!({"location":d.location,"left":d.left,"right":d.right})).collect::<Vec<_>>(),"output":x.output}),
                 )?;
             } else {
@@ -581,7 +586,8 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
                 let s = g
                     .explain(observation(args.need("observe")?)?)
                     .map_err(|e| err(2, e))?;
-                print(out, 
+                print(
+                    out,
                     json!({"target":s.target.0,"nodes":s.nodes.iter().map(|id|json!({"id":id.0,"kind":format!("{:?}",g.nodes()[id.0].kind),"source":g.nodes()[id.0].source.map(|x|json!({"event":x.event,"step":x.step,"pc":x.pc}))})).collect::<Vec<_>>(),"edges":s.edges.iter().map(|(a,k,b)|json!([a.0,format!("{k:?}"),b.0])).collect::<Vec<_>>(),"conservative":true}),
                 )?;
             }
@@ -605,7 +611,8 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
                     cert::Limits::default(),
                     Some(&binding),
                 ) {
-                    cert::Verdict::Verified(v) => print(out, 
+                    cert::Verdict::Verified(v) => print(
+                        out,
                         json!({"verified":true,"claim":format!("{:?}",v.claim),"problem_digest":hex(&v.problem_digest),"cardinality":v.cardinality.to_string(),"records":v.records}),
                     )?,
                     cert::Verdict::Unknown => return Err(err(5, "verification resource limit")),
@@ -642,7 +649,8 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
                         .map_err(|e| err(3, e))?;
                     publish(Path::new(path), &b)?;
                 }
-                print(out, 
+                print(
+                    out,
                     json!({"verdict":format!("{:?}",r.verdict),"cardinality":p.cardinality().to_string(),"lower_bound":r.lower_bound.map(|x|x.to_string()),"witness":r.witness.as_ref().map(|w|json!({"choices":w.choices,"cost":w.key.cost.to_string(),"rank":w.key.rank.to_string(),"digest":hex(&w.digest),"reached":w.reached})),"considered":r.stats.considered,"reused":r.stats.reuse.reused}),
                 )?;
                 match r.verdict {
@@ -658,7 +666,8 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
                 return Err(err(2, "archive verify FILE --full required"));
             }
             let a = load(&args.pos[1])?;
-            print(out, 
+            print(
+                out,
                 json!({"verified":true,"mode":"full_semantic","objects":a.history().stats().objects,"branches":a.names().keys().collect::<Vec<_>>()}),
             )?;
         }
