@@ -1,0 +1,18 @@
+# Omega Core — replay-first research priority
+
+The original master directive and all 60 obligations remain preserved. The active milestone is a replay engine theorem, not verification of every general-purpose arithmetic dependency before replay research.
+
+## Target
+For the same owned machine context and a well-formed alternate root, an admissible recorded segment applied by final patch or expanded by templates must agree with fresh execution on final state, ordered observable events, output, faults, fuel and steps. Interventions must not be crossed, and rejected operations must leave existing roots and history unchanged.
+
+## Dependencies and sequence
+1. Actual eligibility and relative metadata: owner/entry/status, distance, fuel, output, resource accounting (candidate four production bodies; existing baseline 80).
+2. Actual record footprint and ordered effects: read-before-first-write dependency completeness, last-write and output concatenation; distinguish exact equality and dynamic resource assumptions.
+3. Actual persistent patch and composition: sparse defaults, path-copy isolation, materialization, intermediate resource checks.
+4. Actual history: delta forward/reverse, parent relation, fork isolation, intervention atomicity, seek/replay.
+5. Compose reference, optimized and fresh/reused execution; include counterfactual edit boundaries and explicit supported semantic domain.
+
+Exact-number operation correctness, symbolic/inverse search and serialization retain their original obligations but are deferred as independent extended/absolute assurance. Conditional theorems must list every premise and cannot be described as unrestricted implementation correctness. No unchecked assumptions or weakened mutation/strict regression gates. Qualification is batched and evidence-based.
+
+## Current exclusions
+The guard contracts take owner equality and root metadata as inputs; they do not prove Arc identity or caller representation. Payload guards take supplied logical sizes and equality; their providers and all map/snapshot adapters remain unverified. Relative metadata arithmetic is not the entire replay theorem. Rust comparison against individual advances is a regression, not deductive composition.

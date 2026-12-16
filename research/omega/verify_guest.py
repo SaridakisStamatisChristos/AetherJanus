@@ -359,7 +359,8 @@ STATE_NAMES = {
                   "apply_register_write", "apply_step_metadata", "consume_tape_cursor",
                   "read_control_bool", "execute_control", "scalar_copy", "scalar_plan", "execute_fixed"],
     "janus-vm": ["ordered_push", "select_operand", "checked_address", "assertion_status",
-                 "record_tape_cursor"],
+                 "record_tape_cursor", "replay_bounds", "replay_final_metadata",
+                 "replay_payload_delta", "replay_heap_payload"],
 }
 STATE_CONTRACTS = {
     "ordered_push": ("", "final(log)@ == old(log)@.push(entry),"),
@@ -387,6 +388,21 @@ STATE_CONTRACTS = {
     "execute_control": ("",
         "out == spec_control(instr, registers@, old(reads)@, origin).0,\n"
         "        final(reads)@ == spec_control(instr, registers@, old(reads)@, origin).1,"),
+    "replay_bounds": ("", """out == (root.0 && root.1 == Status::Running
+        && root.2 == segment.0 && segment.1 > 0 && segment.1 <= distance
+        && segment.1 as int <= root.3 as int
+        && root.4 as int + segment.2 as int <= output_limit as int),"""),
+    "replay_final_metadata": ("", """out == (
+        if length == 0 || fuel < length { Err(Error::Invariant) }
+        else if step as int + length as int > u64::MAX as int { Err(Error::Limit) }
+        else { Ok(((step as int + length as int) as u64, (fuel as int - length as int) as u64,
+            if intrinsic == Status::Running && fuel == length { Status::FuelExhausted }
+            else { intrinsic })) }),"""),
+    "replay_payload_delta": ("", """out == (
+        if previous > bytes || bytes as int - previous as int + replacement as int > usize::MAX as int {
+            Err(Error::Invariant)
+        } else { Ok((bytes as int - previous as int + replacement as int) as usize) }),"""),
+    "replay_heap_payload": ("", "out == (if is_heap && is_default { 0 } else { bytes }),"),
     "scalar_copy": ("", "out == spec_scalar_copy(value),"),
     "scalar_plan": ("", "out == spec_scalar_plan(instr, source@),"),
     "execute_fixed": ("",
@@ -405,6 +421,10 @@ STATE_MUTATIONS = {
     "read_control_bool": ("Ok(c)", "Ok(!c)"),
     "execute_control": ("Instr::Jmp { target } => (*target, Status::Running),",
                         "Instr::Jmp { target } => (next, Status::Running),"),
+    "replay_bounds": ("length > distance", "length > usize::MAX"),
+    "replay_final_metadata": ("fuel.checked_sub(length)", "fuel.checked_sub(0)"),
+    "replay_payload_delta": ("remaining.checked_add(replacement)", "remaining.checked_add(0)"),
+    "replay_heap_payload": ("if is_heap && is_default", "if is_heap || is_default"),
     "scalar_copy": ("Some(Value::Bool(*v))", "Some(Value::Bool(!*v))"),
     "scalar_plan": ("(dst, (lhs, a), Some((rhs, b)), result)", "(dst, (rhs, a), Some((lhs, b)), result)"),
     "execute_fixed": ("Ok(Some(status))", "Ok(Some(Status::Running))"),
@@ -779,6 +799,12 @@ def main():
         for name in state_names:
             if len(re.findall(rf"\b{name}\(", lib)) < 1:
                 raise ValueError(f"missing state caller: {name}")
+        if crate == "janus-vm":
+            production = lib.split("#[cfg(test)]", 1)[0]
+            for name in ("replay_bounds", "replay_final_metadata", "replay_payload_delta",
+                         "replay_heap_payload"):
+                if len(re.findall(rf"\b{name}\(", production)) != 2:
+                    raise ValueError(f"replay production call-site drift: {name}")
         names = old_names + meta_names + NAMES + state_names
         # Seven derived Clone obligations; the optimized bit-vector
         # identity is an additional separately counted proof query.

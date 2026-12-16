@@ -2,28 +2,28 @@
   "schema": 1,
   "branch": "research/omega-mechanical-verification",
   "base": "bf09182437fe3226a785ecbea724be876e3f258e",
-  "verified_revision": "f5307f8e027a869ef2a184a5ad3cc6c376e97e74",
+  "verified_revision": "af69765860b747e7c5623b73ecaf48043075bbf9",
   "prior_strict_revision": "4b71e7f947d397d7c88b28316c39dd8ad956cb1c",
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
-  "phase": "77 production bodies verified and 77 mutations rejected; strict and Lean green",
-  "next_action": "Qualify composed reference fixed scalar plan and execution (actual source reads, ordered events, real register mutation, fault atomicity). Continue reference non-scalar instruction and persistent storage refinement.",
+  "phase": "80 production bodies verified; replay-first prioritization",
+  "next_action": "Qualify replay eligibility, relative metadata and payload guard; then prove footprint construction, patch composition and history inversion, with explicit semantic assumptions and no credit for unproved adapters.",
   "merge_authorized": false,
   "release_authorized": false,
-  "verified_scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
-  "latest_source_revision": "f5307f8e027a869ef2a184a5ad3cc6c376e97e74",
+  "verified_scope": "80 production bodies, 80 semantic mutations rejected; scalar/control execution, selected actual state operations, trie routing and exact resource preflight. Replay equivalence remains open.",
+  "latest_source_revision": "af69765860b747e7c5623b73ecaf48043075bbf9",
   "proof_evidence": {
-    "revision": "f5307f8e027a869ef2a184a5ad3cc6c376e97e74",
-    "run": 49821357266,
-    "proof_job": 153504318383,
-    "strict_job": 153504319190,
-    "lean_job": 153504318917,
-    "positive": "optimized 43, reference 45, storage 3, exact limits 3; zero errors",
-    "mutations": "77/77 rejected",
+    "revision": "af69765860b747e7c5623b73ecaf48043075bbf9",
+    "run": 49821967687,
+    "proof_job": 153506497992,
+    "strict_job": 153506498510,
+    "lean_job": 153506498644,
+    "positive": "optimized 43, reference 48, storage 3, exact limits 3; zero errors",
+    "mutations": "80/80 rejected",
     "strict": "success",
     "lean": "success",
-    "scope": "Previous scalar operations plus actual state mutation helpers, reference control transition and ordered reads, trie bit routing, exact resource limit preflight; complete caller, exact numerical operations and structural storage open",
-    "platform": "8/9 workflows passed; J archive queued at inspection",
+    "scope": "80 production bodies, 80 semantic mutations rejected; scalar/control execution, selected actual state operations, trie routing and exact resource preflight. Replay equivalence remains open.",
+    "platform": "other platform workflows queued at observation",
     "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
   },
   "prior_platform_regression": {
@@ -150,8 +150,9 @@
     ]
   },
   "pending_candidate": {
-    "base": "f5307f8e027a869ef2a184a5ad3cc6c376e97e74",
-    "submitted_production_targets": 80,
-    "status": "UNQUALIFIED; three additional production reference scalar-plan/execution functions"
-  }
+    "base": "af69765860b747e7c5623b73ecaf48043075bbf9",
+    "submitted_production_targets": 84,
+    "status": "UNQUALIFIED; four actual replay guard and metadata bodies"
+  },
+  "active_objective": "Omega Core: replay, state patch, history and counterfactual reuse; preserve extended and absolute obligations"
 }

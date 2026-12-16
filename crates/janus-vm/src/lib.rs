@@ -176,6 +176,59 @@ fn record_tape_cursor(cursor: u64, writes: &mut Vec<(Location, Value)>) {
     ordered_push(writes, (Location::Cursor, Value::U64(cursor + 1)));
 }
 
+// Replay eligibility is independent of the representation of guest values.
+fn replay_bounds(
+    root: (bool, Status, u32, u64, usize),
+    segment: (u32, usize, usize),
+    distance: usize,
+    output_limit: usize,
+) -> bool {
+    let (owned, status, pc, fuel, output) = root;
+    let (entry, length, emitted) = segment;
+    if !owned || status != Status::Running || pc != entry {
+        return false;
+    }
+    if length == 0 || length > distance || length as u64 > fuel {
+        return false;
+    }
+    match output.checked_add(emitted) {
+        Some(total) => total <= output_limit,
+        None => false,
+    }
+}
+
+fn replay_final_metadata(
+    step: u64,
+    fuel: u64,
+    length: u64,
+    intrinsic: Status,
+) -> Result<(u64, u64, Status), Error> {
+    if length == 0 {
+        return Err(Error::Invariant);
+    }
+    let fuel = fuel.checked_sub(length).ok_or(Error::Invariant)?;
+    let step = step.checked_add(length).ok_or(Error::Limit)?;
+    let status = if intrinsic == Status::Running && fuel == 0 {
+        Status::FuelExhausted
+    } else {
+        intrinsic
+    };
+    Ok((step, fuel, status))
+}
+
+fn replay_payload_delta(bytes: usize, previous: usize, replacement: usize) -> Result<usize, Error> {
+    let remaining = bytes.checked_sub(previous).ok_or(Error::Invariant)?;
+    remaining.checked_add(replacement).ok_or(Error::Invariant)
+}
+
+fn replay_heap_payload(is_heap: bool, is_default: bool, bytes: usize) -> usize {
+    if is_heap && is_default {
+        0
+    } else {
+        bytes
+    }
+}
+
 struct Access<'a> {
     root: &'a Root,
     heap_default: Value,
@@ -539,16 +592,18 @@ impl Vm {
     /// Exact preconditions for replay; no hash-only equality and no crossing an edit.
     pub fn matches(&self, r: &Root, s: &Segment, distance: usize) -> Result<bool, Error> {
         self.owned(r)?;
-        if !Arc::ptr_eq(&self.context, &s.owner)
-            || r.status() != Status::Running
-            || r.pc() != s.entry_pc
-            || s.is_empty()
-            || s.len() > distance
-            || s.len() as u64 > r.fuel()
-        {
-            return Ok(false);
-        }
-        if r.output_len() as usize + s.output.len() > MAX_OUTPUT {
+        if !replay_bounds(
+            (
+                Arc::ptr_eq(&self.context, &s.owner),
+                r.status(),
+                r.pc(),
+                r.fuel(),
+                r.output_len() as usize,
+            ),
+            (s.entry_pc, s.len(), s.output.len()),
+            distance,
+            MAX_OUTPUT,
+        ) {
             return Ok(false);
         }
         // Fast conservative guard. Near the cap, compute the exact per-instruction
@@ -586,15 +641,10 @@ impl Vm {
                             }
                             Location::Cursor => 0,
                         });
-                        let new = if matches!(l, Location::Heap(_)) && v == default {
-                            0
-                        } else {
-                            v.dynamic_bytes()
-                        };
-                        bytes = bytes
-                            .checked_sub(old)
-                            .and_then(|n| n.checked_add(new))
-                            .ok_or(Error::Invariant)?;
+                        let is_heap = matches!(l, Location::Heap(_));
+                        let new =
+                            replay_heap_payload(is_heap, is_heap && v == default, v.dynamic_bytes());
+                        bytes = replay_payload_delta(bytes, old, new)?;
                         sizes.insert(*l, new);
                     }
                     if let Some(item) = &t.event.emitted {
@@ -621,13 +671,8 @@ impl Vm {
             return Err(Error::Invariant);
         }
         let last = s.templates.last().ok_or(Error::Invariant)?;
-        let fuel = r.fuel() - s.len() as u64;
-        let step = r.step().checked_add(s.len() as u64).ok_or(Error::Limit)?;
-        let status = if last.intrinsic == Status::Running && fuel == 0 {
-            Status::FuelExhausted
-        } else {
-            last.intrinsic
-        };
+        let (step, fuel, status) =
+            replay_final_metadata(r.step(), r.fuel(), s.len() as u64, last.intrinsic)?;
         let p = self.context.program().program();
         let writes: Vec<_> = s.writes.iter().map(|(&l, v)| (l, v.clone())).collect();
         let (state, _) = r
@@ -669,5 +714,83 @@ impl Vm {
             state = n;
         }
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod replay_core_tests {
+    use super::*;
+
+    #[test]
+    fn replay_bounds_reject_crossing_and_overflow() {
+        let root = (true, Status::Running, 7, 4, 2);
+        let segment = (7, 4, 3);
+        assert!(replay_bounds(root, segment, 4, 5));
+        assert!(!replay_bounds(root, segment, 3, 5));
+        assert!(!replay_bounds(root, segment, 4, 4));
+        assert!(!replay_bounds((false, root.1, 7, 4, 2), segment, 4, 5));
+        assert!(!replay_bounds((true, Status::Halted, 7, 4, 2), segment, 4, 5));
+        assert!(!replay_bounds(root, (8, 4, 3), 4, 5));
+        assert!(!replay_bounds(root, (7, 0, 0), 4, 5));
+        assert!(!replay_bounds(root, (7, 5, 0), 5, 5));
+        assert!(!replay_bounds(
+            (true, Status::Running, 7, 4, usize::MAX),
+            segment,
+            4,
+            usize::MAX,
+        ));
+    }
+
+    #[test]
+    fn relative_final_metadata_matches_individual_advances() {
+        for length in 1..=16 {
+            for fuel in length..=20 {
+                for intrinsic in [
+                    Status::Running,
+                    Status::Halted,
+                    Status::AssertFailed,
+                    Status::Fault(Fault::Address),
+                ] {
+                    let mut sequential = (100, fuel, Status::Running);
+                    for i in 1..=length {
+                        sequential = metadata::advance(
+                            sequential.0,
+                            sequential.1,
+                            if i == length {
+                                intrinsic
+                            } else {
+                                Status::Running
+                            },
+                        )
+                        .unwrap();
+                    }
+                    assert_eq!(
+                        replay_final_metadata(100, fuel, length, intrinsic),
+                        Ok(sequential)
+                    );
+                }
+            }
+        }
+        assert_eq!(
+            replay_final_metadata(u64::MAX, 1, 1, Status::Running),
+            Err(Error::Limit)
+        );
+        assert_eq!(
+            replay_final_metadata(0, 0, 1, Status::Running),
+            Err(Error::Invariant)
+        );
+    }
+
+    #[test]
+    fn sparse_payload_replacement_is_checked() {
+        assert_eq!(replay_heap_payload(true, true, 10), 0);
+        assert_eq!(replay_heap_payload(false, true, 10), 10);
+        assert_eq!(replay_payload_delta(100, 30, 20), Ok(90));
+        assert_eq!(replay_payload_delta(100, 30, 0), Ok(70));
+        assert_eq!(replay_payload_delta(1, 2, 0), Err(Error::Invariant));
+        assert_eq!(
+            replay_payload_delta(usize::MAX, 0, 1),
+            Err(Error::Invariant)
+        );
     }
 }
