@@ -109,7 +109,8 @@ pub fn inverse_binding(
                     choices: d
                         .choices
                         .iter()
-                        .cloned().map(|c| match c {
+                        .cloned()
+                        .map(|c| match c {
                             inv::Choice::NoChange => cert::Choice::NoChange,
                             inv::Choice::Set { value, cost } => cert::Choice::Set { value, cost },
                         })
@@ -145,7 +146,8 @@ pub fn search_binding(
                     choices: d
                         .choices
                         .iter()
-                        .cloned().map(|c| match c {
+                        .cloned()
+                        .map(|c| match c {
                             search::Choice::NoChange => cert::Choice::NoChange,
                             search::Choice::Set { value, cost } => {
                                 cert::Choice::Set { value, cost }
