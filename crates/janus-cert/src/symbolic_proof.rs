@@ -1,5 +1,6 @@
 //! Checked propositional UNSAT leaves. The verifier regenerates CNF from the validated
-//! binding, not from solver-provided clauses. Bounded Boolean v1 guest fragment.
+//! binding, not from solver-provided clauses. Bounded fixed-width v1 guest semantics.
+mod bitvector;
 use super::{
     bad, Binding, Claim, Cmp, Expr, Header, Key, Leaf, Limits, Model, Record, Result, Verdict,
     VerifyError, Witness, Writer,
@@ -202,7 +203,7 @@ fn supported(m: &Model) -> bool {
 // mixed-radix subtree. An upper key means strictly better than the replayed witness.
 fn compile(m: &Model, prefix: &[u32], upper: Option<Key>) -> Result<Cnf> {
     if !supported(m) {
-        return Err(bad("symbolic fragment unsupported"));
+        return bitvector::compile(m, prefix, upper);
     }
     let code = m.machine.program().program();
     let root = &m.root;
@@ -599,6 +600,14 @@ fn prove_dpll(
     cnf.clauses.push(clause);
     Ok(true)
 }
+/// Diagnostic export of the exact formula the verifier regenerates.
+pub fn export_cnf(binding: &Binding, limits: Limits) -> Result<(i32, Vec<Vec<i32>>)> {
+    let mut guest = limits.max_guest_steps;
+    let m = Model::new(binding.clone(), limits, &mut guest)?;
+    let c = compile(&m, &[], None)?;
+    Ok((c.vars, c.clauses))
+}
+
 /// Produces a portable, independently checked certificate for the supported
 /// fragment, or None when a counterexample/SAT model exists. Resource limits
 /// and unsupported programs return errors, never a proof.
