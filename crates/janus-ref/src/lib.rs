@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 use janus_ir::decode::{DecodeError, Reader};
 use janus_ir::{sha256, Instr, Value, VerifiedProgram};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 pub const MAX_FUEL: u64 = 1_000_000;
@@ -10,7 +10,7 @@ pub const MAX_OUTPUT: usize = 100_000;
 // Conservative logical snapshot allowance; not an RSS guarantee.
 pub const HISTORY_BYTES: usize = 256 * 1024 * 1024;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum Fault {
     Overflow,
     DivideByZero,
@@ -19,7 +19,7 @@ pub enum Fault {
     TapeExhausted,
     TapeMismatch,
 }
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub enum Status {
     Running,
     Halted,
@@ -27,7 +27,7 @@ pub enum Status {
     AssertFailed,
     FuelExhausted,
 }
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Item {
     pub channel: u32,
     pub value: Value,
@@ -54,7 +54,7 @@ pub enum Error {
     Invariant,
     Terminal,
 }
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Serialize, Deserialize)]
 pub enum Location {
     Register(u32),
     Heap(u32),
