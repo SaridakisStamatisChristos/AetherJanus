@@ -11,16 +11,16 @@ use std::{
     time::Instant,
 };
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Choice {
     NoChange,
     Set { value: Value, cost: u128 },
 }
 impl Choice {
-    fn cost(self) -> u128 {
+    fn cost(&self) -> u128 {
         match self {
             Self::NoChange => 0,
-            Self::Set { cost, .. } => cost,
+            Self::Set { cost, .. } => *cost,
         }
     }
 }
@@ -111,7 +111,7 @@ fn validate_predicate(
     }
     *n += 1;
     match p {
-        Predicate::Cell { location, value } if target_ty(m, *location) != Some(value.ty()) => {
+        Predicate::Cell { location, value } if target_ty(m, *location) != Some(value.ty()) || !value.within_guest_limits() => {
             Err(SearchError::Invalid)
         }
         Predicate::Output { item: Some(i), .. }
@@ -120,7 +120,7 @@ fn validate_predicate(
                 .channels
                 .get(i.channel as usize)
                 .map(|c| c.ty)
-                != Some(i.value.ty()) =>
+                != Some(i.value.ty()) || !i.value.within_guest_limits() =>
         {
             Err(SearchError::Invalid)
         }
@@ -142,8 +142,8 @@ fn eval(m: &Machine, s: &State, p: &Predicate) -> bool {
             Location::Heap(i) => {
                 s.heap
                     .get(i)
-                    .copied()
-                    .unwrap_or(m.program().program().heap.default)
+                    .cloned()
+                    .unwrap_or_else(||m.program().program().heap.default.clone())
                     == *value
             }
             Location::Cursor => Value::U64(s.cursor) == *value,
@@ -152,7 +152,7 @@ fn eval(m: &Machine, s: &State, p: &Predicate) -> bool {
             usize::try_from(*index)
                 .ok()
                 .and_then(|i| s.output.get(i))
-                .copied()
+                .cloned()
                 == *item
         }
         Predicate::OutputLen(n) => s.output.len() as u64 == *n,
@@ -213,8 +213,8 @@ impl Problem {
             let mut max = 0;
             let mut values = BTreeSet::new();
             for c in &d.choices[1..] {
-                match *c {
-                    Choice::Set { value, cost } if value.ty() == ty => {
+                match c.clone() {
+                    Choice::Set { value, cost } if value.ty() == ty && value.within_guest_limits() => {
                         let mut encoded = Vec::new();
                         value.encode(&mut encoded);
                         if !values.insert(encoded) {
@@ -276,7 +276,7 @@ impl Problem {
         let mut rank = 0u128;
         let mut schedule: Schedule = BTreeMap::new();
         for (i, (&j, d)) in choices.iter().zip(&self.manifest.domains).enumerate() {
-            let c = *d.choices.get(j).ok_or(SearchError::Invalid)?;
+            let c = d.choices.get(j).ok_or(SearchError::Invalid)?;
             cost = cost.checked_add(c.cost()).ok_or(SearchError::Overflow)?;
             rank = rank
                 .checked_add(
@@ -286,7 +286,7 @@ impl Problem {
                 )
                 .ok_or(SearchError::Overflow)?;
             if let Choice::Set { value, .. } = c {
-                schedule.entry(d.step).or_default().push((d.target, value));
+                schedule.entry(d.step).or_default().push((d.target, value.clone()));
             }
         }
         for e in schedule.values_mut() {
