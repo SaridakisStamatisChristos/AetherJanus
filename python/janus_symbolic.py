@@ -18,6 +18,9 @@ def solve(binary, problem, timeout_ms=10000, certificate=None):
         raise ValueError("timeout_ms must be 1..60000")
     try:
         import z3
+    except ImportError as exc:
+        return dict(verdict="Unknown", reason=str(exc)[:4096])
+    try:
         export = invoke(binary, "symbolic-export", problem)
         solver = z3.Optimize()
         solver.set(timeout=timeout_ms)
@@ -41,7 +44,7 @@ def solve(binary, problem, timeout_ms=10000, certificate=None):
         report["solver_status"] = "sat"
         report["solver_optimality_certified"] = False
         return report
-    except (ImportError, OSError, RuntimeError, subprocess.TimeoutExpired, ValueError) as exc:
+    except (z3.Z3Exception, OSError, RuntimeError, subprocess.TimeoutExpired, ValueError) as exc:
         return dict(verdict="Unknown", reason=str(exc)[:4096])
 
 
