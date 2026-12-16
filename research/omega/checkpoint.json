@@ -151,7 +151,7 @@
   },
   "pending_candidate": {
     "base": "389861373d9df8a24f9c4b0fe33703f7ceddd84b",
-    "status": "UNQUALIFIED; rustfmt, patch signature extraction and recorder inventory repaired",
+    "status": "UNQUALIFIED; whole-patch inventory corrected; macOS archive cancelled",
     "qualified_baseline": {
       "commit": "389861373d9df8a24f9c4b0fe33703f7ceddd84b",
       "run": 49904189426,

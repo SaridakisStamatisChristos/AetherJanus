@@ -107,7 +107,7 @@ def verify_patch(args,out,manifest,save):
 """)
     generated="use vstd::prelude::*;\nverus! {\n"+PATCH_SPECS+fold+meta+"\n}\n"
     qualify(args,out,manifest,save,"whole-patch-fold",generated,
-            ["patch_effects","patch_metadata"],2,
+            ["patch_effects","patch_metadata"],3,
             {"patch_effects":("        index += 1;","        index += 2;"),
              "patch_metadata":("*fuel = next.2;","*fuel = 0;")})
 
