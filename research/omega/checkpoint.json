@@ -7,7 +7,7 @@
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
   "phase": "91 production bodies and 91 mutations qualified; replay fold composition submitted",
-  "next_action": "Qualify ordered write fold, prefix read agreement, output composition and actual record cap; then link actual map adapters and structural trie.",
+  "next_action": "Batch 1: qualify ordered replay and dependency map induction; complete concrete recorder and persistent patch/trie correspondence before closing this batch. Batch 2 history and intervention. Batch 3 final replay theorem and adversarial qualification.",
   "merge_authorized": false,
   "release_authorized": false,
   "verified_scope": "91 actual bodies, two conditional replay lemmas, including directional history mutations and persistent patch resource guards. Full caller/map correspondence remains open.",
@@ -150,9 +150,16 @@
     ]
   },
   "pending_candidate": {
-    "base": "5229d5d23e899e3eb5039a448b84d568b3713c05",
+    "base": "449657a458a9aff5b0b0362bbf37394c53665fb0",
     "submitted_production_targets": 92,
-    "status": "UNQUALIFIED; record cap and three inductive/sequence composition lemmas, two recursive spec termination obligations"
+    "status": "UNQUALIFIED; repair sequence proof macro; 12 proof functions and 5 recursive specs in isolated replay composition group, 2 previously qualified proofs included",
+    "prior_failure": {
+      "run": 49828902696,
+      "strict": "success",
+      "lean": "success",
+      "optimized": "missing assert_seqs_equal macro",
+      "reference_storage_history_exact": "passed"
+    }
   },
-  "active_objective": "Omega Core: replay, state patch, history and counterfactual reuse; preserve extended and absolute obligations"
+  "active_objective": "Omega Core — three consolidated batches, no isolated-helper campaigns"
 }

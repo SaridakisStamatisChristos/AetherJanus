@@ -635,6 +635,9 @@ proof fn replay_overwrite_composition<T>(entry: T, previous: Option<T>, newest: 
     assert(replay_overlay(entry, Some(newest)) == newest);
 }
 
+"""
+
+REPLAY_COMPOSITION = """
 // Pointwise ordered-write semantics over an arbitrary location type.
 // The map adapter must establish that its lookup is replay_last_write.
 spec fn replay_last_write<K, V>(writes: Seq<(K, V)>, key: K) -> Option<V>
@@ -698,8 +701,213 @@ proof fn replay_output_composition<T>(prefix: Seq<T>, first: Seq<T>, second: Seq
         (prefix + first) + second =~= prefix + (first + second),
         ((prefix + first) + second).take(prefix.len() as int) =~= prefix,
 {
-    assert_seqs_equal!((prefix + first) + second, prefix + (first + second));
-    assert_seqs_equal!(((prefix + first) + second).take(prefix.len() as int), prefix);
+    let left = (prefix + first) + second;
+    let right = prefix + (first + second);
+    assert(left.len() == right.len());
+    assert forall |i: int| 0 <= i < left.len() implies left[i] == right[i] by {
+        if i < prefix.len() {} else if i < prefix.len() + first.len() {} else {}
+    }
+    assert(left =~= right);
+    let restored = left.take(prefix.len() as int);
+    assert(restored.len() == prefix.len());
+    assert forall |i: int| 0 <= i < restored.len() implies restored[i] == prefix[i] by {}
+    assert(restored =~= prefix);
+}
+
+// Event stream is flattened in production order: reads before writes for each template.
+// true = write, false = read. Location and payload are universally quantified.
+spec fn replay_summary<K,V>(events: Seq<(K,bool,V)>) -> (Map<K,V>, Map<K,V>)
+    decreases events.len(),
+{
+    if events.len() == 0 {
+        (Map::empty(), Map::empty())
+    } else {
+        let (deps, writes) = replay_summary(events.drop_last());
+        let e = events.last();
+        if e.1 {
+            (deps, writes.insert(e.0, e.2))
+        } else if !writes.dom().contains(e.0) && !deps.dom().contains(e.0) {
+            (deps.insert(e.0, e.2), writes)
+        } else {
+            (deps, writes)
+        }
+    }
+}
+
+spec fn replay_fresh_map<K,V>(entry: Map<K,V>, events: Seq<(K,bool,V)>) -> Map<K,V>
+    decreases events.len(),
+{
+    if events.len() == 0 { entry }
+    else {
+        let prev = replay_fresh_map(entry, events.drop_last());
+        let e = events.last();
+        if e.1 { prev.insert(e.0, e.2) } else { prev }
+    }
+}
+
+spec fn replay_agrees<K,V>(entry: Map<K,V>, deps: Map<K,V>) -> bool {
+    forall |k: K| #[trigger] deps.dom().contains(k) ==>
+        entry.dom().contains(k) && entry[k] == deps[k]
+}
+
+spec fn replay_valid_trace<K,V>(entry: Map<K,V>, events: Seq<(K,bool,V)>) -> bool
+    decreases events.len(),
+{
+    if events.len() == 0 { true }
+    else {
+        let prev = events.drop_last();
+        let e = events.last();
+        let state = replay_fresh_map(entry, prev);
+        replay_valid_trace(entry, prev)
+            && (e.1 || (state.dom().contains(e.0) && state[e.0] == e.2))
+    }
+}
+
+// One-step refinement of the first-read/last-write recurrence at a location.
+proof fn replay_summary_prefix<K,V>(events: Seq<(K,bool,V)>, key: K)
+    requires events.len() > 0,
+    ensures
+        replay_summary(events.drop_last()).0.dom().contains(key) ==>
+            replay_summary(events).0.dom().contains(key)
+            && replay_summary(events).0[key] == replay_summary(events.drop_last()).0[key],
+{
+    let (deps, writes) = replay_summary(events.drop_last());
+    let e = events.last();
+    if e.1 {} else if !writes.dom().contains(e.0) && !deps.dom().contains(e.0) {
+        if deps.dom().contains(key) {
+            assert(key != e.0);
+        }
+    }
+}
+
+// Sequential state and the recorded write overlay agree at every location.
+proof fn replay_map_overlay<K,V>(entry: Map<K,V>, events: Seq<(K,bool,V)>, key: K)
+    ensures
+        if replay_summary(events).1.dom().contains(key) {
+            replay_fresh_map(entry, events).dom().contains(key)
+            && replay_fresh_map(entry, events)[key] == replay_summary(events).1[key]
+        } else {
+            replay_fresh_map(entry, events).dom().contains(key) == entry.dom().contains(key)
+            && (entry.dom().contains(key) ==> replay_fresh_map(entry, events)[key] == entry[key])
+        },
+    decreases events.len(),
+{
+    if events.len() > 0 {
+        let prev = events.drop_last();
+        let e = events.last();
+        replay_map_overlay(entry, prev, key);
+        if e.1 {
+            if key == e.0 {} else {}
+        }
+    }
+}
+
+// Recorded entry dependencies are observations of the actual initial state.
+proof fn replay_source_dependencies<K,V>(entry: Map<K,V>, events: Seq<(K,bool,V)>)
+    requires replay_valid_trace(entry, events),
+    ensures replay_agrees(entry, replay_summary(events).0),
+    decreases events.len(),
+{
+    if events.len() > 0 {
+        let prev = events.drop_last();
+        let e = events.last();
+        let (deps,writes) = replay_summary(prev);
+        replay_source_dependencies(entry, prev);
+        if !e.1 && !writes.dom().contains(e.0) && !deps.dom().contains(e.0) {
+            replay_map_overlay(entry, prev, e.0);
+            assert(entry.dom().contains(e.0) && entry[e.0] == e.2);
+        }
+        let current = replay_summary(events).0;
+        assert forall |k: K| #[trigger] current.dom().contains(k) implies
+            entry.dom().contains(k) && entry[k] == current[k] by {
+            if !e.1 && !writes.dom().contains(e.0) && !deps.dom().contains(e.0) && k == e.0 {
+            } else {
+                assert(deps.dom().contains(k));
+                assert(entry.dom().contains(k) && entry[k] == deps[k]);
+            }
+        }
+    }
+}
+
+// Agreement on final entry footprint implies agreement on every prefix footprint.
+proof fn replay_agreement_prefix<K,V>(alternate: Map<K,V>, events: Seq<(K,bool,V)>)
+    requires events.len() > 0, replay_agrees(alternate, replay_summary(events).0),
+    ensures replay_agrees(alternate, replay_summary(events.drop_last()).0),
+{
+    let prior = replay_summary(events.drop_last()).0;
+    let current = replay_summary(events).0;
+    assert forall |k: K| #[trigger] prior.dom().contains(k) implies
+        alternate.dom().contains(k) && alternate[k] == prior[k] by {
+        replay_summary_prefix(events,k);
+        assert(current.dom().contains(k));
+        assert(alternate.dom().contains(k) && alternate[k] == current[k]);
+    }
+}
+
+// Every read of the entire recorded stream remains valid on an alternate entry.
+proof fn replay_trace_substitution<K,V>(
+    source: Map<K,V>, alternate: Map<K,V>, events: Seq<(K,bool,V)>,
+)
+    requires replay_valid_trace(source, events), replay_agrees(alternate, replay_summary(events).0),
+    ensures replay_valid_trace(alternate, events),
+    decreases events.len(),
+{
+    if events.len() > 0 {
+        let prev = events.drop_last();
+        let e = events.last();
+        let (deps,writes) = replay_summary(prev);
+        replay_agreement_prefix(alternate, events);
+        replay_trace_substitution(source, alternate, prev);
+        if !e.1 {
+            replay_map_overlay(source, prev, e.0);
+            replay_map_overlay(alternate, prev, e.0);
+            if writes.dom().contains(e.0) {
+                assert(writes[e.0] == e.2);
+            } else {
+                replay_source_dependencies(source, prev);
+                assert(source.dom().contains(e.0) && source[e.0] == e.2);
+                if deps.dom().contains(e.0) {
+                    assert(deps[e.0] == e.2);
+                }
+                let current = replay_summary(events).0;
+                assert(current.dom().contains(e.0) && current[e.0] == e.2);
+                assert(alternate.dom().contains(e.0) && alternate[e.0] == e.2);
+            }
+            let state = replay_fresh_map(alternate, prev);
+            assert(state.dom().contains(e.0) && state[e.0] == e.2);
+        }
+    }
+}
+
+// Last-write overlay changes only locations written in the trace.
+proof fn replay_unwritten_frame<K,V>(entry: Map<K,V>, events: Seq<(K,bool,V)>, key: K)
+    requires !replay_summary(events).1.dom().contains(key),
+    ensures
+        replay_fresh_map(entry,events).dom().contains(key) == entry.dom().contains(key),
+        entry.dom().contains(key) ==> replay_fresh_map(entry,events)[key] == entry[key],
+{
+    replay_map_overlay(entry, events, key);
+}
+
+// Full map-level replay theorem, conditional only on trace validity and footprint agreement.
+// No opcode determinism, storage representation or adapter correspondence is inferred.
+proof fn replay_map_theorem<K,V>(
+    source: Map<K,V>, alternate: Map<K,V>, events: Seq<(K,bool,V)>, key: K,
+)
+    requires replay_valid_trace(source,events), replay_agrees(alternate,replay_summary(events).0),
+    ensures
+        replay_valid_trace(alternate,events),
+        if replay_summary(events).1.dom().contains(key) {
+            replay_fresh_map(alternate,events).dom().contains(key)
+            && replay_fresh_map(alternate,events)[key] == replay_summary(events).1[key]
+        } else {
+            replay_fresh_map(alternate,events).dom().contains(key) == alternate.dom().contains(key)
+            && (alternate.dom().contains(key) ==>
+                replay_fresh_map(alternate,events)[key] == alternate[key])
+        },
+{
+    replay_trace_substitution(source,alternate,events);
+    replay_map_overlay(alternate,events,key);
 }
 """
 
@@ -915,6 +1123,34 @@ def verify_history(args, out, manifest, save):
 
 
 
+
+def verify_replay_composition(args, out, manifest, save):
+    # This separate proof group is mathematical, not production body credit.
+    # All named proofs must pass together with recursive-spec termination.
+    target = out / "replay_composition.rs"
+    target.write_text("use vstd::prelude::*;\nverus! {\n"
+                      + REPLAY_LEMMAS + REPLAY_COMPOSITION + "\n}\n")
+    proof_names = re.findall(r"(?m)^proof fn (\w+)", REPLAY_LEMMAS + REPLAY_COMPOSITION)
+    recursive_specs = ["replay_last_write", "replay_sequential_cell", "replay_summary",
+                       "replay_fresh_map", "replay_valid_trace"]
+    if len(proof_names) != 12 or len(set(proof_names)) != 12:
+        raise ValueError("replay composition proof inventory drift")
+    ev = {"generated_sha256": arithmetic.digest(target.read_bytes()), "functions": [],
+          "positive": "NOT_RUN", "mutations": {}, "proofs": proof_names,
+          "recursive_specifications": recursive_specs, "scope": "conditional mathematical map/trace model"}
+    manifest["engines"]["replay-composition"] = ev
+    save()
+    expected = len(proof_names) + len(recursive_specs)
+    code, log = arithmetic.verify(args.verus.resolve(), target, out / "replay_composition.log")
+    if code or not re.search(rf"verification results::\s*{expected} verified,\s*0 errors", log):
+        ev["positive"] = "FAIL"
+        save()
+        raise SystemExit(f"replay composition proof failed or count drift (expected {expected})")
+    ev["positive"] = "PASS"
+    save()
+
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--verus", type=Path, required=True)
@@ -981,9 +1217,9 @@ def main():
                     raise ValueError(f"replay production call-site drift: {name}")
         names = old_names + meta_names + NAMES + state_names
         # Seven derived Clone obligations; the optimized bit-vector
-        # identity, five replay lemmas and two recursive spec termination
-        # obligations are separately counted proof queries.
-        expected = len(names) + 7 + (8 if engine == "optimized" else 0)
+        # identity and two previously qualified replay lemmas are separate queries.
+        # The independent replay-composition group checks the new mathematical proofs.
+        expected = len(names) + 7 + (3 if engine == "optimized" else 0)
         ev = {"generated_sha256": arithmetic.digest(target.read_bytes()), "functions": names,
               "positive": "NOT_RUN", "mutations": {}}
         manifest["engines"][engine] = ev
@@ -1024,6 +1260,7 @@ def main():
     groups["storage-routing"] = lambda dest, record, persist: verify_store(args, dest, record, persist)
     groups["exact-limits"] = lambda dest, record, persist: verify_exact_limits(args, dest, record, persist)
     groups["history-delta"] = lambda dest, record, persist: verify_history(args, dest, record, persist)
+    groups["replay-composition"] = lambda dest, record, persist: verify_replay_composition(args, dest, record, persist)
 
     def run_group(name, action):
         dest = out / name

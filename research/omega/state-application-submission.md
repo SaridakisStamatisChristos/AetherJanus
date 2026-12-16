@@ -39,3 +39,6 @@ Run 49824966591 at 2691a12316248ab51c98df8e88a1118c99de204a: optimized 50, refer
 
 ## Qualified 91-body baseline and ordered replay composition
 Run 49828128678: optimized 50, reference 48, storage 5, exact 3, history 4 verified, zero errors; 91/91 mutations rejected; strict and Lean green. Submitted 92nd production body (record cap) plus three mathematical composition lemmas and two recursive spec termination checks. Keep exact count gate; no new credit pending CI. Map and root adapter obligations remain open.
+
+## Batch 1 — trace-level proof submission
+Run 49828902696: strict and Lean green, reference/storage/exact/history verified; optimized failed to resolve assert_seqs_equal macro. Replaced with explicit extensional sequence proof. Submitted independent mathematical group with 12 proof functions (two previously qualified) and five recursive specification termination checks: first-read monotonicity, source footprint validity, alternate prefix agreement, full read trace substitution, pointwise map overlay, untouched-location frame and composed map theorem. Full production adapter proof remains open. Last qualified 91 production bodies, current submitted 92. No new proof credit before CI.

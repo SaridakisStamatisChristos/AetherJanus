@@ -1,0 +1,16 @@
+# Omega Core — three batches maximum
+
+The original 60-obligation Omega directive is preserved; extended/absolute assurance is deferred, not discarded. The following three research batches are the only active Core milestones. A CI repair remains within its batch. All gates remain fail-closed. No time or theorem-count guarantee is implied.
+
+## Batch 1 — Dependency, effects and persistent-state refinement
+Target obligations T01–T12: first external read, footprint monotonicity/completeness, recorded value correctness, arbitrary read substitution, ordered write fold, map overlay, frame, output composition, trie lookup, trie insertion/deletion, snapshot isolation, patch/materialization correspondence. 
+Status: IN_PROGRESS. The independent mathematical trace/map group is submitted, not yet qualified. Production recorder and persistent map/trie refinement remain open; model proofs do not close them.
+
+## Batch 2 — History and counterfactual correctness
+T13–T21: delta creation, forward delta, reverse delta, undo/redo inverse, checkpoint reconstruction, parent/ancestry invariant, branch isolation, typed intervention atomicity, scheduled boundary correctness. Depends on Batch 1 state relation; can develop independently where premises are explicit.
+
+## Batch 3 — Replay composition and assurance
+T22–T30: admissibility, resource preservation including intermediate steps, relative metadata induction, deterministic trace correspondence, optimized/reference simulation within supported domain, expand correctness, final patch equivalence, counterfactual replay theorem, adversarial qualification and TCB closure. Explicit unsupported domains and all residual assumptions required. No claim of unconditional whole-system proof unless established.
+
+## Acceptance
+Each milestone requires actual production body correspondence and verified contracts where applicable, plus checked deductive composition; no substitution of bounded testing for proofs. An explicitly conditional theorem must state its remaining premises. Preserve baseline evidence and run strict Rust, Lean and all proof/mutation gates. Main is not modified.
