@@ -95,7 +95,8 @@ impl Delta {
             .iter()
             .zip(&b.registers)
             .enumerate()
-            .filter(|(_, (x,y))|x!=y).map(|(i,(x,y))|(i,x.clone(),y.clone()))
+            .filter(|(_, (x, y))| x != y)
+            .map(|(i, (x, y))| (i, x.clone(), y.clone()))
             .collect();
         let keys: BTreeSet<_> = a.heap.keys().chain(b.heap.keys()).copied().collect();
         let heap = keys
@@ -167,7 +168,27 @@ impl Delta {
         Ok(n)
     }
     fn bytes(&self) -> usize {
-        256 + self.regs.len() * 80 + self.heap.len() * 96 + self.append.len() * 32 + self.regs.iter().map(|(_,a,b)|a.dynamic_bytes()+b.dynamic_bytes()).sum::<usize>() + self.heap.iter().map(|(_,a,b)|a.as_ref().map_or(0,Value::dynamic_bytes)+b.as_ref().map_or(0,Value::dynamic_bytes)).sum::<usize>() + self.append.iter().map(|i|i.value.dynamic_bytes()).sum::<usize>()
+        256 + self.regs.len() * 80
+            + self.heap.len() * 96
+            + self.append.len() * 32
+            + self
+                .regs
+                .iter()
+                .map(|(_, a, b)| a.dynamic_bytes() + b.dynamic_bytes())
+                .sum::<usize>()
+            + self
+                .heap
+                .iter()
+                .map(|(_, a, b)| {
+                    a.as_ref().map_or(0, Value::dynamic_bytes)
+                        + b.as_ref().map_or(0, Value::dynamic_bytes)
+                })
+                .sum::<usize>()
+            + self
+                .append
+                .iter()
+                .map(|i| i.value.dynamic_bytes())
+                .sum::<usize>()
     }
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -398,8 +419,18 @@ impl History {
         let checkpoint = matches!(&event, HistoryEvent::Intervention(_))
             || n.step % self.limits.checkpoint_period == 0;
         let event_bytes = match &event {
-            HistoryEvent::Guest(e) => 128 + (e.reads.len() + e.writes.len()) * 64 + e.reads.iter().chain(&e.writes).map(|(_,v)|v.dynamic_bytes()).sum::<usize>() + e.emitted.as_ref().map_or(0,|i|i.value.dynamic_bytes()),
-            HistoryEvent::Intervention(e) => 128 + e.len() * 64 + e.iter().map(|e|e.value.dynamic_bytes()).sum::<usize>(),
+            HistoryEvent::Guest(e) => {
+                128 + (e.reads.len() + e.writes.len()) * 64
+                    + e.reads
+                        .iter()
+                        .chain(&e.writes)
+                        .map(|(_, v)| v.dynamic_bytes())
+                        .sum::<usize>()
+                    + e.emitted.as_ref().map_or(0, |i| i.value.dynamic_bytes())
+            }
+            HistoryEvent::Intervention(e) => {
+                128 + e.len() * 64 + e.iter().map(|e| e.value.dynamic_bytes()).sum::<usize>()
+            }
         };
         let cost = 256 + delta.bytes() + event_bytes + if checkpoint { state_bytes(&n) } else { 0 };
         let next_used = self.used.checked_add(cost).ok_or(Error::Limit)?;
