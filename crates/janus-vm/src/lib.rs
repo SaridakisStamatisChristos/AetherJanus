@@ -654,8 +654,12 @@ impl Vm {
                 for t in &s.templates {
                     for (l, v) in &t.event.writes {
                         let old = *sizes.entry(*l).or_insert_with(|| match *l {
-                            Location::Register(i) => r.state.register(i).map_or(0, |v| v.dynamic_bytes()),
-                            Location::Heap(i) => r.state.heap_cell(i).map_or(0, |v| v.dynamic_bytes()),
+                            Location::Register(i) => {
+                                r.state.register(i).map_or(0, |v| v.dynamic_bytes())
+                            }
+                            Location::Heap(i) => {
+                                r.state.heap_cell(i).map_or(0, |v| v.dynamic_bytes())
+                            }
                             Location::Cursor => 0,
                         });
                         let new = if matches!(l, Location::Heap(_)) && v == default {
@@ -663,11 +667,16 @@ impl Vm {
                         } else {
                             v.dynamic_bytes()
                         };
-                        bytes = bytes.checked_sub(old).and_then(|n| n.checked_add(new)).ok_or(Error::Invariant)?;
+                        bytes = bytes
+                            .checked_sub(old)
+                            .and_then(|n| n.checked_add(new))
+                            .ok_or(Error::Invariant)?;
                         sizes.insert(*l, new);
                     }
                     if let Some(item) = &t.event.emitted {
-                        bytes = bytes.checked_add(item.value.dynamic_bytes()).ok_or(Error::Limit)?;
+                        bytes = bytes
+                            .checked_add(item.value.dynamic_bytes())
+                            .ok_or(Error::Limit)?;
                     }
                     if bytes > 32 * 1024 * 1024 {
                         return Ok(false);
