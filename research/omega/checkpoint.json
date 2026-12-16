@@ -7,7 +7,7 @@
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
   "phase": "59 production bodies in composed deductive verification; 59 mutations rejected; strict and Lean green",
-  "next_action": "Run parallel independent proof groups; repair any group failure using preserved group manifests and logs; complete caller/state refinement after qualification.",
+  "next_action": "Qualify reference control transition and exact-limit mutation suite in the parallel harness, then complete scalar caller and persistent-storage refinement.",
   "merge_authorized": false,
   "release_authorized": false,
   "verified_scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
@@ -160,8 +160,8 @@
     "base": "4a0088510cc4f0457baec2a2b0f77531ba564d28",
     "first_run": 49819207190,
     "artifact": 17011045035,
-    "status": "UNQUALIFIED; repair trie mutation site and parallelize independent proof groups",
-    "submitted_production_targets": 75,
+    "status": "UNQUALIFIED; exact positive count corrected; two production reference control transition bodies added",
+    "submitted_production_targets": 77,
     "archive_previous": {
       "run": 49811522658,
       "linux": "success",
@@ -176,6 +176,15 @@
       "exact": "not reached",
       "strict": "success",
       "lean": "success"
+    },
+    "third_run": 49820707442,
+    "third_run_results": {
+      "optimized": "43 verified; full mutations passed",
+      "reference": "43 verified; full mutations passed",
+      "storage": "3 verified; both mutations passed",
+      "exact": "3 verified, zero errors; expected count incorrectly 2; mutations not reached",
+      "lean": "success",
+      "strict": "in progress when inspected"
     }
   }
 }

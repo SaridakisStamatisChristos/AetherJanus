@@ -356,7 +356,8 @@ def strip_wrapper(s):
 
 STATE_NAMES = {
     "janus-ref": ["ordered_push", "select_operand", "checked_address", "assertion_status",
-                  "apply_register_write", "apply_step_metadata", "consume_tape_cursor"],
+                  "apply_register_write", "apply_step_metadata", "consume_tape_cursor",
+                  "read_control_bool", "execute_control"],
     "janus-vm": ["ordered_push", "select_operand", "checked_address", "assertion_status",
                  "record_tape_cursor"],
 }
@@ -380,6 +381,12 @@ STATE_CONTRACTS = {
         "        final(writes)@ == old(writes)@.push((Location::Cursor, Value::U64(*final(cursor)))),"),
     "record_tape_cursor": ("cursor < u64::MAX,",
         "final(writes)@ == old(writes)@.push((Location::Cursor, Value::U64((cursor + 1) as u64))),"),
+    "read_control_bool": ("",
+        "out == spec_control_bool(registers@, reg),\n"
+        "        final(reads)@ == spec_control_log(old(reads)@, reg, out),"),
+    "execute_control": ("",
+        "out == spec_control(instr, registers@, old(reads)@, origin).0,\n"
+        "        final(reads)@ == spec_control(instr, registers@, old(reads)@, origin).1,"),
 }
 STATE_MUTATIONS = {
     "ordered_push": ("log.push(entry);", "let _ = entry;"),
@@ -390,6 +397,9 @@ STATE_MUTATIONS = {
     "apply_step_metadata": ("*fuel = f;", "*fuel = 0;"),
     "consume_tape_cursor": ("*cursor += 1;", "*cursor += 0;"),
     "record_tape_cursor": ("Value::U64(cursor + 1)", "Value::U64(cursor)"),
+    "read_control_bool": ("Ok(c)", "Ok(!c)"),
+    "execute_control": ("Instr::Jmp { target } => (*target, Status::Running),",
+                        "Instr::Jmp { target } => (next, Status::Running),"),
 }
 STORE = "crates/janus-store/src/lib.rs"
 STORE_CONTRACTS = {
@@ -400,6 +410,69 @@ STORE_MUTATIONS = {
     "branch_right": ("key & (1 << bit) != 0", "key & (1 << bit) == 0"),
     "right_prefix": ("key | (1 << bit)", "key & (1 << bit)"),
 }
+
+
+
+CONTROL_SPECS = """
+spec fn spec_control_bool<I, R>(registers: Seq<Value<I, R>>, reg: u32) -> Result<bool, Error> {
+    if (reg as int) >= registers.len() {
+        Err(Error::Invariant)
+    } else {
+        match registers[reg as int] {
+            Value::Bool(c) => Ok(c),
+            _ => Err(Error::Invariant),
+        }
+    }
+}
+
+spec fn spec_control_log<I, R>(reads: Seq<(Location, Value<I, R>)>, reg: u32,
+    result: Result<bool, Error>) -> Seq<(Location, Value<I, R>)> {
+    match result {
+        Ok(c) => reads.push((Location::Register(reg), Value::Bool(c))),
+        Err(_) => reads,
+    }
+}
+
+spec fn spec_control_finish(pc: u32, proposed: u32, step: u64, fuel: u64,
+    intrinsic: Status) -> Result<(u32, u64, u64, Status), Error> {
+    if fuel == 0 { Err(Error::Invariant) }
+    else if step == u64::MAX { Err(Error::Limit) }
+    else { Ok((spec_pc(pc, proposed, intrinsic), (step as int + 1) as u64,
+        (fuel as int - 1) as u64, spec_status(intrinsic, fuel))) }
+}
+
+spec fn spec_control<I, R>(instr: &Instr<Value<I, R>>, registers: Seq<Value<I, R>>,
+    reads: Seq<(Location, Value<I, R>)>, origin: (u32, u64, u64))
+    -> (Result<(u32, u64, u64, Status), Error>, Seq<(Location, Value<I, R>)>) {
+    let (pc, step, fuel) = origin;
+    let next = (pc as int + 1) as u32;
+    if pc == u32::MAX {
+        (Err(Error::Limit), reads)
+    } else {
+        match instr {
+            Instr::Nop { .. } => (spec_control_finish(pc, next, step, fuel, Status::Running), reads),
+            Instr::Jmp { target } => (spec_control_finish(pc, *target, step, fuel, Status::Running), reads),
+            Instr::Halt { .. } => (spec_control_finish(pc, next, step, fuel, Status::Halted), reads),
+            Instr::Br { cond, yes, no } => {
+                match spec_control_bool(registers, *cond) {
+                    Err(e) => (Err(e), reads),
+                    Ok(c) => (spec_control_finish(pc, if c { *yes } else { *no }, step, fuel,
+                        Status::Running), reads.push((Location::Register(*cond), Value::Bool(c)))),
+                }
+            },
+            Instr::Assert { cond } => {
+                match spec_control_bool(registers, *cond) {
+                    Err(e) => (Err(e), reads),
+                    Ok(c) => (spec_control_finish(pc, next, step, fuel,
+                        if c { Status::Running } else { Status::AssertFailed }),
+                        reads.push((Location::Register(*cond), Value::Bool(c)))),
+                }
+            },
+            _ => (Err(Error::Invariant), reads),
+        }
+    }
+}
+"""
 
 
 def extract_effects(source, names, contracts):
@@ -418,6 +491,11 @@ def extract_effects(source, names, contracts):
                 raise ValueError("cursor payload signature drift")
             generic = "<I, R>"
             args = args.replace("Value", "Value<I, R>")
+        if name in ("read_control_bool", "execute_control"):
+            if args.count("Value") != 2 or args.count("&Instr") != (1 if name == "execute_control" else 0):
+                raise ValueError("control signature drift")
+            generic = "<I, R>"
+            args = args.replace("Value", "Value<I, R>").replace("&Instr", "&Instr<Value<I, R>>")
         pre, post = contracts[name]
         signature = f"pub(crate) fn {name}{generic}({args})"
         if result is not None:
@@ -523,8 +601,11 @@ spec fn spec_width(n: u64) -> int {
           "positive": "NOT_RUN", "mutations": {}}
     manifest["engines"]["exact-limits"] = ev
     save()
+    # MAX_BITS is a checked constant obligation, not a production function.
+    ev["auxiliary_obligations"] = {"checked_constant": 1}
+    save()
     code, log = arithmetic.verify(args.verus.resolve(), target, out / "exact_limits_positive.log")
-    if code or not re.search(r"verification results::\s*2 verified,\s*0 errors", log):
+    if code or not re.search(r"verification results::\s*3 verified,\s*0 errors", log):
         ev["positive"] = "FAIL"
         save()
         raise SystemExit("exact limit proof failed or count drift")
@@ -535,7 +616,7 @@ spec fn spec_width(n: u64) -> int {
         mutant.write_text(effect_mutation(generated, name, EXACT_MUTATIONS))
         code, log = arithmetic.verify(args.verus.resolve(), mutant, out / f"exact_limits_mutant_{name}.log")
         passed = (code != 0 and "postcondition" in log.lower()
-                  and re.search(r"verification results::\s*1 verified,\s*1 errors", log))
+                  and re.search(r"verification results::\s*2 verified,\s*1 errors", log))
         ev["mutations"][name] = "REJECTED" if passed else "FAIL"
         save()
         if not passed:
@@ -588,6 +669,7 @@ def main():
                      "use vstd::arithmetic::mul::*;\nverus! {\n"
                      + old_arithmetic + "\n" + old_metadata + "\n" + projected + "\n\n"
                      + extract_guest(guest, crate) + "\n\n" + location_decl(ref) + "\n\n"
+                     + (CONTROL_SPECS if crate == "janus-ref" else "") + "\n"
                      + extract_effects(lib, STATE_NAMES[crate], STATE_CONTRACTS) + "\n}\n")
         # Verus's generated enum projection functions require public symbols.
         # This widens visibility in the verification translation only.

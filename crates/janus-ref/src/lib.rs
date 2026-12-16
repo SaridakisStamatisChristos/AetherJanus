@@ -6,6 +6,7 @@ use fixed_width::Arithmetic;
 use guest_ops::{BinaryOp, UnaryOp};
 use janus_ir::decode::{DecodeError, Reader};
 use janus_ir::{exact, sha256, Instr, Value, VerifiedProgram, EXACT_LIMITS, EXACT_VERSION};
+use metadata::finish;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -166,6 +167,47 @@ fn apply_step_metadata(
 fn consume_tape_cursor(cursor: &mut u64, writes: &mut Vec<(Location, Value)>) {
     *cursor += 1;
     ordered_push(writes, (Location::Cursor, Value::U64(*cursor)));
+}
+
+fn read_control_bool(
+    registers: &[Value],
+    reads: &mut Vec<(Location, Value)>,
+    reg: u32,
+) -> Result<bool, Error> {
+    if reg as usize >= registers.len() {
+        return Err(Error::Invariant);
+    }
+    let Value::Bool(c) = &registers[reg as usize] else {
+        return Err(Error::Invariant);
+    };
+    let c = *c;
+    ordered_push(reads, (Location::Register(reg), Value::Bool(c)));
+    Ok(c)
+}
+
+fn execute_control(
+    instr: &Instr,
+    registers: &[Value],
+    reads: &mut Vec<(Location, Value)>,
+    origin: (u32, u64, u64),
+) -> Result<(u32, u64, u64, Status), Error> {
+    let (pc, step, fuel) = origin;
+    let next = pc.checked_add(1).ok_or(Error::Limit)?;
+    let (proposed, intrinsic) = match instr {
+        Instr::Nop { .. } => (next, Status::Running),
+        Instr::Jmp { target } => (*target, Status::Running),
+        Instr::Br { cond, yes, no } => {
+            let c = read_control_bool(registers, reads, *cond)?;
+            (select_operand(c, *yes, *no), Status::Running)
+        }
+        Instr::Assert { cond } => {
+            let c = read_control_bool(registers, reads, *cond)?;
+            (next, assertion_status(c))
+        }
+        Instr::Halt { .. } => (next, Status::Halted),
+        _ => return Err(Error::Invariant),
+    };
+    finish(pc, proposed, step, fuel, intrinsic)
 }
 
 pub struct Machine {
@@ -431,8 +473,9 @@ impl Machine {
             emitted: None,
             status: Status::Running,
         };
-        let mut next_pc = s.pc + 1;
+        let next_pc = s.pc + 1;
         let mut status = Status::Running;
+        let mut control = None;
         macro_rules! read {
             ($r:expr) => {{
                 let r = $r;
@@ -449,7 +492,14 @@ impl Machine {
         }
         use Instr::*;
         match i.clone() {
-            Nop { .. } => {}
+            Nop { .. } | Jmp { .. } | Br { .. } | Assert { .. } | Halt { .. } => {
+                control = Some(execute_control(
+                    i,
+                    &s.registers,
+                    &mut e.reads,
+                    (s.pc, s.step, s.fuel),
+                ));
+            }
             Const { dst, value } => write!(dst, value),
             Mov { dst, src } => {
                 let v = read!(src);
@@ -554,20 +604,6 @@ impl Machine {
                 ordered_push(&mut n.output, t.clone());
                 e.emitted = Some(t);
             }
-            Jmp { target } => next_pc = target,
-            Br { cond, yes, no } => {
-                let Value::Bool(c) = read!(cond) else {
-                    return Err(Error::Invariant);
-                };
-                next_pc = select_operand(c, yes, no);
-            }
-            Assert { cond } => {
-                let Value::Bool(c) = read!(cond) else {
-                    return Err(Error::Invariant);
-                };
-                status = assertion_status(c);
-            }
-            Halt { .. } => status = Status::Halted,
         }
         apply_step_metadata(
             &mut n.pc,
@@ -575,7 +611,10 @@ impl Machine {
             &mut n.fuel,
             &mut n.status,
             &mut e.status,
-            metadata::finish(s.pc, next_pc, s.step, s.fuel, status),
+            match control {
+                Some(result) => result,
+                None => metadata::finish(s.pc, next_pc, s.step, s.fuel, status),
+            },
         )?;
         if n.dynamic_bytes() > 32 * 1024 * 1024 {
             return Err(Error::Limit);
