@@ -111,6 +111,18 @@ fn tag(t: Ty) -> u8 {
 /// Bounded unrolling for the fixed-width v1 core.
 /// Exact-number v2 programs and excessive resources fail closed.
 pub fn encode(p: &Problem, limits: Limits, upper: Option<inverse::Key>) -> Result<String, Error> {
+    encode_inner(p, limits, upper, true)
+}
+/// Diagnostic transition constraints, including unsuccessful and unreachable candidates.
+pub fn encode_execution(p: &Problem, limits: Limits) -> Result<String, Error> {
+    encode_inner(p, limits, None, false)
+}
+fn encode_inner(
+    p: &Problem,
+    limits: Limits,
+    upper: Option<inverse::Key>,
+    require_goal: bool,
+) -> Result<String, Error> {
     let code = p.program().program();
     let root = p.root();
     if code.format != VERSION
@@ -138,6 +150,7 @@ pub fn encode(p: &Problem, limits: Limits, upper: Option<inverse::Key>) -> Resul
     let mut s = String::from("(set-logic ALL)\n");
     let mut costs = vec!["0".to_string(), "0".to_string()];
     let mut rank = "0".to_string();
+    let mut reached = vec!["true".to_string()];
     for (i, d) in p.manifest().domains.iter().enumerate() {
         let c = format!("c{i}");
         writeln!(
@@ -154,7 +167,7 @@ pub fn encode(p: &Problem, limits: Limits, upper: Option<inverse::Key>) -> Resul
         rank = format!("(+ (* {rank} {}) {c})", d.choices.len());
         // A selected edit is required to occur on a running boundary; no-change is exempt.
         if d.step - root.step >= root.fuel {
-            writeln!(s, "(assert (= {c} 0))").unwrap();
+            reached.push(eq(&c, "0"));
         }
     }
     define(&mut s, "cost", "Int", &format!("(+ {})", costs.join(" ")));
@@ -206,10 +219,14 @@ pub fn encode(p: &Problem, limits: Limits, upper: Option<inverse::Key>) -> Resul
             let mut value = format!("r{t}_{r}");
             for (i, d) in p.manifest().domains.iter().enumerate() {
                 if d.step == root.step + t && d.target == Location::Register(r as u32) {
-                    writeln!(s, "(assert (or (= c{i} 0) {running}))").unwrap();
+                    reached.push(format!("(or (= c{i} 0) {running})"));
                     for (j, ch) in d.choices.iter().enumerate().skip(1) {
                         if let Choice::Set { value: v, .. } = ch {
-                            value = ite(&eq(&format!("c{i}"), &j.to_string()), &val(v)?, &value);
+                            value = ite(
+                                &format!("(and {running} (= c{i} {j}))"),
+                                &val(v)?,
+                                &value,
+                            );
                         }
                     }
                 }
@@ -220,12 +237,16 @@ pub fn encode(p: &Problem, limits: Limits, upper: Option<inverse::Key>) -> Resul
         for (i, d) in p.manifest().domains.iter().enumerate() {
             if d.step == root.step + t {
                 if let Location::Heap(idx) = d.target {
-                    writeln!(s, "(assert (or (= c{i} 0) {running}))").unwrap();
+                    reached.push(format!("(or (= c{i} 0) {running})"));
                     let addr = bv(u64::from(idx));
                     let mut value = select(&edited_heap, &addr);
                     for (j, ch) in d.choices.iter().enumerate().skip(1) {
                         if let Choice::Set { value: v, .. } = ch {
-                            value = ite(&eq(&format!("c{i}"), &j.to_string()), &val(v)?, &value);
+                            value = ite(
+                                &format!("(and {running} (= c{i} {j}))"),
+                                &val(v)?,
+                                &value,
+                            );
                         }
                     }
                     edited_heap = store(&edited_heap, &addr, &value);
@@ -521,12 +542,16 @@ pub fn encode(p: &Problem, limits: Limits, upper: Option<inverse::Key>) -> Resul
         .map(|x| eq(&format!("st{t}"), &status(*x).to_string()))
         .collect::<Vec<_>>()
         .join(" ");
-    writeln!(
-        s,
-        "(assert (or {allowed}))\n(assert {})",
-        stack.pop().ok_or(Error::Unsupported)?
-    )
-    .unwrap();
+    define(&mut s, "eligible", "Bool", &format!("(and true {})", reached.join(" ")));
+    define(
+        &mut s,
+        "accepted",
+        "Bool",
+        &format!("(and eligible (or {allowed}) {})", stack.pop().ok_or(Error::Unsupported)?),
+    );
+    if require_goal {
+        writeln!(s, "(assert accepted)").unwrap();
+    }
     if s.len() > limits.max_bytes {
         return Err(Error::Limit);
     }
@@ -553,4 +578,33 @@ pub fn check_candidate(
         }),
         _ => None,
     })
+}
+
+/// Diagnostic reference snapshot; does not authorize or certify a solver model.
+/// Selected edits after a terminal state remain pending, exactly as in inverse search.
+pub fn reference_snapshot(
+    p: &Problem,
+    choices: &[usize],
+    max_steps: u64,
+) -> Result<(janus_ref::State, bool, bool), Error> {
+    let schedule = p.schedule(choices).map_err(|_| Error::InvalidCandidate)?;
+    let m = janus_ref::Machine::new(p.program().clone(), p.tape().to_vec())
+        .map_err(|_| Error::InvalidCandidate)?;
+    let mut s = p.root().clone();
+    let mut pending = schedule.iter().peekable();
+    while s.status == Status::Running {
+        if let Some((&step, edits)) = pending.peek().copied() {
+            if step == s.step {
+                s = m.intervene(&s, edits).map_err(|_| Error::Limit)?;
+                pending.next();
+            }
+        }
+        if s.step - p.root().step >= max_steps {
+            return Err(Error::Limit);
+        }
+        s = m.step(&s).map_err(|_| Error::Limit)?.0;
+    }
+    let eligible = pending.peek().is_none();
+    let accepted = eligible && p.satisfies(&s);
+    Ok((s, eligible, accepted))
 }
