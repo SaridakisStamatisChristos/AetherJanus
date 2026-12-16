@@ -150,16 +150,16 @@
     ]
   },
   "pending_candidate": {
-    "base": "ee99f3f66c3204e5fda7ed748d7c74a61bea2e59",
-    "status": "UNQUALIFIED end-to-end transition bridge and concrete diagnostic oracle",
+    "base": "d8c7578b998a5a37b3f904b52249dfdfaee000cd",
+    "status": "UNQUALIFIED",
     "submitted_production_targets": 111,
-    "submitted_composition_obligations": 37,
-    "verified_baseline": {
-      "run": 49888547999,
-      "production": 111,
-      "mutations": 111,
-      "composition": 35
-    }
+    "submitted_composition_obligations": 39,
+    "concrete_audit_tests": "all opcode forms, alternate roots, sparse deletion, exact arithmetic, tape faults, distance rejection",
+    "prior_failure": {
+      "run": 49892585068,
+      "reason": "quantifier trigger did not cover prior"
+    },
+    "remaining": "Concrete universally quantified engine and persistent-state refinement; finite tests do not discharge this premise."
   },
   "active_objective": "Omega Core — consolidated three-batch candidate"
 }

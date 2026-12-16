@@ -819,6 +819,128 @@ impl Vm {
 mod replay_core_tests {
     use super::*;
 
+    // Exercise actual recorder, eligibility, persistent patch, optimized
+    // expansion, fresh VM and independent reference at every admitted prefix.
+    #[test]
+    fn replay_end_to_end_opcode_and_alternate_root_matrix() {
+        use janus_ir::assembly;
+
+        let preamble = ".reg a i64\n.reg b i64\n.reg dst i64\n.reg flag bool\n.reg idx u64\n.reg spare i64\n.heap i64 4 0\n.channel x i64\n";
+        let programs = [
+            "nop",
+            "const dst, 9",
+            "mov dst, a",
+            "add dst, a, b",
+            "sub dst, a, b",
+            "mul dst, a, b",
+            "div dst, a, b",
+            "rem dst, a, b",
+            "neg dst, a",
+            "and dst, a, b",
+            "or dst, a, b",
+            "xor dst, a, b",
+            "not dst, a",
+            "shl dst, a, idx",
+            "shr dst, a, idx",
+            "eq flag, a, b",
+            "ne flag, a, b",
+            "lt flag, a, b",
+            "le flag, a, b",
+            "gt flag, a, b",
+            "ge flag, a, b",
+            "select dst, flag, a, b",
+            "load dst, idx",
+            "store idx, a",
+            "read dst, x",
+            "emit x, a",
+            "jmp end",
+            "br flag, end, other\nother:\nnop",
+            "assert flag",
+            "halt",
+            "store idx, a\nload dst, idx\nconst a, 0\nstore idx, a\nload dst, idx\nemit x, dst",
+        ];
+        for code in programs {
+            let source = format!("{preamble}{code}\nend:\nhalt");
+            let vm = Vm::new(
+                assembly::compile(&source).unwrap(),
+                vec![Item {
+                    channel: 0,
+                    value: Value::I64(13),
+                }],
+            )
+            .unwrap();
+            for a in [i64::MIN, -1, 0, 7, i64::MAX] {
+                for b in [0, 1, -1] {
+                    for idx in [0, 3, 64] {
+                        let registers = vec![
+                            Value::I64(a),
+                            Value::I64(b),
+                            Value::I64(0),
+                            Value::Bool(a != 0),
+                            Value::U64(idx),
+                            Value::I64(0),
+                        ];
+                        let root = vm
+                            .initial(
+                                Some(registers),
+                                BTreeMap::from([(0, Value::I64(5))]),
+                                16,
+                            )
+                            .unwrap();
+                        let alternate = vm
+                            .intervene(&root, &[(Location::Register(5), Value::I64(91))])
+                            .unwrap();
+                        for cap in [1, 2, 8] {
+                            let (_, segment) = vm.record(&root, cap).unwrap();
+                            assert!(vm.matches(&alternate, &segment, cap).unwrap());
+                            vm.audit_replay(&root, &segment, cap).unwrap();
+                            vm.audit_replay(&alternate, &segment, cap).unwrap();
+                            let replayed = vm.apply_final(&alternate, &segment, cap).unwrap();
+                            assert_eq!(replayed.snapshot().registers[5], Value::I64(91));
+                            assert!(!vm
+                                .matches(&alternate, &segment, segment.len() - 1)
+                                .unwrap());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn replay_end_to_end_exact_arithmetic_and_tape_faults() {
+        use janus_ir::assembly;
+
+        for (ty, a, b) in [
+            ("bigint", "123456789012345678901234567890", "3"),
+            ("rational", "17/3", "2/5"),
+        ] {
+            let source = format!(
+                ".reg a {ty}\n.reg b {ty}\n.reg c {ty}\n.reg spare {ty}\n.heap {ty} 1 {zero}\n.channel x {ty}\nconst a, {a}\nconst b, {b}\nadd c, a, b\nmul c, c, b\ndiv c, c, b\nneg c, c\nemit x, c\nhalt",
+                zero = if ty == "bigint" { "0" } else { "0/1" }
+            );
+            let vm = Vm::new(assembly::compile(&source).unwrap(), vec![]).unwrap();
+            let root = vm.initial(None, BTreeMap::new(), 16).unwrap();
+            for cap in 1..=8 {
+                let (_, segment) = vm.record(&root, cap).unwrap();
+                vm.audit_replay(&root, &segment, cap).unwrap();
+            }
+        }
+        let source = ".reg a i64\n.heap i64 0 0\n.channel x i64\n.channel y i64\nread a, x\nhalt";
+        for tape in [
+            vec![],
+            vec![Item {
+                channel: 1,
+                value: Value::I64(42),
+            }],
+        ] {
+            let vm = Vm::new(assembly::compile(source).unwrap(), tape).unwrap();
+            let root = vm.initial(None, BTreeMap::new(), 2).unwrap();
+            let (_, segment) = vm.record(&root, 2).unwrap();
+            vm.audit_replay(&root, &segment, 2).unwrap();
+        }
+    }
+
     #[test]
     fn replay_expansion_order_and_first_error() {
         let trace = replay_expand_fold(0i32, &[2, 4, 8], |state, amount| {

@@ -138,46 +138,107 @@ proof fn expansion_failure_sticky<S,T,E,X>(
 
 
 CORE_THEOREMS = """
- // Ordered transition refinement: a local correspondence on each reached
- // prefix implies equality of the complete traces, including first errors.
+// The only quantified variable is the prefix length. The prior trace is
+// obtained from the expansion specification, not independently quantified.
+spec fn replay_local_match<S,T,E,X>(
+    entry:S, prior:Result<Seq<(S,E)>,X>, template:T,
+    recorded:spec_fn(S,T)->Result<(S,E),X>,
+    fresh:spec_fn(S,T)->Result<(S,E),X>,
+) -> bool {
+    match prior {
+        Err(_) => true,
+        Ok(trace) => {
+            let state = if trace.len()==0 { entry } else { trace.last().0 };
+            recorded(state,template) == fresh(state,template)
+        },
+    }
+}
+
 proof fn replay_transition_refinement<S,T,E,X>(
     entry:S, templates:Seq<T>,
     recorded:spec_fn(S,T)->Result<(S,E),X>,
     fresh:spec_fn(S,T)->Result<(S,E),X>,
 )
-    requires forall |i:int, prior:Seq<(S,E)>|
-        0 <= i < templates.len()
-        && #[trigger] expand_prefix(entry,templates.take(i),recorded) == Ok(prior)
-        ==> recorded(if prior.len()==0 { entry } else { prior.last().0 },templates[i])
-            == fresh(if prior.len()==0 { entry } else { prior.last().0 },templates[i]),
+    requires forall |i:int| 0 <= i < templates.len() ==>
+        replay_local_match(entry,#[trigger] expand_prefix(entry,templates.take(i),recorded),
+                           templates[i],recorded,fresh),
     ensures expand_prefix(entry,templates,recorded) == expand_prefix(entry,templates,fresh),
     decreases templates.len(),
 {
     if templates.len()>0 {
         let shorter=templates.drop_last();
-        assert forall |i:int, prior:Seq<(S,E)>|
-            0 <= i < shorter.len()
-            && #[trigger] expand_prefix(entry,shorter.take(i),recorded) == Ok(prior)
-            implies recorded(if prior.len()==0 { entry } else { prior.last().0 },shorter[i])
-                == fresh(if prior.len()==0 { entry } else { prior.last().0 },shorter[i]) by {
+        assert forall |i:int| 0 <= i < shorter.len() implies
+            replay_local_match(entry,#[trigger] expand_prefix(entry,shorter.take(i),recorded),
+                               shorter[i],recorded,fresh) by {
             assert(shorter.take(i) =~= templates.take(i));
             assert(shorter[i]==templates[i]);
+            assert(replay_local_match(entry,expand_prefix(entry,templates.take(i),recorded),
+                                      templates[i],recorded,fresh));
         }
         replay_transition_refinement(entry,shorter,recorded,fresh);
+        let i=templates.len() as int-1;
+        assert(templates.take(i) =~= shorter);
+        assert(templates[i]==templates.last());
+        assert(replay_local_match(entry,expand_prefix(entry,shorter,recorded),
+                                  templates.last(),recorded,fresh));
+        reveal_with_fuel(expand_prefix,2);
         match expand_prefix(entry,shorter,recorded) {
             Err(_) => {},
             Ok(prior) => {
-                let i=templates.len() as int-1;
-                assert(templates.take(i) =~= shorter);
-                assert(templates[i]==templates.last());
-                assert(recorded(if prior.len()==0 { entry } else { prior.last().0 },templates[i])
-                    == fresh(if prior.len()==0 { entry } else { prior.last().0 },templates[i]));
+                let state = if prior.len()==0 { entry } else { prior.last().0 };
+                assert(recorded(state,templates.last()) == fresh(state,templates.last()));
             },
         }
-        reveal_with_fuel(expand_prefix,2);
     }
 }
 
+// Full extensional map equality, not merely a selected query key.
+// The map view represents logical guest values; sparse deletion is projected
+// separately, because an absent heap cell denotes the declared default.
+spec fn replay_final_overlay<K,V>(entry:Map<K,V>, writes:Map<K,V>) -> Map<K,V> {
+    Map::new(|k:K| entry.dom().contains(k) || writes.dom().contains(k),
+             |k:K| if writes.dom().contains(k) { writes[k] } else { entry[k] })
+}
+
+proof fn replay_final_map_correspondence<K,V>(
+    source:Map<K,V>, alternate:Map<K,V>, events:Seq<(K,bool,V)>,
+)
+    requires replay_valid_trace(source,events), replay_agrees(alternate,replay_summary(events).0),
+    ensures replay_valid_trace(alternate,events),
+        replay_fresh_map(alternate,events) =~=
+            replay_final_overlay(alternate,replay_summary(events).1),
+{
+    replay_trace_substitution(source,alternate,events);
+    let sequential=replay_fresh_map(alternate,events);
+    let overlay=replay_final_overlay(alternate,replay_summary(events).1);
+    assert forall |k:K| #[trigger] sequential.dom().contains(k) == overlay.dom().contains(k) by {
+        replay_map_overlay(alternate,events,k);
+    }
+    assert forall |k:K| #[trigger] sequential.dom().contains(k) implies sequential[k]==overlay[k] by {
+        replay_map_overlay(alternate,events,k);
+    }
+    assert(sequential =~= overlay);
+}
+
+// A sparse heap replacement by its default deletes the cell without
+// changing its logical value; non-target keys remain unchanged.
+spec fn replay_logical_heap<K,V>(heap:Map<K,V>,key:K,default:V) -> V {
+    if heap.dom().contains(key) { heap[key] } else { default }
+}
+
+proof fn replay_sparse_default_correspondence<K,V>(
+    heap:Map<K,V>, key:K, value:V, default:V, query:K,
+)
+    ensures replay_logical_heap(map_replace(heap,key,
+                if value==default { None } else { Some(value) }),query,default)
+            == if query==key { value } else { replay_logical_heap(heap,query,default) },
+{
+    if query==key {
+        if value==default {} else {}
+    } else {
+        if value==default {} else {}
+    }
+}
 
 spec fn register_entry<T>(before:Seq<T>, after:Seq<T>, forward:bool) -> Seq<T> {
     if forward { before } else { after }
@@ -413,7 +474,7 @@ def verify_composition(args,out,manifest,save,replay_lemmas,replay_composition,r
     proofs=re.findall(r"(?m)^proof fn (\w+)", generated)
     recursive_specs=["replay_last_write","replay_sequential_cell","replay_summary","replay_fresh_map",
                      "replay_valid_trace","reg_fold","reg_diff","heap_fold","prefix_added","expand_prefix"]
-    if len(proofs)!=27 or len(set(proofs))!=27:
+    if len(proofs)!=29 or len(set(proofs))!=29:
         raise ValueError("core theorem inventory drift")
     ev={"generated_sha256":arithmetic.digest(target.read_bytes()),"functions":[],
         "positive":"NOT_RUN","mutations":{},"proofs":proofs,"recursive_specifications":recursive_specs,
