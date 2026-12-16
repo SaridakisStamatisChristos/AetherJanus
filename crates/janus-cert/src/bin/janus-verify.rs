@@ -17,12 +17,18 @@ fn main() -> ExitCode {
     };
     match verify(BufReader::new(file), Limits::default(), None) {
         Verdict::Verified(v) => {
-            println!("verified {:?} cardinality={} records={} reference_steps={}", v.claim, v.cardinality, v.records, v.guest_steps);
-            let digest: String = v.problem_digest.iter().fold(String::with_capacity(64), |mut s, b| {
-                use std::fmt::Write;
-                write!(&mut s, "{b:02x}").expect("String write");
-                s
-            });
+            println!(
+                "verified {:?} cardinality={} records={} reference_steps={}",
+                v.claim, v.cardinality, v.records, v.guest_steps
+            );
+            let digest: String =
+                v.problem_digest
+                    .iter()
+                    .fold(String::with_capacity(64), |mut s, b| {
+                        use std::fmt::Write;
+                        write!(&mut s, "{b:02x}").expect("String write");
+                        s
+                    });
             println!("problem_digest={digest}");
             ExitCode::SUCCESS
         }
