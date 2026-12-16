@@ -302,7 +302,10 @@ impl Archive {
     }
     pub fn encode(&self, limits: ArchiveLimits) -> AResult<Vec<u8>> {
         let h = &self.history;
-        if h.objects.len() > limits.max_objects || self.names.len() > limits.max_branches {
+        if h.objects.len() > limits.max_objects
+            || self.names.len() > limits.max_branches
+            || h.objects.len().saturating_sub(1) > limits.max_replay
+        {
             return Err(ArchiveError::Limit);
         }
         let mut out = MAGIC.to_vec();
@@ -363,7 +366,13 @@ impl Archive {
             return Err(ArchiveError::Limit);
         }
         out.extend((self.certificates.len() as u64).to_be_bytes());
+        let mut remaining = limits.max_replay.saturating_sub(h.objects.len().saturating_sub(1)) as u64;
         for (id, data) in &self.certificates {
+            let (actual, steps) = self.check_certificate(data, remaining)?;
+            if actual != *id {
+                return Err(ArchiveError::Invalid);
+            }
+            remaining = remaining.checked_sub(steps).ok_or(ArchiveError::Limit)?;
             out.extend(id);
             bytes(&mut out, data, limits.max_bytes)?;
         }
