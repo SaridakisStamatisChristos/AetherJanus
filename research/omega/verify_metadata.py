@@ -103,10 +103,12 @@ def mutate(generated, name):
     begin = generated.index(f"pub(crate) fn {name}(")
     end = generated.index("\n}", begin) + 2
     func = generated[begin:end]
+    body_start = func.index("\n{\n") + 3
+    contract, body = func[:body_start], func[body_start:]
     old, new = MUTATIONS[name]
-    if func.count(old) != 1:
+    if body.count(old) != 1:
         raise ValueError(f"mutation site drift: {name}")
-    return generated[:begin] + func.replace(old, new) + generated[end:]
+    return generated[:begin] + contract + body.replace(old, new) + generated[end:]
 
 
 def main():

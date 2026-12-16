@@ -1,0 +1,28 @@
+{
+  "source_revision": "ba774b80491d02e159659039a9f8d9820a0adeb5",
+  "run": 49806376360,
+  "job": 153451450372,
+  "artifact": 17003883756,
+  "zip_sha256": "ce836ad1386e604049a0cdd0f628786b002c56f344fceac3846b93bc5cbccf81",
+  "llbc_sha256": "202b430b085213e7c1a6f4f59267ce4c194f39a58f2e47077776738f17de91e3",
+  "llbc_bytes": 23359007,
+  "zip_crc_integrity": "PASS",
+  "charon_version": "0.1.343",
+  "crate": "janus_ref",
+  "preset": "Aeneas",
+  "has_errors": false,
+  "function_entries": 743,
+  "successful_function_declarations": 482,
+  "local_successful_functions": 205,
+  "local_structured_bodies": 205,
+  "all_structured_bodies": 207,
+  "opaque_bodies": 270,
+  "intrinsic_bodies": 5,
+  "foreign_successful_functions": 275,
+  "limitations": [
+    "Counts are of decoded successful declarations, not complete Rust source coverage; remaining 261 entries require classification.",
+    "No Aeneas translation, checked dependency semantics, or implementation proof inferred.",
+    "Artifact uses older source revision; metadata helpers not included.",
+    "Miri sysroot fallback present."
+  ]
+}
