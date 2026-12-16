@@ -366,7 +366,9 @@ impl Archive {
             return Err(ArchiveError::Limit);
         }
         out.extend((self.certificates.len() as u64).to_be_bytes());
-        let mut remaining = limits.max_replay.saturating_sub(h.objects.len().saturating_sub(1)) as u64;
+        let mut remaining = limits
+            .max_replay
+            .saturating_sub(h.objects.len().saturating_sub(1)) as u64;
         for (id, data) in &self.certificates {
             let (actual, steps) = self.check_certificate(data, remaining)?;
             if actual != *id {
