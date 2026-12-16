@@ -601,8 +601,23 @@ fn generated_suite(program_count: usize, all_policies: bool) {
         let vm = Vm::new(p.clone(), tape.clone()).unwrap();
         let mut engines = Vec::new();
         if all_policies {
-            for policy in [janus_vm::reuse::Policy::Off, janus_vm::reuse::Policy::Exact, janus_vm::reuse::Policy::Footprint, janus_vm::reuse::Policy::Adaptive] {
-                engines.push(janus_vm::reuse::Engine::new(Vm::new(p.clone(),tape.clone()).unwrap(),janus_vm::reuse::Config {policy,segment_cap:16,..Default::default()}).unwrap());
+            for policy in [
+                janus_vm::reuse::Policy::Off,
+                janus_vm::reuse::Policy::Exact,
+                janus_vm::reuse::Policy::Footprint,
+                janus_vm::reuse::Policy::Adaptive,
+            ] {
+                engines.push(
+                    janus_vm::reuse::Engine::new(
+                        Vm::new(p.clone(), tape.clone()).unwrap(),
+                        janus_vm::reuse::Config {
+                            policy,
+                            segment_cap: 16,
+                            ..Default::default()
+                        },
+                    )
+                    .unwrap(),
+                );
             }
         }
         for root_index in 0..4 {
@@ -633,58 +648,83 @@ fn generated_suite(program_count: usize, all_policies: bool) {
                     let mut at = 0;
                     while r.status() == Status::Running {
                         let span = e.advance(&r, cap).unwrap();
-                        for (next,event) in span.expand(e.vm()).unwrap() {
+                        for (next, event) in span.expand(e.vm()).unwrap() {
                             assert_eq!(event,t.events[at], "seed=0xd1ffec7 program={program_index} root={root_index} event={at}");
                             at += 1;
                             assert_eq!(next.snapshot(),t.states[at], "seed=0xd1ffec7 program={program_index} root={root_index} boundary={at}");
                         }
                         r = span.end().clone();
-                        assert_eq!(r.snapshot(),t.states[at]);
+                        assert_eq!(r.snapshot(), t.states[at]);
                     }
-                    assert_eq!(at,t.events.len());
+                    assert_eq!(at, t.events.len());
                 }
             }
             instructions_checked += check_run(&reference, &vm, s, cap);
         }
     }
     println!("L2 generated_programs={program_count} runs={} logical_boundaries={instructions_checked} all_policies={all_policies}",program_count*4);
-    assert!(instructions_checked >= program_count*4);
+    assert!(instructions_checked >= program_count * 4);
 }
 
 #[test]
 fn exhaustive_small_boolean_machines() {
     let instructions = [
         Nop {},
-        Not { dst:0, src:0 },
-        Not { dst:1, src:0 },
-        And { dst:0, lhs:0, rhs:1 },
-        Or { dst:1, lhs:0, rhs:1 },
-        Xor { dst:0, lhs:0, rhs:1 },
-        Br {cond:0, yes:0, no:2},
-        Assert {cond:1},
+        Not { dst: 0, src: 0 },
+        Not { dst: 1, src: 0 },
+        And {
+            dst: 0,
+            lhs: 0,
+            rhs: 1,
+        },
+        Or {
+            dst: 1,
+            lhs: 0,
+            rhs: 1,
+        },
+        Xor {
+            dst: 0,
+            lhs: 0,
+            rhs: 1,
+        },
+        Br {
+            cond: 0,
+            yes: 0,
+            no: 2,
+        },
+        Assert { cond: 1 },
         Halt {},
     ];
     let mut cases = 0;
     for a in &instructions {
         for b in &instructions {
-            let p = VerifiedProgram::verify(Program{
-                format:VERSION.into(), registers:vec![Ty::Bool;2],
-                heap:Heap{ty:Ty::Bool,capacity:0,default:V::Bool(false)},
-                channels:vec![],instructions:vec![a.clone(),b.clone(),Halt{}],
-            }).unwrap();
-            let m = Machine::new(p.clone(),vec![]).unwrap();
-            let v = Vm::new(p,vec![]).unwrap();
-            for x in [false,true] {
-                for y in [false,true] {
+            let p = VerifiedProgram::verify(Program {
+                format: VERSION.into(),
+                registers: vec![Ty::Bool; 2],
+                heap: Heap {
+                    ty: Ty::Bool,
+                    capacity: 0,
+                    default: V::Bool(false),
+                },
+                channels: vec![],
+                instructions: vec![a.clone(), b.clone(), Halt {}],
+            })
+            .unwrap();
+            let m = Machine::new(p.clone(), vec![]).unwrap();
+            let v = Vm::new(p, vec![]).unwrap();
+            for x in [false, true] {
+                for y in [false, true] {
                     for fuel in 0..=4 {
-                        let root=m.initial(Some(vec![V::Bool(x),V::Bool(y)]),BTreeMap::new(),fuel).unwrap();
-                        check_run(&m,&v,root,2);
-                        cases+=1;
+                        let root = m
+                            .initial(Some(vec![V::Bool(x), V::Bool(y)]), BTreeMap::new(), fuel)
+                            .unwrap();
+                        check_run(&m, &v, root, 2);
+                        cases += 1;
                     }
                 }
             }
         }
     }
-    assert_eq!(cases,1620);
+    assert_eq!(cases, 1620);
     println!("L2 bounded_boolean_programs=81 roots={cases} fuel=0..4");
 }
