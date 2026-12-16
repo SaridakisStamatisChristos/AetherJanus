@@ -383,7 +383,9 @@ impl PersistentState {
                     }
                     let old = next.heap_cell(i).map_or(0, |x| x.dynamic_bytes());
                     let value = (v != &heap_default).then(|| v.clone());
-                    bytes += next.heap.patch_cell(&mut next.dynamic_bytes, i, value, old)?;
+                    bytes += next
+                        .heap
+                        .patch_cell(&mut next.dynamic_bytes, i, value, old)?;
                 }
                 Location::Cursor => {
                     let Value::U64(c) = v else {

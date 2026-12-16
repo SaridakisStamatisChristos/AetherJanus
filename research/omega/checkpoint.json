@@ -7,7 +7,7 @@
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
   "phase": "All three batches submitted together for combined qualification; not qualified",
-  "next_action": "Inspect consolidated CI once; repair all independent failures as one increment. Do not mark any batch closed until its caller/correspondence and acceptance gates are established.",
+  "next_action": "Inspect the combined repaired CI. Diagnose any remaining actual deductive or count failures together; all caller invariants and theorem scope limitations remain explicit.",
   "merge_authorized": false,
   "release_authorized": false,
   "verified_scope": "92 production bodies; 12 mathematical replay proof functions and 5 recursive termination obligations. Actual recorder and trie correspondence newly submitted.",
@@ -150,17 +150,23 @@
     ]
   },
   "pending_candidate": {
-    "base": "4837e42de855b7e1056f8b356cf4d3c1230e40ce",
+    "base": "7809dff8274104ec1c908d7260a70d0a69d5ebf1",
     "submitted_production_targets": 111,
-    "status": "UNQUALIFIED; complete staged storage and history increments plus replay expansion/budget and conditional core composition; actual caller and full semantics gaps remain",
+    "status": "UNQUALIFIED; consolidated repair of all observed parser/trigger/formatting failures, no weakened proof contract or mutation gate",
     "prior_failure": {
-      "run": 49841183178,
-      "trie": "15 verified, 0 errors; mutation anchor ambiguity",
+      "run": 49854252834,
+      "trie": "18 verified, 0 errors; mutations passed",
       "materialization": "6 verified, 0 errors; mutations passed",
       "recorder": "6 verified, 0 errors; mutation passed",
       "bridge": "6 verified, 0 errors",
-      "strict": "success",
-      "lean": "success"
+      "composition": "17 verified, 0 errors",
+      "history": "five groups rejected duplicate module broadcast declarations",
+      "expansion": "ghost parameter syntax",
+      "core_composition": "missing quantifier trigger",
+      "strict": "rustfmt only",
+      "lean": "success",
+      "kernel": "success",
+      "native_python": "success"
     }
   },
   "active_objective": "Omega Core — consolidated three-batch candidate"

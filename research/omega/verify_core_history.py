@@ -19,8 +19,10 @@ use vstd::laws_cmp::{obeys_cmp, obeys_cmp_concrete_eq};
 use vstd::pervasive::obeys_clone_eq;
 use vstd::std_specs::btree::{btree_map_inv, borrowed_key_ordering_matches};
 verus! {
-broadcast use vstd::std_specs::btree::group_btree_axioms;
-broadcast use vstd::laws_eq::lemma_ref_obeys_concrete_eq;
+broadcast use {
+    vstd::std_specs::btree::group_btree_axioms,
+    vstd::laws_eq::lemma_ref_obeys_concrete_eq,
+};
 """
 
 

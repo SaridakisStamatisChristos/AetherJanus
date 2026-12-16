@@ -727,9 +727,21 @@ mod omega_delta_tests {
         let mut nodes = vec![10];
         let mut heads = vec![0, 0];
         let mut used = 1;
-        assert!(!history_publish(&mut nodes, &mut heads, &mut used, 2, (11, 1, 2)));
+        assert!(!history_publish(
+            &mut nodes,
+            &mut heads,
+            &mut used,
+            2,
+            (11, 1, 2)
+        ));
         assert_eq!(nodes, vec![10]);
-        assert!(history_publish(&mut nodes, &mut heads, &mut used, 1, (11, 1, 2)));
+        assert!(history_publish(
+            &mut nodes,
+            &mut heads,
+            &mut used,
+            1,
+            (11, 1, 2)
+        ));
         assert_eq!(heads, vec![0, 1]);
         assert_eq!(history_fork_branch(&mut heads, 0, 3), Some(2));
         assert_eq!(history_fork_branch(&mut heads, 1, 3), None);

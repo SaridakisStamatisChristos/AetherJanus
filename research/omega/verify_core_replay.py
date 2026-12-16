@@ -44,7 +44,7 @@ def verify_expansion(args, out, manifest, save):
         raise ValueError("actual budget caller drift")
     sig, body = split_function(source,"replay_expand_fold")
     # The ghost transition is a logical input only; erased from execution.
-    sig = replace_once(sig, "    apply: F,\n", "    apply: F,\n    ghost transition: spec_fn(S,T) -> Result<(S,E),X>,\n")
+    sig = replace_once(sig, "    apply: F,\n", "    apply: F,\n    Ghost(transition): Ghost<spec_fn(S,T) -> Result<(S,E),X>>,\n")
     sig = replace_once(sig," -> Result<Vec<(S, E)>, X>", " -> (out: Result<Vec<(S, E)>, X>)")
     body = replace_once(body,"    let mut out = Vec::with_capacity(templates.len());","""
     let ghost initial = state;
@@ -144,7 +144,7 @@ proof fn register_update_inverse<T>(before:Seq<T>, index:int, replacement:T)
     ensures before.update(index,replacement).update(index,before[index]) =~= before,
 {
     let restored = before.update(index,replacement).update(index,before[index]);
-    assert forall |i:int| 0 <= i < before.len() implies restored[i] == before[i] by {
+    assert forall |i:int| 0 <= i < before.len() implies #[trigger] restored[i] == before[i] by {
         if i == index {} else {}
     }
 }
@@ -155,7 +155,7 @@ proof fn heap_update_inverse<K,V>(before:Map<K,V>, key:K, replacement:Option<V>)
     ensures map_replace(map_replace(before,key,replacement),key,map_value(before,key)) =~= before,
 {
     let restored = map_replace(map_replace(before,key,replacement),key,map_value(before,key));
-    assert forall |k:K| restored.dom().contains(k) == before.dom().contains(k) by {
+    assert forall |k:K| #[trigger] restored.dom().contains(k) == before.dom().contains(k) by {
         if k == key { match map_value(before,key) { Some(_) => {}, None => {} } }
     }
     assert forall |k:K| #[trigger] before.dom().contains(k) implies restored[k] == before[k] by {
@@ -180,7 +180,7 @@ proof fn retained_history_node<T>(nodes:Seq<T>, next:T, i:int)
 // Induction on decreasing parent indices: any valid parent chain has length
 // bounded by its starting index plus one; no circular ancestry is possible.
 spec fn decreasing_chain(path:Seq<nat>) -> bool {
-    forall |i:int| 0 <= i && i+1 < path.len() ==> path[i+1] < path[i]
+    forall |i:int| 0 <= i && i+1 < path.len() ==> path[i+1] < #[trigger] path[i]
 }
 proof fn history_parent_termination(path:Seq<nat>)
     requires path.len() > 0, decreasing_chain(path),
@@ -189,7 +189,7 @@ proof fn history_parent_termination(path:Seq<nat>)
 {
     if path.len() > 1 {
         let tail = path.drop_first();
-        assert forall |i:int| 0 <= i && i+1 < tail.len() implies tail[i+1] < tail[i] by {
+        assert forall |i:int| 0 <= i && i+1 < tail.len() implies tail[i+1] < #[trigger] tail[i] by {
             assert(path[i+2] < path[i+1]);
         }
         history_parent_termination(tail);
@@ -228,21 +228,21 @@ proof fn resource_prefix_bound(costs:Seq<nat>, n:int)
 proof fn replay_resource_preservation(initial:nat, costs:Seq<nat>, actual:Seq<nat>, limit:nat)
     requires actual.len() == costs.len()+1, actual[0] == initial,
         initial + prefix_added(costs) <= limit,
-        forall |i:int| 0 <= i < costs.len() ==> actual[i+1] <= actual[i]+costs[i],
-    ensures forall |i:int| 0 <= i < actual.len() ==> actual[i] <= limit,
+        forall |i:int| 0 <= i < costs.len() ==> actual[i+1] <= actual[i]+#[trigger] costs[i],
+    ensures forall |i:int| 0 <= i < actual.len() ==> #[trigger] actual[i] <= limit,
     decreases costs.len(),
 {
     if costs.len() > 0 {
         let shorter = costs.drop_last();
         let states = actual.drop_last();
-        assert forall |i:int| 0 <= i < shorter.len() implies states[i+1] <= states[i]+shorter[i] by {
+        assert forall |i:int| 0 <= i < shorter.len() implies states[i+1] <= states[i]+#[trigger] shorter[i] by {
             assert(actual[i+1] <= actual[i]+costs[i]);
         }
         replay_resource_preservation(initial,shorter,states,limit);
         // Stronger inductive budget statement is used for the last transition.
         resource_actual_prefix(initial,costs,actual);
         assert(actual.last() <= initial+prefix_added(costs));
-        assert forall |i:int| 0 <= i < actual.len() implies actual[i] <= limit by {
+        assert forall |i:int| 0 <= i < actual.len() implies #[trigger] actual[i] <= limit by {
             if i < states.len() { assert(actual[i] == states[i]); }
             else { assert(i == actual.len()-1); }
         }
@@ -250,14 +250,14 @@ proof fn replay_resource_preservation(initial:nat, costs:Seq<nat>, actual:Seq<na
 }
 proof fn resource_actual_prefix(initial:nat,costs:Seq<nat>,actual:Seq<nat>)
     requires actual.len() == costs.len()+1, actual[0] == initial,
-        forall |i:int| 0 <= i < costs.len() ==> actual[i+1] <= actual[i]+costs[i],
+        forall |i:int| 0 <= i < costs.len() ==> actual[i+1] <= actual[i]+#[trigger] costs[i],
     ensures actual.last() <= initial+prefix_added(costs),
     decreases costs.len(),
 {
     if costs.len() > 0 {
         let shorter=costs.drop_last();
         let states=actual.drop_last();
-        assert forall |i:int| 0 <= i < shorter.len() implies states[i+1] <= states[i]+shorter[i] by {
+        assert forall |i:int| 0 <= i < shorter.len() implies states[i+1] <= states[i]+#[trigger] shorter[i] by {
             assert(actual[i+1] <= actual[i]+costs[i]);
         }
         resource_actual_prefix(initial,shorter,states);
