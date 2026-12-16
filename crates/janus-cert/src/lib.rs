@@ -151,7 +151,9 @@ pub enum Leaf {
     Evaluated(Outcome),
     CostPruned,
     /// A root-level RUP proof over independently reconstructed Boolean VM constraints.
-    SymbolicUnsat { additions: Vec<Vec<i32>> },
+    SymbolicUnsat {
+        additions: Vec<Vec<i32>>,
+    },
     Open,
 }
 /// A leaf of the canonical prefix partition. Leaves occur in increasing mixed-radix rank.
@@ -711,7 +713,8 @@ fn verify_inner<R: Read>(
                 pruned = pruned.checked_add(count).ok_or(bad("pruned overflow"))?;
             }
             Leaf::SymbolicUnsat { additions } => {
-                if !r.prefix.is_empty() || records != 0
+                if !r.prefix.is_empty()
+                    || records != 0
                     || !matches!(header.claim, Claim::Infeasible | Claim::Optimal)
                 {
                     return Err(bad("symbolic proof requires complete root partition"));
