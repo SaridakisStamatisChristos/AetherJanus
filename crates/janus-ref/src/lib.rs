@@ -105,12 +105,20 @@ pub struct Machine {
 }
 impl Machine {
     pub fn new(program: VerifiedProgram, tape: Vec<Item>) -> Result<Self, Error> {
-        if tape.len() > MAX_TAPE || tape.iter().any(|t| !t.value.within_guest_limits()) || tape.iter().map(|t|t.value.dynamic_bytes()).sum::<usize>() > HISTORY_BYTES {
+        if tape.len() > MAX_TAPE
+            || tape.iter().any(|t| !t.value.within_guest_limits())
+            || tape.iter().map(|t| t.value.dynamic_bytes()).sum::<usize>() > HISTORY_BYTES
+        {
             return Err(Error::Limit);
         }
-        if program.program().format != EXACT_VERSION && tape.iter().any(|t|t.value.ty().is_exact()) { return Err(Error::InvalidInitial); }
+        if program.program().format != EXACT_VERSION && tape.iter().any(|t| t.value.ty().is_exact())
+        {
+            return Err(Error::InvalidInitial);
+        }
         let bytes = encode_tape(&tape);
-        if bytes.len() > janus_ir::decode::MAX_BINARY { return Err(Error::Limit); }
+        if bytes.len() > janus_ir::decode::MAX_BINARY {
+            return Err(Error::Limit);
+        }
         Ok(Self {
             program,
             tape,
@@ -139,9 +147,9 @@ impl Machine {
                 .iter()
                 .zip(&p.registers)
                 .any(|(v, t)| v.ty() != *t || !v.within_guest_limits())
-            || heap
-                .iter()
-                .any(|(k, v)| *k >= p.heap.capacity || v.ty() != p.heap.ty || !v.within_guest_limits())
+            || heap.iter().any(|(k, v)| {
+                *k >= p.heap.capacity || v.ty() != p.heap.ty || !v.within_guest_limits()
+            })
         {
             return Err(Error::InvalidInitial);
         }
@@ -206,9 +214,10 @@ impl Machine {
             || s.pc as usize >= p.instructions.len()
             || s.cursor > self.tape.len() as u64
             || s.output.len() > MAX_OUTPUT
-            || s.output
-                .iter()
-                .any(|o| p.channels.get(o.channel as usize).map(|c| c.ty) != Some(o.value.ty()) || !o.value.within_guest_limits())
+            || s.output.iter().any(|o| {
+                p.channels.get(o.channel as usize).map(|c| c.ty) != Some(o.value.ty())
+                    || !o.value.within_guest_limits()
+            })
             || s.fuel > MAX_FUEL
             || s.step.checked_add(s.fuel).is_none()
             || (s.status == Status::Running && s.fuel == 0)
@@ -217,7 +226,9 @@ impl Machine {
         {
             return Err(Error::Invariant);
         }
-        if s.dynamic_bytes() > 32 * 1024 * 1024 { return Err(Error::Limit); }
+        if s.dynamic_bytes() > 32 * 1024 * 1024 {
+            return Err(Error::Limit);
+        }
         Ok(())
     }
     /// Typed intervention: never changes metadata or mutates a retained state.
@@ -246,7 +257,8 @@ impl Machine {
             }
         }
         let mut n = s.clone();
-        for &(l, v) in edits {
+        for (l, v) in edits {
+            let l = *l;
             match l {
                 Location::Register(i) => n.registers[i as usize] = v.clone(),
                 Location::Heap(i) => {
@@ -386,14 +398,21 @@ impl Machine {
                     Err(f) => status = Status::Fault(f),
                 }
             }
-            Neg { dst, src } => {
-                match read!(src) {
-                    Value::I64(v) => match v.checked_neg() { Some(x)=>write!(dst,Value::I64(x)), None=>status=Status::Fault(Fault::Overflow) },
-                    Value::Bigint(v)=>write!(dst,Value::Bigint(v.neg(EXACT_LIMITS).map_err(exact_error)?)),
-                    Value::Rational(v)=>write!(dst,Value::Rational(v.neg(EXACT_LIMITS).map_err(exact_error)?)),
-                    _=>return Err(Error::Invariant),
-                }
-            }
+            Neg { dst, src } => match read!(src) {
+                Value::I64(v) => match v.checked_neg() {
+                    Some(x) => write!(dst, Value::I64(x)),
+                    None => status = Status::Fault(Fault::Overflow),
+                },
+                Value::Bigint(v) => write!(
+                    dst,
+                    Value::Bigint(v.neg(EXACT_LIMITS).map_err(exact_error)?)
+                ),
+                Value::Rational(v) => write!(
+                    dst,
+                    Value::Rational(v.neg(EXACT_LIMITS).map_err(exact_error)?)
+                ),
+                _ => return Err(Error::Invariant),
+            },
             And { dst, lhs, rhs } | Or { dst, lhs, rhs } | Xor { dst, lhs, rhs } => {
                 let a = read!(lhs);
                 let b = read!(rhs);
@@ -475,7 +494,11 @@ impl Machine {
                     status = Status::Fault(Fault::Address);
                 } else {
                     let a = a as u32;
-                    let v = s.heap.get(&a).cloned().unwrap_or_else(||p.heap.default.clone());
+                    let v = s
+                        .heap
+                        .get(&a)
+                        .cloned()
+                        .unwrap_or_else(|| p.heap.default.clone());
                     e.reads.push((Location::Heap(a), v.clone()));
                     write!(dst, v);
                 }
@@ -553,7 +576,9 @@ impl Machine {
             status
         };
         e.status = n.status;
-        if n.dynamic_bytes() > 32 * 1024 * 1024 { return Err(Error::Limit); }
+        if n.dynamic_bytes() > 32 * 1024 * 1024 {
+            return Err(Error::Limit);
+        }
         Ok((n, e))
     }
     pub fn run(&self, initial: State) -> Result<Trace, Error> {
@@ -574,7 +599,10 @@ impl Machine {
     ) -> Result<(Trace, Option<Error>), Error> {
         self.validate(&initial)?;
         fn size(s: &State) -> usize {
-            128 + s.registers.len() * 32 + s.heap.len() * 64 + s.output.len() * 32 + s.dynamic_bytes()
+            128 + s.registers.len() * 32
+                + s.heap.len() * 64
+                + s.output.len() * 32
+                + s.dynamic_bytes()
         }
         let mut used = size(&initial);
         if used > budget {
@@ -589,7 +617,17 @@ impl Machine {
                 Ok(x) => x,
                 Err(e) => return Ok((t, Some(e))),
             };
-            used = match used.checked_add(size(&n) + 128 + (e.reads.len() + e.writes.len()) * 32 + e.reads.iter().chain(&e.writes).map(|(_,v)|v.dynamic_bytes()).sum::<usize>() + e.emitted.as_ref().map_or(0, |i|i.value.dynamic_bytes())) {
+            used = match used.checked_add(
+                size(&n)
+                    + 128
+                    + (e.reads.len() + e.writes.len()) * 32
+                    + e.reads
+                        .iter()
+                        .chain(&e.writes)
+                        .map(|(_, v)| v.dynamic_bytes())
+                        .sum::<usize>()
+                    + e.emitted.as_ref().map_or(0, |i| i.value.dynamic_bytes()),
+            ) {
                 Some(x) if x <= budget => x,
                 _ => return Ok((t, Some(Error::Limit))),
             };
@@ -599,12 +637,32 @@ impl Machine {
         Ok((t, None))
     }
 }
-fn exact_error(e: exact::Error) -> Error { if e == exact::Error::Limit { Error::Limit } else { Error::Invariant } }
-fn exact_op(i:&Instr)->Result<exact::Op,Error>{
-    Ok(match i{ Instr::Add{..}=>exact::Op::Add, Instr::Sub{..}=>exact::Op::Sub, Instr::Mul{..}=>exact::Op::Mul, Instr::Div{..}=>exact::Op::Div, Instr::Rem{..}=>exact::Op::Rem,_=>return Err(Error::Invariant)})
+fn exact_error(e: exact::Error) -> Error {
+    if e == exact::Error::Limit {
+        Error::Limit
+    } else {
+        Error::Invariant
+    }
 }
-fn exact_result<T>(r:Result<T,exact::Error>,wrap:impl FnOnce(T)->Value)->Result<Result<Value,Fault>,Error>{
-    match r { Ok(v)=>Ok(Ok(wrap(v))), Err(exact::Error::DivideByZero)=>Ok(Err(Fault::DivideByZero)), Err(e)=>Err(exact_error(e)) }
+fn exact_op(i: &Instr) -> Result<exact::Op, Error> {
+    Ok(match i {
+        Instr::Add { .. } => exact::Op::Add,
+        Instr::Sub { .. } => exact::Op::Sub,
+        Instr::Mul { .. } => exact::Op::Mul,
+        Instr::Div { .. } => exact::Op::Div,
+        Instr::Rem { .. } => exact::Op::Rem,
+        _ => return Err(Error::Invariant),
+    })
+}
+fn exact_result<T>(
+    r: Result<T, exact::Error>,
+    wrap: impl FnOnce(T) -> Value,
+) -> Result<Result<Value, Fault>, Error> {
+    match r {
+        Ok(v) => Ok(Ok(wrap(v))),
+        Err(exact::Error::DivideByZero) => Ok(Err(Fault::DivideByZero)),
+        Err(e) => Err(exact_error(e)),
+    }
 }
 fn arithmetic(i: &Instr, a: Value, b: Value) -> Result<Result<Value, Fault>, Error> {
     macro_rules! checked {
@@ -627,8 +685,15 @@ fn arithmetic(i: &Instr, a: Value, b: Value) -> Result<Result<Value, Fault>, Err
     Ok(match (a, b) {
         (Value::I64(a), Value::I64(b)) => checked!(a, b, Value::I64),
         (Value::U64(a), Value::U64(b)) => checked!(a, b, Value::U64),
-        (Value::Bigint(a),Value::Bigint(b))=>return exact_result(a.binary(&b,exact_op(i)?,EXACT_LIMITS),Value::Bigint),
-        (Value::Rational(a),Value::Rational(b))=>return exact_result(a.binary(&b,exact_op(i)?,exact::Path::Reference,EXACT_LIMITS),Value::Rational),
+        (Value::Bigint(a), Value::Bigint(b)) => {
+            return exact_result(a.binary(&b, exact_op(i)?, EXACT_LIMITS), Value::Bigint)
+        }
+        (Value::Rational(a), Value::Rational(b)) => {
+            return exact_result(
+                a.binary(&b, exact_op(i)?, exact::Path::Reference, EXACT_LIMITS),
+                Value::Rational,
+            )
+        }
         _ => return Err(Error::Invariant),
     })
 }
@@ -640,7 +705,14 @@ impl Item {
     }
 }
 impl State {
-    pub fn dynamic_bytes(&self)->usize { self.registers.iter().chain(self.heap.values()).chain(self.output.iter().map(|i|&i.value)).map(Value::dynamic_bytes).sum() }
+    pub fn dynamic_bytes(&self) -> usize {
+        self.registers
+            .iter()
+            .chain(self.heap.values())
+            .chain(self.output.iter().map(|i| &i.value))
+            .map(Value::dynamic_bytes)
+            .sum()
+    }
     pub fn context(&self) -> ([u8; 32], [u8; 32]) {
         (self.program_digest, self.tape_digest)
     }
