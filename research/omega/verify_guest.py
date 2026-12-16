@@ -360,7 +360,7 @@ STATE_NAMES = {
                   "read_control_bool", "execute_control", "scalar_copy", "scalar_plan", "execute_fixed"],
     "janus-vm": ["ordered_push", "select_operand", "checked_address", "assertion_status",
                  "record_tape_cursor", "replay_bounds", "replay_final_metadata",
-                 "replay_payload_delta", "replay_heap_payload", "replay_external_read"],
+                 "replay_payload_delta", "replay_heap_payload", "replay_external_read", "replay_record_cap"],
 }
 STATE_CONTRACTS = {
     "ordered_push": ("", "final(log)@ == old(log)@.push(entry),"),
@@ -389,6 +389,7 @@ STATE_CONTRACTS = {
         "out == spec_control(instr, registers@, old(reads)@, origin).0,\n"
         "        final(reads)@ == spec_control(instr, registers@, old(reads)@, origin).1,"),
     "replay_external_read": ("", "out == (!written && !recorded),"),
+    "replay_record_cap": ("", "out == (cap > 0 && cap <= limit),"),
     "replay_bounds": ("", """out == (root.0 && root.1 == Status::Running
         && root.2 == segment.0 && segment.1 > 0 && segment.1 <= distance
         && segment.1 as int <= root.3 as int
@@ -423,6 +424,7 @@ STATE_MUTATIONS = {
     "execute_control": ("Instr::Jmp { target } => (*target, Status::Running),",
                         "Instr::Jmp { target } => (next, Status::Running),"),
     "replay_external_read": ("!written && !recorded", "!written || !recorded"),
+    "replay_record_cap": ("cap != 0 && cap <= limit", "cap != 0 || cap <= limit"),
     "replay_bounds": ("length > distance", "length > usize::MAX"),
     "replay_final_metadata": ("fuel.checked_sub(length)", "fuel.checked_sub(0)"),
     "replay_payload_delta": ("remaining.checked_add(replacement)", "remaining.checked_add(0)"),
@@ -631,6 +633,73 @@ proof fn replay_overwrite_composition<T>(entry: T, previous: Option<T>, newest: 
 {
     assert(replay_overlay(replay_overlay(entry, previous), Some(newest)) == newest);
     assert(replay_overlay(entry, Some(newest)) == newest);
+}
+
+// Pointwise ordered-write semantics over an arbitrary location type.
+// The map adapter must establish that its lookup is replay_last_write.
+spec fn replay_last_write<K, V>(writes: Seq<(K, V)>, key: K) -> Option<V>
+    decreases writes.len(),
+{
+    if writes.len() == 0 {
+        None
+    } else {
+        let last = writes.last();
+        if last.0 == key { Some(last.1) }
+        else { replay_last_write(writes.drop_last(), key) }
+    }
+}
+
+spec fn replay_sequential_cell<K, V>(entry: V, writes: Seq<(K, V)>, key: K) -> V
+    decreases writes.len(),
+{
+    if writes.len() == 0 {
+        entry
+    } else {
+        let last = writes.last();
+        if last.0 == key { last.1 }
+        else { replay_sequential_cell(entry, writes.drop_last(), key) }
+    }
+}
+
+proof fn replay_fold_equivalence<K, V>(entry: V, writes: Seq<(K, V)>, key: K)
+    ensures replay_sequential_cell(entry, writes, key)
+        == replay_overlay(entry, replay_last_write(writes, key)),
+    decreases writes.len(),
+{
+    if writes.len() > 0 {
+        if writes.last().0 != key {
+            replay_fold_equivalence(entry, writes.drop_last(), key);
+        }
+    }
+}
+
+// Equal externally observed entry values are sufficient for a cell read
+// after any prefix with shared internal writes; untouched cells need not agree.
+proof fn replay_prefix_read_agreement<K, V>(
+    source: V, alternate: V, writes: Seq<(K, V)>, key: K,
+)
+    requires replay_last_write(writes, key).is_some() || source == alternate,
+    ensures replay_sequential_cell(source, writes, key)
+        == replay_sequential_cell(alternate, writes, key),
+{
+    replay_fold_equivalence(source, writes, key);
+    replay_fold_equivalence(alternate, writes, key);
+    let last = replay_last_write(writes, key);
+    match last {
+        Some(_) => {},
+        None => { assert(source == alternate); },
+    }
+}
+
+// A relative output delta composes by concatenation and reverses by
+// removing exactly its own suffix. No absolute source index is required.
+proof fn replay_output_composition<T>(prefix: Seq<T>, first: Seq<T>, second: Seq<T>)
+    ensures
+        (prefix + first) + second =~= prefix + (first + second),
+        ((prefix + first) + second).take(prefix.len() as int) =~= prefix,
+{
+    assert_seqs_equal!((prefix + first) + second, prefix + (first + second));
+    assert_seqs_equal!(((prefix + first) + second).take(prefix.len() as int), prefix);
 }
 """
 
@@ -907,13 +976,14 @@ def main():
         if crate == "janus-vm":
             production = lib.split("#[cfg(test)]", 1)[0]
             for name in ("replay_bounds", "replay_final_metadata", "replay_payload_delta",
-                         "replay_heap_payload", "replay_external_read"):
+                         "replay_heap_payload", "replay_external_read", "replay_record_cap"):
                 if len(re.findall(rf"\b{name}\(", production)) != 2:
                     raise ValueError(f"replay production call-site drift: {name}")
         names = old_names + meta_names + NAMES + state_names
         # Seven derived Clone obligations; the optimized bit-vector
-        # identity is an additional separately counted proof query.
-        expected = len(names) + 7 + (3 if engine == "optimized" else 0)
+        # identity, five replay lemmas and two recursive spec termination
+        # obligations are separately counted proof queries.
+        expected = len(names) + 7 + (8 if engine == "optimized" else 0)
         ev = {"generated_sha256": arithmetic.digest(target.read_bytes()), "functions": names,
               "positive": "NOT_RUN", "mutations": {}}
         manifest["engines"][engine] = ev

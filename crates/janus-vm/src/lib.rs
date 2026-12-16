@@ -232,6 +232,10 @@ fn replay_heap_payload(is_heap: bool, is_default: bool, bytes: usize) -> usize {
     }
 }
 
+fn replay_record_cap(cap: usize, limit: usize) -> bool {
+    cap != 0 && cap <= limit
+}
+
 // Only the first read preceding any write depends on the segment entry.
 fn replay_external_read(written: bool, recorded: bool) -> bool {
     !written && !recorded
@@ -567,7 +571,7 @@ impl Vm {
         if r.status() != Status::Running {
             return Err(Error::Terminal);
         }
-        if cap == 0 || cap > MAX_SEGMENT {
+        if !replay_record_cap(cap, MAX_SEGMENT) {
             return Err(Error::Limit);
         }
         let mut state = r.clone();

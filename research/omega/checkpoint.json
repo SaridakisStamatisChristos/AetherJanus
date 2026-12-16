@@ -2,28 +2,28 @@
   "schema": 1,
   "branch": "research/omega-mechanical-verification",
   "base": "bf09182437fe3226a785ecbea724be876e3f258e",
-  "verified_revision": "2691a12316248ab51c98df8e88a1118c99de204a",
+  "verified_revision": "5229d5d23e899e3eb5039a448b84d568b3713c05",
   "prior_strict_revision": "4b71e7f947d397d7c88b28316c39dd8ad956cb1c",
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
-  "phase": "85 production bodies and 85 rejected mutations; replay guard and local composition qualified",
-  "next_action": "Qualify history and storage actual mutation bodies; prove map fold, persistent tree refinement, full delta inversion and replay composition.",
+  "phase": "91 production bodies and 91 mutations qualified; replay fold composition submitted",
+  "next_action": "Qualify ordered write fold, prefix read agreement, output composition and actual record cap; then link actual map adapters and structural trie.",
   "merge_authorized": false,
   "release_authorized": false,
-  "verified_scope": "85 production bodies, two conditional replay lemmas; complete map fold and replay theorem remain open.",
-  "latest_source_revision": "2691a12316248ab51c98df8e88a1118c99de204a",
+  "verified_scope": "91 actual bodies, two conditional replay lemmas, including directional history mutations and persistent patch resource guards. Full caller/map correspondence remains open.",
+  "latest_source_revision": "5229d5d23e899e3eb5039a448b84d568b3713c05",
   "proof_evidence": {
-    "revision": "2691a12316248ab51c98df8e88a1118c99de204a",
-    "run": 49824966591,
-    "proof_job": 153517308916,
-    "strict_job": 153517310026,
-    "lean_job": 153517309617,
-    "positive": "optimized 50, reference 48, storage 3, exact 3; zero errors",
-    "mutations": "85/85 rejected",
+    "revision": "5229d5d23e899e3eb5039a448b84d568b3713c05",
+    "run": 49828128678,
+    "proof_job": 153528530803,
+    "strict_job": 153528530907,
+    "lean_job": 153528530432,
+    "positive": "optimized 50, reference 48, storage 5, exact 3, history 4; zero errors",
+    "mutations": "91/91 rejected",
     "strict": "success",
     "lean": "success",
-    "scope": "85 production bodies, two conditional replay lemmas; complete map fold and replay theorem remain open.",
-    "platform": "8/9 workflows successful, native Python queued",
+    "scope": "91 actual bodies, two conditional replay lemmas, including directional history mutations and persistent patch resource guards. Full caller/map correspondence remains open.",
+    "platform": "7/9 workflows successful, kernel and native Python queued",
     "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
   },
   "prior_platform_regression": {
@@ -150,9 +150,9 @@
     ]
   },
   "pending_candidate": {
-    "base": "2691a12316248ab51c98df8e88a1118c99de204a",
-    "submitted_production_targets": 91,
-    "status": "UNQUALIFIED; 4 history delta and 2 storage patch bodies"
+    "base": "5229d5d23e899e3eb5039a448b84d568b3713c05",
+    "submitted_production_targets": 92,
+    "status": "UNQUALIFIED; record cap and three inductive/sequence composition lemmas, two recursive spec termination obligations"
   },
   "active_objective": "Omega Core: replay, state patch, history and counterfactual reuse; preserve extended and absolute obligations"
 }

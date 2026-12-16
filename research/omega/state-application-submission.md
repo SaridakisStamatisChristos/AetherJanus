@@ -36,3 +36,6 @@ Run 49823624596 at 5505d169a0f3b88cdfbdb680532825a305809bdc: strict failed on tw
 
 ## Qualified replay guards and history/storage candidate
 Run 49824966591 at 2691a12316248ab51c98df8e88a1118c99de204a: optimized 50, reference 48, storage 3, exact 3 verified, zero errors; 85/85 semantic mutations rejected; strict and Lean green. New six production functions and six mutations submitted, isolated history group and extended storage group. History uses production delta application paths, storage uses actual patch arithmetic. No full map or replay correctness claim. Total submitted 91. Existing baseline retained.
+
+## Qualified 91-body baseline and ordered replay composition
+Run 49828128678: optimized 50, reference 48, storage 5, exact 3, history 4 verified, zero errors; 91/91 mutations rejected; strict and Lean green. Submitted 92nd production body (record cap) plus three mathematical composition lemmas and two recursive spec termination checks. Keep exact count gate; no new credit pending CI. Map and root adapter obligations remain open.
