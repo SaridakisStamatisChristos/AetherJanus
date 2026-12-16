@@ -416,6 +416,7 @@ impl Archive {
             limits: history_limits,
             charged: 0,
             hash: sha256,
+            scan_baseline: false,
         };
         let mut depths = BTreeMap::new();
         let mut prior = None;
