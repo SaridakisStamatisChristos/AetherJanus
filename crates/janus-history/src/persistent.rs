@@ -101,8 +101,8 @@ fn encode_event(e: &Option<HistoryEvent>, b: &mut Vec<u8>) {
             b.extend(pc.to_be_bytes());
             for list in [reads, writes] {
                 b.extend((list.len() as u64).to_be_bytes());
-                for &(l, v) in list {
-                    location(l, b);
+                for (l, v) in list {
+                    location(*l, b);
                     v.encode(b);
                 }
             }
@@ -152,9 +152,9 @@ fn overhead(e: &Option<HistoryEvent>) -> usize {
         + match e {
             None => 0,
             Some(HistoryEvent::Guest(e)) => {
-                (e.reads.capacity() + e.writes.capacity()) * size_of::<(Location, Value)>()
+                (e.reads.capacity() + e.writes.capacity()) * size_of::<(Location, Value)>() + e.reads.iter().chain(&e.writes).map(|(_,v)|v.dynamic_bytes()).sum::<usize>() + e.emitted.as_ref().map_or(0,|i|i.value.dynamic_bytes())
             }
-            Some(HistoryEvent::Intervention(e)) => e.capacity() * size_of::<Edit>(),
+            Some(HistoryEvent::Intervention(e)) => e.capacity() * size_of::<Edit>() + e.iter().map(|e|e.value.dynamic_bytes()).sum::<usize>(),
         }
 }
 impl PersistentHistory {
@@ -427,7 +427,7 @@ impl PersistentHistory {
                         Target::Register(i) => Location::Register(i),
                         Target::Heap(i) => Location::Heap(i),
                     },
-                    e.value,
+                    e.value.clone(),
                 )
             })
             .collect();
