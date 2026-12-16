@@ -627,8 +627,9 @@ impl Vm {
         if r.output_len() as usize + s.output.len() > MAX_OUTPUT {
             return Ok(false);
         }
-        // The target may contain more unrelated exact payload than the source.
-        // Conservatively bound every intermediate state, not just the final patch.
+        // Fast conservative guard. Near the cap, compute the exact per-instruction
+        // logical payload delta, including overwrites and sparse default deletion.
+        // This is necessary even for expanding a segment on its original root.
         if self.context.program().program().format == janus_ir::EXACT_VERSION {
             let added = s
                 .templates
@@ -647,7 +648,31 @@ impl Vm {
                 .checked_add(added)
                 .is_none_or(|n| n > 32 * 1024 * 1024)
             {
-                return Ok(false);
+                let mut bytes = r.state.dynamic_bytes();
+                let mut sizes = BTreeMap::new();
+                let default = &self.context.program().program().heap.default;
+                for t in &s.templates {
+                    for (l, v) in &t.event.writes {
+                        let old = *sizes.entry(*l).or_insert_with(|| match *l {
+                            Location::Register(i) => r.state.register(i).map_or(0, |v| v.dynamic_bytes()),
+                            Location::Heap(i) => r.state.heap_cell(i).map_or(0, |v| v.dynamic_bytes()),
+                            Location::Cursor => 0,
+                        });
+                        let new = if matches!(l, Location::Heap(_)) && v == default {
+                            0
+                        } else {
+                            v.dynamic_bytes()
+                        };
+                        bytes = bytes.checked_sub(old).and_then(|n| n.checked_add(new)).ok_or(Error::Invariant)?;
+                        sizes.insert(*l, new);
+                    }
+                    if let Some(item) = &t.event.emitted {
+                        bytes = bytes.checked_add(item.value.dynamic_bytes()).ok_or(Error::Limit)?;
+                    }
+                    if bytes > 32 * 1024 * 1024 {
+                        return Ok(false);
+                    }
+                }
             }
         }
         for (&l, v) in &s.footprint {
