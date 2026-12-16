@@ -448,14 +448,24 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
             let (m, initial, manifest) = load_problem(&args.pos[0])?;
             let p = make_problem(&m, &initial, &manifest)?;
             let b = certificates::inverse_binding(&p, &initial, manifest.prefix);
-            let (variables, clauses) = cert::symbolic_proof::export_cnf(&b, cert::Limits::default()).map_err(|e|err(3,e))?;
-            let mut first=2;
-            let choices: Vec<Vec<i32>>=p.manifest().domains.iter().map(|d|{
-                let row=(first..first+d.choices.len() as i32).collect();
-                first+=d.choices.len() as i32;
-                row
-            }).collect();
-            print(out,json!({"variables":variables,"clauses":clauses,"choices":choices}))?;
+            let (variables, clauses) =
+                cert::symbolic_proof::export_cnf(&b, cert::Limits::default())
+                    .map_err(|e| err(3, e))?;
+            let mut first = 2;
+            let choices: Vec<Vec<i32>> = p
+                .manifest()
+                .domains
+                .iter()
+                .map(|d| {
+                    let row = (first..first + d.choices.len() as i32).collect();
+                    first += d.choices.len() as i32;
+                    row
+                })
+                .collect();
+            print(
+                out,
+                json!({"variables":variables,"clauses":clauses,"choices":choices}),
+            )?;
         }
         "symbolic-prove" => {
             args.check(1, &["choices", "certificate"])?;
