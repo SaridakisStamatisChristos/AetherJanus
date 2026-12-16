@@ -860,6 +860,7 @@ pub fn solve_parallel(
                             // Each worker owns a disjoint cache; divide the configured total budget.
                             cfg.max_bytes /= workers;
                             cfg.max_records /= workers;
+                            cfg.max_sites /= workers;
                             let vm = Vm::new(p.program.clone(), p.tape.clone())
                                 .map_err(|_| SchemaError::InvalidRoot)?;
                             let engine = Engine::new(vm, cfg).map_err(|_| SchemaError::Limit)?;
@@ -889,7 +890,10 @@ pub fn solve_parallel(
                                     reference_eval_cancellable(p, &m, &choices, limits.max_guest_steps, Some(cancel))?;
                                 replay_steps = checked.guest_steps;
                                 if checked != evaluation {
-                                    evaluation.outcome = Outcome::Unknown(Error::Invariant);
+                                    evaluation.outcome = match checked.outcome {
+                                        Outcome::Unknown(e) => Outcome::Unknown(e),
+                                        _ => Outcome::Unknown(Error::Invariant),
+                                    };
                                 }
                             }
                             rows.push((choices, key, evaluation, replay_steps));
