@@ -661,22 +661,27 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
             }
         }
         "archive" => {
-            if args.pos.first().is_some_and(|x|x=="attach") {
-                args.check(3,&["json"])?;
-                let path=&args.pos[1];
-                let _lock=lock(Path::new(path))?;
-                let mut a=load(path)?;
-                let data=read(&args.pos[2],ArchiveLimits::default().max_bytes)?;
-                let id=a.attach_certificate(data,ArchiveLimits::default()).map_err(archive_error)?;
-                save(path,&a)?;
-                print(out,json!({"certificate":hex(&id),"verified":true}))?;
+            if args.pos.first().is_some_and(|x| x == "attach") {
+                args.check(3, &["json"])?;
+                let path = &args.pos[1];
+                let _lock = lock(Path::new(path))?;
+                let mut a = load(path)?;
+                let data = read(&args.pos[2], ArchiveLimits::default().max_bytes)?;
+                let id = a
+                    .attach_certificate(data, ArchiveLimits::default())
+                    .map_err(archive_error)?;
+                save(path, &a)?;
+                print(out, json!({"certificate":hex(&id),"verified":true}))?;
             } else {
                 args.check(2, &["full", "json"])?;
                 if args.pos[0] != "verify" || !args.flag("full") {
                     return Err(err(2, "archive verify FILE --full required"));
                 }
                 let a = load(&args.pos[1])?;
-                print(out,json!({"verified":true,"mode":"full_semantic","objects":a.history().stats().objects,"branches":a.names().keys().collect::<Vec<_>>(),"certificates":a.certificates().keys().map(|id|hex(id)).collect::<Vec<_>>()}))?;
+                print(
+                    out,
+                    json!({"verified":true,"mode":"full_semantic","objects":a.history().stats().objects,"branches":a.names().keys().collect::<Vec<_>>(),"certificates":a.certificates().keys().map(|id|hex(id)).collect::<Vec<_>>()}),
+                )?;
             }
         }
         "bench" => {
