@@ -58,6 +58,37 @@ fn within_work_budget(a: u64, b: u64, factor: u64, max_work: u64) -> bool {
     }
 }
 
+fn bigint_work_shape(a: u64, b: u64, op: Op) -> (u64, u64) {
+    match op {
+        Op::Add | Op::Sub => (if a >= b { a } else { b }, 1),
+        Op::Mul | Op::Div | Op::Rem => (a, b),
+    }
+}
+
+fn magnitude_bits(length: u32, first: u8) -> u64 {
+    if length == 0 || first == 0 {
+        return 0;
+    }
+    let top = if first >= 128 {
+        8
+    } else if first >= 64 {
+        7
+    } else if first >= 32 {
+        6
+    } else if first >= 16 {
+        5
+    } else if first >= 8 {
+        4
+    } else if first >= 4 {
+        3
+    } else if first >= 2 {
+        2
+    } else {
+        1
+    };
+    (u64::from(length) - 1) * 8 + top
+}
+
 impl Limits {
     fn check(self) -> Result<()> {
         if !valid_bit_limit(self.max_bits) {
@@ -131,10 +162,8 @@ impl Int {
         if matches!(op, Op::Div | Op::Rem) && b.is_zero() {
             return Err(Error::DivideByZero);
         }
-        match op {
-            Op::Add | Op::Sub => limits.work(a.bits().max(b.bits()), 1, 1)?,
-            _ => limits.work(a.bits(), b.bits(), 1)?,
-        }
+        let (left, right) = bigint_work_shape(a.bits(), b.bits(), op);
+        limits.work(left, right, 1)?;
         let x = match op {
             Op::Add => a + b,
             Op::Sub => a - b,
@@ -368,6 +397,11 @@ fn get(b: &mut &[u8], limits: Limits) -> Result<Int> {
         (2, Some(&x)) if x != 0 => Sign::Minus,
         _ => return Err(Error::Invalid),
     };
+    if let Some(&first) = mag.first() {
+        if magnitude_bits(n as u32, first) > limits.max_bits {
+            return Err(Error::Limit);
+        }
+    }
     Int::from_bigint(BigInt::from_bytes_be(sign, mag), limits)
 }
 impl Scalar {
@@ -408,5 +442,50 @@ impl Scalar {
             return Err(Error::Invalid);
         }
         Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod omega_dependency_tests {
+    use super::*;
+
+    #[test]
+    fn canonical_magnitude_width_matches_dependency() {
+        for length in [1u32, 2, 4, 33, 257] {
+            for first in 1u8..=255 {
+                let mut bytes = vec![0; length as usize];
+                bytes[0] = first;
+                let x = BigInt::from_bytes_be(Sign::Plus, &bytes);
+                assert_eq!(magnitude_bits(length, first), x.bits());
+                assert_eq!(magnitude_bits(length, first), (-x).bits());
+            }
+        }
+    }
+
+    #[test]
+    fn signed_bigint_operations_match_bounded_integer_oracle() {
+        let limits = Limits::default();
+        for a in -32i128..=32 {
+            for b in -32i128..=32 {
+                let x = Int::from_bigint(BigInt::from(a), limits).unwrap();
+                let y = Int::from_bigint(BigInt::from(b), limits).unwrap();
+                for op in [Op::Add, Op::Sub, Op::Mul, Op::Div, Op::Rem] {
+                    let actual = x.binary(&y, op, limits);
+                    let expected = match op {
+                        Op::Add => Some(a + b),
+                        Op::Sub => Some(a - b),
+                        Op::Mul => Some(a * b),
+                        Op::Div => a.checked_div(b),
+                        Op::Rem => a.checked_rem(b),
+                    };
+                    match expected {
+                        Some(value) => {
+                            assert_eq!(actual.unwrap().decimal(), value.to_string());
+                        }
+                        None => assert_eq!(actual, Err(Error::DivideByZero)),
+                    }
+                }
+            }
+        }
     }
 }

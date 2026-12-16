@@ -144,6 +144,26 @@ fn ordering(a: Value, b: Value) -> Result<std::cmp::Ordering, Error> {
         _ => return Err(Error::Invariant),
     })
 }
+fn heap_value<T: Clone>(cell: Option<T>, default: &T) -> T {
+    match cell {
+        Some(value) => value,
+        None => default.clone(),
+    }
+}
+
+fn tape_selection<T: Eq>(observed: Option<(u32, T)>, expected: (u32, T)) -> Result<(), Fault> {
+    match observed {
+        None => Err(Fault::TapeExhausted),
+        Some((channel, ty)) => {
+            if channel == expected.0 && ty == expected.1 {
+                Ok(())
+            } else {
+                Err(Fault::TapeMismatch)
+            }
+        }
+    }
+}
+
 fn ordered_push<T>(log: &mut Vec<T>, entry: T) {
     log.push(entry);
 }
@@ -358,6 +378,28 @@ fn replay_exact_payloads<K: Ord + Copy>(
     }
 }
 
+// Execute and retain the exact bounded prefix, stopping at the first
+// terminal state or host error. Summary construction consumes this prefix.
+fn replay_record_walk<S, T, E, F, G>(
+    entry: S,
+    cap: usize,
+    running: G,
+    advance: F,
+) -> Result<(S, Vec<T>), E>
+where
+    F: Fn(&S) -> Result<(S, T), E>,
+    G: Fn(&S) -> bool,
+{
+    let mut state = entry;
+    let mut templates = Vec::new();
+    while templates.len() < cap && running(&state) {
+        let (next, template) = advance(&state)?;
+        templates.push(template);
+        state = next;
+    }
+    Ok((state, templates))
+}
+
 struct Access<'a> {
     root: &'a Root,
     heap_default: Value,
@@ -368,11 +410,7 @@ impl Access<'_> {
     fn read(&mut self, l: Location) -> Result<Value, Error> {
         let v = match l {
             Location::Register(i) => self.root.state.register(i).ok_or(Error::Invariant)?,
-            Location::Heap(i) => self
-                .root
-                .state
-                .heap_cell(i)
-                .unwrap_or_else(|| self.heap_default.clone()),
+            Location::Heap(i) => heap_value(self.root.state.heap_cell(i), &self.heap_default),
             Location::Cursor => Value::U64(self.root.state.cursor()),
         };
         ordered_push(&mut self.reads, (l, v.clone()));
@@ -465,10 +503,9 @@ impl Vm {
         let p = self.context.program().program();
         match l {
             Location::Register(i) => r.state.register(i).ok_or(Error::Invariant),
-            Location::Heap(i) if i < p.heap.capacity => Ok(r
-                .state
-                .heap_cell(i)
-                .unwrap_or_else(|| p.heap.default.clone())),
+            Location::Heap(i) if i < p.heap.capacity => {
+                Ok(heap_value(r.state.heap_cell(i), &p.heap.default))
+            }
             Location::Heap(_) => Err(Error::Invariant),
             Location::Cursor => Ok(Value::U64(r.state.cursor())),
         }
@@ -605,15 +642,14 @@ impl Vm {
             }
             Read { dst, channel } => {
                 let cursor = u64v(a.read(Location::Cursor)?)?;
-                match self.context.tape().get(cursor as usize) {
-                    None => status = Status::Fault(Fault::TapeExhausted),
-                    Some(i)
-                        if i.channel != channel
-                            || i.value.ty() != p.channels[channel as usize].ty =>
-                    {
-                        status = Status::Fault(Fault::TapeMismatch)
-                    }
-                    Some(i) => {
+                let item = self.context.tape().get(cursor as usize);
+                match tape_selection(
+                    item.map(|i| (i.channel, i.value.ty())),
+                    (channel, p.channels[channel as usize].ty),
+                ) {
+                    Err(fault) => status = Status::Fault(fault),
+                    Ok(()) => {
+                        let i = item.ok_or(Error::Invariant)?;
                         a.write(dst, i.value.clone());
                         record_tape_cursor(cursor, &mut a.writes);
                     }
@@ -691,17 +727,25 @@ impl Vm {
         if !replay_record_cap(cap, MAX_SEGMENT) {
             return Err(Error::Limit);
         }
-        let mut state = r.clone();
+        let (state, templates) = replay_record_walk(
+            r.clone(),
+            cap,
+            |state| state.status() == Status::Running,
+            |state| {
+                let t = self.evaluate(state)?;
+                let next = self.apply(state, &t)?.0;
+                Ok::<_, Error>((next, t))
+            },
+        )?;
         let mut segment = Segment {
             owner: self.context.clone(),
             entry_pc: r.pc(),
-            templates: Vec::new(),
+            templates,
             footprint: BTreeMap::new(),
             writes: BTreeMap::new(),
             output: Vec::new(),
         };
-        while segment.len() < cap && state.status() == Status::Running {
-            let t = self.evaluate(&state)?;
+        for t in &segment.templates {
             replay_record_effects(
                 &mut segment.footprint,
                 &mut segment.writes,
@@ -711,8 +755,6 @@ impl Vm {
             if let Some(i) = &t.event.emitted {
                 segment.output.push(i.clone());
             }
-            state = self.apply(&state, &t)?.0;
-            segment.templates.push(t);
         }
         Ok((state, segment))
     }

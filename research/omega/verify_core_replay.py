@@ -663,6 +663,35 @@ proof fn counterfactual_replay_core<K,V>(
 {
     replay_map_theorem(source,alternate,events,query);
 }
+proof fn replay_certificate_composition<K,V,S,T,E,X,O>(
+    source:Map<K,V>,alternate:Map<K,V>,events:Seq<(K,bool,V)>,
+    entry:S,templates:Seq<T>,
+    recorded:spec_fn(S,T)->Result<(S,E),X>,
+    fresh:spec_fn(S,T)->Result<(S,E),X>,
+    output:Seq<O>,first:Seq<O>,second:Seq<O>,step:nat,fuel:nat,a:nat,b:nat,
+)
+    requires replay_valid_trace(source,events),
+        replay_agrees(alternate,replay_summary(events).0),
+        forall |i:int| 0<=i<templates.len() ==>
+            replay_local_match(entry,#[trigger] expand_prefix(entry,templates.take(i),recorded),
+                               templates[i],recorded,fresh),
+        a+b<=fuel, a+b==templates.len(),
+    ensures
+        replay_valid_trace(alternate,events),
+        replay_fresh_map(alternate,events) =~=
+            replay_final_overlay(alternate,replay_summary(events).1),
+        expand_prefix(entry,templates,recorded)==expand_prefix(entry,templates,fresh),
+        (output+first)+second =~= output+(first+second),
+        ((output+first)+second).take(output.len() as int) =~= output,
+        (step+a)+b==step+templates.len(),
+        ((fuel-a) as nat-b) as nat==(fuel-templates.len()) as nat,
+{
+    replay_final_map_correspondence(source,alternate,events);
+    replay_transition_refinement(entry,templates,recorded,fresh);
+    replay_output_composition(output,first,second);
+    relative_metadata_composition(step,fuel,a,b);
+}
+
 """
 
 
@@ -678,7 +707,7 @@ def verify_composition(args,out,manifest,save,replay_lemmas,replay_composition,r
     proofs=re.findall(r"(?m)^proof fn (\w+)", generated)
     recursive_specs=["replay_last_write","replay_sequential_cell","replay_summary","replay_fresh_map",
                      "replay_valid_trace","reg_fold","reg_diff","heap_fold","prefix_added","expand_prefix"]
-    if len(proofs)!=29 or len(set(proofs))!=29:
+    if len(proofs)!=30 or len(set(proofs))!=30:
         raise ValueError("core theorem inventory drift")
     ev={"generated_sha256":arithmetic.digest(target.read_bytes()),"functions":[],
         "positive":"NOT_RUN","mutations":{},"proofs":proofs,"recursive_specifications":recursive_specs,

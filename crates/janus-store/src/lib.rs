@@ -356,6 +356,34 @@ pub struct Accounting {
     pub bytes: usize,
     pub unique_nodes: usize,
 }
+// Apply ordered effects to an owned, detached transaction state.
+// Any failure discards that state and stops at the first failing effect.
+fn patch_effects<S, T, E, F>(entry: S, effects: &[T], apply: F) -> Result<S, E>
+where
+    F: Fn(S, &T) -> Result<S, E>,
+{
+    let mut state = entry;
+    let mut index = 0;
+    while index < effects.len() {
+        state = apply(state, &effects[index])?;
+        index += 1;
+    }
+    Ok(state)
+}
+
+fn patch_metadata<T>(
+    pc: &mut u32,
+    step: &mut u64,
+    fuel: &mut u64,
+    status: &mut T,
+    next: (u32, u64, u64, T),
+) {
+    *pc = next.0;
+    *step = next.1;
+    *fuel = next.2;
+    *status = next.3;
+}
+
 impl PersistentState {
     fn stripped(s: &State) -> State {
         let mut m = s.clone();
@@ -430,65 +458,72 @@ impl PersistentState {
         if !patch_output_fits(self.output_len as usize, emitted.len(), MAX_OUTPUT) {
             return Err(StoreError::Limit);
         }
-        let mut next = self.clone();
-        let mut bytes = size_of::<Self>();
-        for (loc, v) in writes {
-            let loc = *loc;
-            if !v.within_guest_limits() {
-                return Err(StoreError::Limit);
-            }
-            match loc {
-                Location::Register(i) => {
-                    let old = next.register(i).ok_or(StoreError::Shape)?;
-                    if old.ty() != v.ty() {
-                        return Err(StoreError::Shape);
+        let (next, bytes) = patch_effects(
+            (self.clone(), size_of::<Self>()),
+            writes,
+            |(mut next, mut bytes), (loc, v)| {
+                let loc = *loc;
+                if !v.within_guest_limits() {
+                    return Err(StoreError::Limit);
+                }
+                match loc {
+                    Location::Register(i) => {
+                        let old = next.register(i).ok_or(StoreError::Shape)?;
+                        if old.ty() != v.ty() {
+                            return Err(StoreError::Shape);
+                        }
+                        bytes += next.registers.patch_dense_cell(
+                            &mut next.dynamic_bytes,
+                            next.register_len,
+                            i,
+                            v.clone(),
+                            old.dynamic_bytes(),
+                        )?;
                     }
-                    bytes += next.registers.patch_dense_cell(
-                        &mut next.dynamic_bytes,
-                        next.register_len,
-                        i,
-                        v.clone(),
-                        old.dynamic_bytes(),
-                    )?;
-                }
-                Location::Heap(i) => {
-                    if i >= heap_capacity || v.ty() != heap_default.ty() {
-                        return Err(StoreError::Shape);
+                    Location::Heap(i) => {
+                        if i >= heap_capacity || v.ty() != heap_default.ty() {
+                            return Err(StoreError::Shape);
+                        }
+                        let old = next.heap_cell(i).map_or(0, |x| x.dynamic_bytes());
+                        let value = (v != &heap_default).then(|| v.clone());
+                        bytes += next
+                            .heap
+                            .patch_cell(&mut next.dynamic_bytes, i, value, old)?;
                     }
-                    let old = next.heap_cell(i).map_or(0, |x| x.dynamic_bytes());
-                    let value = (v != &heap_default).then(|| v.clone());
-                    bytes += next
-                        .heap
-                        .patch_cell(&mut next.dynamic_bytes, i, value, old)?;
+                    Location::Cursor => {
+                        let Value::U64(c) = v else {
+                            return Err(StoreError::Shape);
+                        };
+                        next.meta.cursor = *c;
+                    }
                 }
-                Location::Cursor => {
-                    let Value::U64(c) = v else {
-                        return Err(StoreError::Shape);
-                    };
-                    next.meta.cursor = *c;
+                Ok((next, bytes))
+            },
+        )?;
+        let (mut next, bytes) = patch_effects((next, bytes), emitted, |(mut next, mut bytes), item| {
+                if !item.value.within_guest_limits() {
+                    return Err(StoreError::Limit);
                 }
-            }
-        }
-        for item in emitted {
-            if !item.value.within_guest_limits() {
-                return Err(StoreError::Limit);
-            }
-            bytes += next.output.patch_dense_cell(
-                &mut next.dynamic_bytes,
-                next.output_len,
-                next.output_len,
-                item.clone(),
-                0,
-            )?;
-            next.output_len += 1;
-        }
+                bytes += next.output.patch_dense_cell(
+                    &mut next.dynamic_bytes,
+                    next.output_len,
+                    next.output_len,
+                    item.clone(),
+                    0,
+                )?;
+                next.output_len += 1;
+            Ok((next, bytes))
+        })?;
         if next.dynamic_bytes > 32 * 1024 * 1024 {
             return Err(StoreError::Limit);
         }
-        next.meta.pc = meta.pc;
-        next.meta.step = meta.step;
-        next.meta.fuel = meta.fuel;
-        next.meta.status = meta.status;
+        patch_metadata(
+            &mut next.meta.pc,
+            &mut next.meta.step,
+            &mut next.meta.fuel,
+            &mut next.meta.status,
+            (meta.pc, meta.step, meta.fuel, meta.status),
+        );
         Ok((next, bytes))
     }
     pub fn materialize(&self) -> State {

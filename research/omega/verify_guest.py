@@ -977,9 +977,11 @@ def verify_store(args, out, manifest, save):
                  "right_prefix(key, 31 - depth)",
                  "!patch_output_fits(self.output_len as usize, emitted.len(), MAX_OUTPUT)",
                  "patch_payload(*bytes, previous, replacement)",
-                 "next.registers.patch_dense_cell(", "next\n                        .heap\n                        .patch_cell(", "next.output.patch_dense_cell("):
+                 "next.registers.patch_dense_cell(", "next.output.patch_dense_cell("):
         if source.count(call) != 1:
             raise ValueError(f"trie routing caller drift: {call}")
+    if len(re.findall(r"next\s*\.heap\s*\.patch_cell\(",source)) != 1:
+        raise ValueError("sparse patch caller drift")
     names = list(STORE_CONTRACTS)
     generated = ("use vstd::prelude::*;\nverus! {\n"
                  + extract_effects(source, names, STORE_CONTRACTS) + "\n}\n")
@@ -1161,7 +1163,8 @@ def main():
     paths = [IR, REF, SCRIPT, arithmetic.SCRIPT, metadata.SCRIPT, arithmetic.PIN, STORE, EXACT, HISTORY,
              "research/omega/verify_replay_adapters.py",
              "research/omega/verify_core_history.py", "crates/janus-history/src/persistent.rs",
-             "research/omega/verify_core_replay.py"]
+             "research/omega/verify_core_replay.py", "research/omega/verify_closure.py",
+             "Cargo.lock", "research/omega/EXACT_DEPENDENCY_BOUNDARY.md"]
     for crate in arithmetic.ENGINES.values():
         paths.extend(f"crates/{crate}/src/{n}.rs" for n in ("lib", "fixed_width", "metadata", "guest_ops"))
     paths = sorted(set(paths))
@@ -1290,6 +1293,15 @@ def main():
     groups["core-composition"] = lambda dest, record, persist: core_replay.verify_composition(
         args, dest, record, persist, REPLAY_LEMMAS, REPLAY_COMPOSITION, core_history.REG_SPECS,
         core_history.HEAP_SPECS)
+
+    import verify_closure as closure
+    groups["whole-patch-fold"] = lambda dest, record, persist: closure.verify_patch(args,dest,record,persist)
+    groups["reference-routing"] = lambda dest, record, persist: closure.verify_routing(
+        args,dest,record,persist,"reference-routing","janus-ref")
+    groups["optimized-routing"] = lambda dest, record, persist: closure.verify_routing(
+        args,dest,record,persist,"optimized-routing","janus-vm")
+    groups["bigint-boundary"] = lambda dest, record, persist: closure.verify_bigint(args,dest,record,persist)
+    groups["recorder-walk"] = lambda dest, record, persist: closure.verify_record(args,dest,record,persist)
 
     def run_group(name, action):
         dest = out / name

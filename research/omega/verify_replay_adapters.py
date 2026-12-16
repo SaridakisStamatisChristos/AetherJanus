@@ -504,6 +504,16 @@ def verify_trie(args, out, manifest, save):
 """)
     sig, body = split_function(source, "patch_cell")
     sig = sig.replace(" -> Option<(bool, usize)>", " -> (out: Option<(bool, usize)>)")
+    body = replace_once(body, "    let next = patch_payload(*bytes, previous, replacement)?;", """
+    let ghost before = *root;
+    let next = patch_payload(*bytes, previous, replacement)?;""")
+    body = replace_once(body, "    *bytes = next;", """
+    *bytes = next;
+    proof {
+        assert forall |q:u32| #[trigger] trie_read(*root,q,0)==
+            (if q==key { value } else { trie_read(before,q,0) }) by {};
+        trie_root_map_update(before,*root,key,value);
+    }""")
     patch = emit(sig, body, """
     requires trie_wf(*old(root),0), obeys_concrete_eq::<T>(),
     ensures
@@ -515,6 +525,9 @@ def verify_trie(args, out, manifest, save):
             && *final(bytes) as int == *old(bytes) as int - previous as int + replacement as int
             && out.unwrap().1 <= 33
             && out.unwrap().0 == (trie_read(*old(root),key,0) != value)
+            && trie_root_map(*final(root)) ==
+                (match value { Some(v) => trie_root_map(*old(root)).insert(key,v),
+                               None => trie_root_map(*old(root)).remove(key) })
             && forall |query: u32| #[trigger] trie_read(*final(root),query,0) ==
                 (if query == key { value } else { trie_read(*old(root),query,0) })),
 """)

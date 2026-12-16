@@ -106,6 +106,26 @@ impl Trace {
     }
 }
 
+fn heap_value<T: Clone>(cell: Option<T>, default: &T) -> T {
+    match cell {
+        Some(value) => value,
+        None => default.clone(),
+    }
+}
+
+fn tape_selection<T: Eq>(observed: Option<(u32, T)>, expected: (u32, T)) -> Result<(), Fault> {
+    match observed {
+        None => Err(Fault::TapeExhausted),
+        Some((channel, ty)) => {
+            if channel == expected.0 && ty == expected.1 {
+                Ok(())
+            } else {
+                Err(Fault::TapeMismatch)
+            }
+        }
+    }
+}
+
 fn ordered_push<T>(log: &mut Vec<T>, entry: T) {
     log.push(entry);
 }
@@ -651,11 +671,7 @@ impl Machine {
                     return Err(Error::Invariant);
                 };
                 if let Some(a) = checked_address(a, p.heap.capacity) {
-                    let v = s
-                        .heap
-                        .get(&a)
-                        .cloned()
-                        .unwrap_or_else(|| p.heap.default.clone());
+                    let v = heap_value(s.heap.get(&a).cloned(), &p.heap.default);
                     ordered_push(&mut e.reads, (Location::Heap(a), v.clone()));
                     write!(dst, v);
                 } else {
@@ -680,15 +696,14 @@ impl Machine {
             }
             Read { dst, channel } => {
                 ordered_push(&mut e.reads, (Location::Cursor, Value::U64(s.cursor)));
-                match self.tape.get(s.cursor as usize) {
-                    None => status = Status::Fault(Fault::TapeExhausted),
-                    Some(t)
-                        if t.channel != channel
-                            || t.value.ty() != p.channels[channel as usize].ty =>
-                    {
-                        status = Status::Fault(Fault::TapeMismatch)
-                    }
-                    Some(t) => {
+                let item = self.tape.get(s.cursor as usize);
+                match tape_selection(
+                    item.map(|t| (t.channel, t.value.ty())),
+                    (channel, p.channels[channel as usize].ty),
+                ) {
+                    Err(fault) => status = Status::Fault(fault),
+                    Ok(()) => {
+                        let t = item.ok_or(Error::Invariant)?;
                         write!(dst, t.value.clone());
                         consume_tape_cursor(&mut n.cursor, &mut e.writes);
                     }

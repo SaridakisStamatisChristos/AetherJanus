@@ -150,28 +150,18 @@
     ]
   },
   "pending_candidate": {
-    "base": "b5ea08e82043ca10f0bd96a0697d791a5c3d8971",
-    "status": "UNQUALIFIED; checked publication relation and root-prefix bit identities repaired",
+    "base": "389861373d9df8a24f9c4b0fe33703f7ceddd84b",
+    "status": "UNQUALIFIED consolidated patch/interpreter/dependency/recorder candidate",
     "qualified_baseline": {
-      "commit": "b5ea08e82043ca10f0bd96a0697d791a5c3d8971",
-      "run": 49900150710,
-      "production": 112,
-      "mutations": 112,
-      "composition": 39,
-      "materialization": 29,
-      "rational": 12
+      "commit": "389861373d9df8a24f9c4b0fe33703f7ceddd84b",
+      "run": 49904189426,
+      "production": 117,
+      "mutations": 117,
+      "composition": 39
     },
-    "submitted_production_targets": 117,
-    "submitted": "actual dense/sparse builders, dense patch, dense/sparse materialization; shared logical root views",
-    "remaining": "whole state caller invariant and cost/metadata correspondence, concrete interpreter, external exact dependency semantics, recorder/admissibility instantiation",
-    "prior_evidence": {
-      "run": 49903165776,
-      "strict": "PASS",
-      "lean": "PASS",
-      "structural_positive": "26 verified, 0 errors",
-      "structural_mutation": "sparse constructor rejected at callee precondition; classifier requires local assertion/invariant/postcondition",
-      "materialization": "36 verified, 1 error"
-    }
+    "submitted_production_targets": 126,
+    "submitted": "actual detached patch fold and metadata, sparse map patch correspondence, independent tape and heap routing, bigint work and canonical wire width, bounded recorder walk, final conditional certificate composition",
+    "remaining": "actual callback refinement, complete instruction equivalence, num-bigint dependency bodies, concrete end-to-end theorem instantiation"
   },
   "active_objective": "Omega Core — consolidated three-batch candidate"
 }
