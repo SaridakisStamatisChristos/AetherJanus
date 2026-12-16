@@ -70,6 +70,17 @@ class NativeClientTests(unittest.TestCase):
         self.assertEqual(report["witness"]["cost"], "1")
         self.assertEqual(report["witness"]["rank"], "2")
         self.assertEqual(self.cli.verify(problem, certificate)["claim"], "Optimal")
+        archive = self.root / "proof.janus"
+        self.cli.run(self.program, archive, fuel=10)
+        attached = self.cli.attach_certificate(archive, certificate)
+        stable = archive.read_bytes()
+        self.assertIn(attached["certificate"], self.cli.verify_archive(archive)["certificates"])
+        self.assertEqual(self.cli.attach_certificate(archive, certificate), attached)
+        self.assertEqual(stable, archive.read_bytes())
+        wrong = self.root / "wrong-genesis.janus"
+        self.cli.run(self.program, wrong, fuel=9)
+        with self.assertRaises(JanusError):
+            self.cli.attach_certificate(wrong, certificate)
         partial = self.cli.solve(problem, max_candidates=0)
         self.assertEqual(partial["verdict"], "Unknown")
         bad = self.root / "bad.jcert"
