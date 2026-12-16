@@ -220,8 +220,7 @@ theorem dispatch_local (program : Nat → Op) (pcCell : Cell) (s t : Mem)
     intro c hc
     exact h c (Or.inr hc)
   have hw := concrete_writes_local (program (s pcCell)) s t hr
-  unfold dispatch
-  rw [← hp, hw]
+  simp only [dispatch, ← hp, hw]
 
 theorem concrete_locality (program : Nat → Op) (pcCell : Cell) :
     Local (concreteStep program pcCell) := by
