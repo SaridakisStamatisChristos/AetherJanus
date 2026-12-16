@@ -511,7 +511,7 @@ fn parallel_inverse_api_agrees_on_shared_semantics() {
             choices: d
                 .choices
                 .iter()
-                .map(|c| match *c {
+                .map(|c| match c.clone() {
                     Choice::NoChange => inv::Choice::NoChange,
                     Choice::Set { value, cost } => inv::Choice::Set { value, cost },
                 })
