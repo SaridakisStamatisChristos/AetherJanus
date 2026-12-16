@@ -63,9 +63,69 @@
             "janus-ref log warned cargo-miri not installed, fallback to rustc default sysroot; not an approved Aeneas toolchain",
             "LLBC structural/function body inventory not audited; external and opaque declarations not proved"
           ]
+        },
+        {
+          "source_revision": "ba774b80491d02e159659039a9f8d9820a0adeb5",
+          "run": 49806376360,
+          "job": 153451450372,
+          "artifact": 17003883756,
+          "zip_sha256": "ce836ad1386e604049a0cdd0f628786b002c56f344fceac3846b93bc5cbccf81",
+          "llbc_sha256": "202b430b085213e7c1a6f4f59267ce4c194f39a58f2e47077776738f17de91e3",
+          "llbc_bytes": 23359007,
+          "zip_crc_integrity": "PASS",
+          "charon_version": "0.1.343",
+          "crate": "janus_ref",
+          "preset": "Aeneas",
+          "has_errors": false,
+          "function_entries": 743,
+          "successful_function_declarations": 482,
+          "local_successful_functions": 205,
+          "local_structured_bodies": 205,
+          "all_structured_bodies": 207,
+          "opaque_bodies": 270,
+          "intrinsic_bodies": 5,
+          "foreign_successful_functions": 275,
+          "limitations": [
+            "Counts are of decoded successful declarations, not complete Rust source coverage; 260 unused and one removed entries are not credited as verified.",
+            "No Aeneas translation, checked dependency semantics, or implementation proof inferred.",
+            "Artifact uses older source revision; metadata helpers not included.",
+            "Miri sysroot fallback present."
+          ],
+          "non_successful_function_entries": {
+            "NotUsed": 260,
+            "Removed": 1
+          },
+          "local_other_successful_declarations": {
+            "types": 42,
+            "trait_impls": 118,
+            "globals": 166,
+            "trait_decls": 0
+          },
+          "observed_structured_targets": [
+            {
+              "name": "fixed_fault",
+              "def_id": 23
+            },
+            {
+              "name": "fixed_op",
+              "def_id": 24
+            },
+            {
+              "name": "arithmetic",
+              "def_id": 25
+            },
+            {
+              "name": "arithmetic_u64",
+              "def_id": 40
+            },
+            {
+              "name": "arithmetic_i64",
+              "def_id": 41
+            }
+          ]
         }
       ],
-      "note": "Initial inventory only; full per-function audit open Actual Charon extraction probe recorded, without implementation proof credit."
+      "note": "Reference LLBC archive independently checksum-verified and parsed; 205 local successful declarations have structured bodies, 270 opaque foreign bodies. Full audit and VM extraction remain open."
     },
     {
       "id": "M1.2",
@@ -194,9 +254,69 @@
             "janus-ref log warned cargo-miri not installed, fallback to rustc default sysroot; not an approved Aeneas toolchain",
             "LLBC structural/function body inventory not audited; external and opaque declarations not proved"
           ]
+        },
+        {
+          "source_revision": "ba774b80491d02e159659039a9f8d9820a0adeb5",
+          "run": 49806376360,
+          "job": 153451450372,
+          "artifact": 17003883756,
+          "zip_sha256": "ce836ad1386e604049a0cdd0f628786b002c56f344fceac3846b93bc5cbccf81",
+          "llbc_sha256": "202b430b085213e7c1a6f4f59267ce4c194f39a58f2e47077776738f17de91e3",
+          "llbc_bytes": 23359007,
+          "zip_crc_integrity": "PASS",
+          "charon_version": "0.1.343",
+          "crate": "janus_ref",
+          "preset": "Aeneas",
+          "has_errors": false,
+          "function_entries": 743,
+          "successful_function_declarations": 482,
+          "local_successful_functions": 205,
+          "local_structured_bodies": 205,
+          "all_structured_bodies": 207,
+          "opaque_bodies": 270,
+          "intrinsic_bodies": 5,
+          "foreign_successful_functions": 275,
+          "limitations": [
+            "Counts are of decoded successful declarations, not complete Rust source coverage; 260 unused and one removed entries are not credited as verified.",
+            "No Aeneas translation, checked dependency semantics, or implementation proof inferred.",
+            "Artifact uses older source revision; metadata helpers not included.",
+            "Miri sysroot fallback present."
+          ],
+          "non_successful_function_entries": {
+            "NotUsed": 260,
+            "Removed": 1
+          },
+          "local_other_successful_declarations": {
+            "types": 42,
+            "trait_impls": 118,
+            "globals": 166,
+            "trait_decls": 0
+          },
+          "observed_structured_targets": [
+            {
+              "name": "fixed_fault",
+              "def_id": 23
+            },
+            {
+              "name": "fixed_op",
+              "def_id": 24
+            },
+            {
+              "name": "arithmetic",
+              "def_id": 25
+            },
+            {
+              "name": "arithmetic_u64",
+              "def_id": 40
+            },
+            {
+              "name": "arithmetic_i64",
+              "def_id": 41
+            }
+          ]
         }
       ],
-      "note": "Verus exact-body annotation and typed scalar dispatch reproduced; Charon full-crate extraction submitted as diagnostic. Matching Aeneas translation/Lean linkage open. Actual Charon extraction probe recorded, without implementation proof credit."
+      "note": "Verus exact-body verification reproducible; Charon reference extraction audit performed; exact upstream-matched Aeneas translation experiment submitted. Proof linkage remains open."
     },
     {
       "id": "M1.4",
@@ -262,9 +382,28 @@
             "2026-12-16T13:18:40.9405164Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
             "2026-12-16T13:18:46.8222865Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
           ]
+        },
+        {
+          "revision": "bf641bf2510ea5f3aca3f3874ebddfa1d81955d9",
+          "run": 49808479085,
+          "proof_job": 153458883205,
+          "regression_job": 153458883419,
+          "lean_job": 153458882758,
+          "artifact": 17005377558,
+          "artifact_sha256": "9ae30d25ad65ec62116175fa0e0dd0062c4d27e1f130eee3d91e35575b2c7c95",
+          "positive": "24 arithmetic + 5 metadata actual production functions; metadata 4/5 verifier obligations including two derived Clone per engine",
+          "mutations": "29/29 rejected by postcondition",
+          "strict_regression": "success",
+          "lean_regression": "success",
+          "scope": "arithmetic scalar/dispatch, reference metadata finish/fault and optimized select_pc/advance/fault bodies. Actual guest Instr/Value mapping, ordered state effects, caller precondition, storage and event correspondence OPEN.",
+          "regression_metrics": [
+            "2026-12-16T13:33:02.8846498Z test full_seeded_differential ... ok",
+            "2026-12-16T13:33:11.4142332Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:33:17.4762756Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ]
         }
       ],
-      "note": "24 production scalar/dispatch functions verified, 24 mutations rejected, strict and Lean regression passed. Implementation verification covers this representative boundary only."
+      "note": "29 actual scalar/dispatch/metadata/fault bodies verified; all 29 mutations rejected; strict/Lean regressions passed. Representative boundary only."
     },
     {
       "id": "M1.5",
@@ -386,9 +525,28 @@
             "janus-ref log warned cargo-miri not installed, fallback to rustc default sysroot; not an approved Aeneas toolchain",
             "LLBC structural/function body inventory not audited; external and opaque declarations not proved"
           ]
+        },
+        {
+          "revision": "bf641bf2510ea5f3aca3f3874ebddfa1d81955d9",
+          "run": 49808479085,
+          "proof_job": 153458883205,
+          "regression_job": 153458883419,
+          "lean_job": 153458882758,
+          "artifact": 17005377558,
+          "artifact_sha256": "9ae30d25ad65ec62116175fa0e0dd0062c4d27e1f130eee3d91e35575b2c7c95",
+          "positive": "24 arithmetic + 5 metadata actual production functions; metadata 4/5 verifier obligations including two derived Clone per engine",
+          "mutations": "29/29 rejected by postcondition",
+          "strict_regression": "success",
+          "lean_regression": "success",
+          "scope": "arithmetic scalar/dispatch, reference metadata finish/fault and optimized select_pc/advance/fault bodies. Actual guest Instr/Value mapping, ordered state effects, caller precondition, storage and event correspondence OPEN.",
+          "regression_metrics": [
+            "2026-12-16T13:33:02.8846498Z test full_seeded_differential ... ok",
+            "2026-12-16T13:33:11.4142332Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:33:17.4762756Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ]
         }
       ],
-      "note": "Previous 9/9 platform/regression workflows passed; current three Omega jobs passed. Full coverage denominator/independent extraction and new platform matrix open. Actual Charon extraction probe recorded, without implementation proof credit."
+      "note": "Pinned proof/strict/Lean CI passed on current verified source; full platform rerun and coverage denominator open."
     },
     {
       "id": "M2.1",
@@ -412,8 +570,28 @@
       "id": "M2.4",
       "title": "Faults, fuel, resource limits and atomicity",
       "status": "PROOF_PENDING",
-      "evidence": [],
-      "note": "Production metadata/fault adapter proof submitted; all higher-level state, resource, and effect obligations remain open."
+      "evidence": [
+        {
+          "revision": "bf641bf2510ea5f3aca3f3874ebddfa1d81955d9",
+          "run": 49808479085,
+          "proof_job": 153458883205,
+          "regression_job": 153458883419,
+          "lean_job": 153458882758,
+          "artifact": 17005377558,
+          "artifact_sha256": "9ae30d25ad65ec62116175fa0e0dd0062c4d27e1f130eee3d91e35575b2c7c95",
+          "positive": "24 arithmetic + 5 metadata actual production functions; metadata 4/5 verifier obligations including two derived Clone per engine",
+          "mutations": "29/29 rejected by postcondition",
+          "strict_regression": "success",
+          "lean_regression": "success",
+          "scope": "arithmetic scalar/dispatch, reference metadata finish/fault and optimized select_pc/advance/fault bodies. Actual guest Instr/Value mapping, ordered state effects, caller precondition, storage and event correspondence OPEN.",
+          "regression_metrics": [
+            "2026-12-16T13:33:02.8846498Z test full_seeded_differential ... ok",
+            "2026-12-16T13:33:11.4142332Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:33:17.4762756Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ]
+        }
+      ],
+      "note": "Reference and optimized metadata/fault bodies verified; full guest fault, fuel/resource, atomicity semantics remain open."
     },
     {
       "id": "M2.5",
@@ -585,8 +763,28 @@
       "id": "M5.4",
       "title": "Fault atomicity, fuel accounting and host limits",
       "status": "PROOF_PENDING",
-      "evidence": [],
-      "note": "Production metadata/fault adapter proof submitted; all higher-level state, resource, and effect obligations remain open."
+      "evidence": [
+        {
+          "revision": "bf641bf2510ea5f3aca3f3874ebddfa1d81955d9",
+          "run": 49808479085,
+          "proof_job": 153458883205,
+          "regression_job": 153458883419,
+          "lean_job": 153458882758,
+          "artifact": 17005377558,
+          "artifact_sha256": "9ae30d25ad65ec62116175fa0e0dd0062c4d27e1f130eee3d91e35575b2c7c95",
+          "positive": "24 arithmetic + 5 metadata actual production functions; metadata 4/5 verifier obligations including two derived Clone per engine",
+          "mutations": "29/29 rejected by postcondition",
+          "strict_regression": "success",
+          "lean_regression": "success",
+          "scope": "arithmetic scalar/dispatch, reference metadata finish/fault and optimized select_pc/advance/fault bodies. Actual guest Instr/Value mapping, ordered state effects, caller precondition, storage and event correspondence OPEN.",
+          "regression_metrics": [
+            "2026-12-16T13:33:02.8846498Z test full_seeded_differential ... ok",
+            "2026-12-16T13:33:11.4142332Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:33:17.4762756Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ]
+        }
+      ],
+      "note": "Reference finish metadata and fault adapter verified. Caller invariants, state writes, atomicity and host limit refinement remain open."
     },
     {
       "id": "M5.5",
@@ -682,8 +880,28 @@
       "id": "M8.5",
       "title": "Optimized execution equivalence",
       "status": "PROOF_PENDING",
-      "evidence": [],
-      "note": "Production metadata/fault adapter proof submitted; all higher-level state, resource, and effect obligations remain open."
+      "evidence": [
+        {
+          "revision": "bf641bf2510ea5f3aca3f3874ebddfa1d81955d9",
+          "run": 49808479085,
+          "proof_job": 153458883205,
+          "regression_job": 153458883419,
+          "lean_job": 153458882758,
+          "artifact": 17005377558,
+          "artifact_sha256": "9ae30d25ad65ec62116175fa0e0dd0062c4d27e1f130eee3d91e35575b2c7c95",
+          "positive": "24 arithmetic + 5 metadata actual production functions; metadata 4/5 verifier obligations including two derived Clone per engine",
+          "mutations": "29/29 rejected by postcondition",
+          "strict_regression": "success",
+          "lean_regression": "success",
+          "scope": "arithmetic scalar/dispatch, reference metadata finish/fault and optimized select_pc/advance/fault bodies. Actual guest Instr/Value mapping, ordered state effects, caller precondition, storage and event correspondence OPEN.",
+          "regression_metrics": [
+            "2026-12-16T13:33:02.8846498Z test full_seeded_differential ... ok",
+            "2026-12-16T13:33:11.4142332Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:33:17.4762756Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ]
+        }
+      ],
+      "note": "Optimized select_pc/advance and arithmetic fault mapping verified under total contracts; full state and ordered events, VFR and equivalence remain open."
     },
     {
       "id": "M9.1",

@@ -17,3 +17,7 @@ The corrected ADD-only source passed both Omega jobs in run 49797618575. The nex
 ## Typed arithmetic increment
 
 Source dfed7674d3cfb06100383dd08489fbfee72a257e passed Omega run 49805674330: 24 production helper/dispatch proofs, 24 rejected mutations, strict workspace/differential/certificate regressions and existing Lean model/RUP proofs plus executable Rust/Lean cross-check. Widened multiplication proof failed initially and was repaired with checked ghost range lemmas without changing executable code. First-stage typed dispatch is not whole-instruction refinement. See research/omega/arithmetic-dispatch-design.md and tool-compatibility.md.
+
+## Execution metadata increment
+
+Five actual reference/optimized metadata and fault-adapter bodies are deductively verified; all 29 cumulative mutations rejected. Run 49808479085 passed proof, strict regression, Lean regression. Initial mutation harness fail-closed result preserved; corrected mutation only touches body, not contract. Reference LLBC downloaded and checked against artifact and internal file hashes; 205 local structured bodies and 270 opaque foreign declarations. Exact matched Aeneas experiment is diagnostic only.

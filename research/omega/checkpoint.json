@@ -2,32 +2,33 @@
   "schema": 1,
   "branch": "research/omega-mechanical-verification",
   "base": "bf09182437fe3226a785ecbea724be876e3f258e",
-  "verified_revision": "dfed7674d3cfb06100383dd08489fbfee72a257e",
+  "verified_revision": "bf641bf2510ea5f3aca3f3874ebddfa1d81955d9",
   "prior_strict_revision": "4b71e7f947d397d7c88b28316c39dd8ad956cb1c",
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
-  "phase": "Metadata and fault-adapter refinement submitted, 24 arithmetic baseline remains qualified",
-  "next_action": "Inspect actual Omega CI for five new metadata bodies and mutations; repair proof failures; then verify instruction/value adapters and state/event application. Reconcile Charon VM probe and tool compatibility.",
+  "phase": "29 production functions deductively verified, strict/Lean regressions passed, exact matched Charon/Aeneas translation experiment submitted",
+  "next_action": "Recover current actual branch and CI. Inspect matched Aeneas translation experiment, preserve failure/opaque definitions if any; prove actual instruction mapping and typed Value/ordered-effect adapters. Extend to nonarithmetic operations. Do not equate generated Lean with verified semantics.",
   "merge_authorized": false,
   "release_authorized": false,
-  "verified_scope": "typed scalar arithmetic helper and operation dispatch bodies, with overflow/zero divisor classification. Signed division/remainder use vstd rust_div/rust_rem; mathematical range/Lean linkage and typed guest Instr/Value/state adapters OPEN.",
-  "latest_source_revision": "dfed7674d3cfb06100383dd08489fbfee72a257e",
+  "verified_scope": "arithmetic scalar/dispatch, reference metadata finish/fault and optimized select_pc/advance/fault bodies. Actual guest Instr/Value mapping, ordered state effects, caller precondition, storage and event correspondence OPEN.",
+  "latest_source_revision": "bf641bf2510ea5f3aca3f3874ebddfa1d81955d9",
   "proof_evidence": {
-    "revision": "dfed7674d3cfb06100383dd08489fbfee72a257e",
-    "run": 49805674330,
-    "proof_job": 153449013817,
-    "regression_job": 153449014232,
-    "lean_job": 153449014231,
-    "artifact": 17004557657,
-    "artifact_sha256": "1ff06083947a0f2e5ddf8fdf5c3bb976e764636345e5f431d061b5f1da3998a2",
-    "positive": "13 verified, 0 errors per engine, including derived Clone; 24 actual functions",
-    "mutations": "24/24 rejected by postcondition",
+    "revision": "bf641bf2510ea5f3aca3f3874ebddfa1d81955d9",
+    "run": 49808479085,
+    "proof_job": 153458883205,
+    "regression_job": 153458883419,
+    "lean_job": 153458882758,
+    "artifact": 17005377558,
+    "artifact_sha256": "9ae30d25ad65ec62116175fa0e0dd0062c4d27e1f130eee3d91e35575b2c7c95",
+    "positive": "24 arithmetic + 5 metadata actual production functions; metadata 4/5 verifier obligations including two derived Clone per engine",
+    "mutations": "29/29 rejected by postcondition",
     "strict_regression": "success",
-    "lean_regression": "success; LEAN_RUST_CROSSCHECK clauses=30 additions=3 valid=accepted mutated=rejected",
-    "scope": "typed scalar arithmetic helper and operation dispatch bodies, with overflow/zero divisor classification. Signed division/remainder use vstd rust_div/rust_rem; mathematical range/Lean linkage and typed guest Instr/Value/state adapters OPEN.",
+    "lean_regression": "success",
+    "scope": "arithmetic scalar/dispatch, reference metadata finish/fault and optimized select_pc/advance/fault bodies. Actual guest Instr/Value mapping, ordered state effects, caller precondition, storage and event correspondence OPEN.",
     "regression_metrics": [
-      "2026-12-16T13:18:40.9405164Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
-      "2026-12-16T13:18:46.8222865Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+      "2026-12-16T13:33:02.8846498Z test full_seeded_differential ... ok",
+      "2026-12-16T13:33:11.4142332Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+      "2026-12-16T13:33:17.4762756Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
     ]
   },
   "prior_platform_regression": {
@@ -91,6 +92,66 @@
       "Charon available binary differs from Aeneas required commit",
       "janus-ref log warned cargo-miri not installed, fallback to rustc default sysroot; not an approved Aeneas toolchain",
       "LLBC structural/function body inventory not audited; external and opaque declarations not proved"
+    ]
+  },
+  "charon_reference_audit": {
+    "source_revision": "ba774b80491d02e159659039a9f8d9820a0adeb5",
+    "run": 49806376360,
+    "job": 153451450372,
+    "artifact": 17003883756,
+    "zip_sha256": "ce836ad1386e604049a0cdd0f628786b002c56f344fceac3846b93bc5cbccf81",
+    "llbc_sha256": "202b430b085213e7c1a6f4f59267ce4c194f39a58f2e47077776738f17de91e3",
+    "llbc_bytes": 23359007,
+    "zip_crc_integrity": "PASS",
+    "charon_version": "0.1.343",
+    "crate": "janus_ref",
+    "preset": "Aeneas",
+    "has_errors": false,
+    "function_entries": 743,
+    "successful_function_declarations": 482,
+    "local_successful_functions": 205,
+    "local_structured_bodies": 205,
+    "all_structured_bodies": 207,
+    "opaque_bodies": 270,
+    "intrinsic_bodies": 5,
+    "foreign_successful_functions": 275,
+    "limitations": [
+      "Counts are of decoded successful declarations, not complete Rust source coverage; 260 unused and one removed entries are not credited as verified.",
+      "No Aeneas translation, checked dependency semantics, or implementation proof inferred.",
+      "Artifact uses older source revision; metadata helpers not included.",
+      "Miri sysroot fallback present."
+    ],
+    "non_successful_function_entries": {
+      "NotUsed": 260,
+      "Removed": 1
+    },
+    "local_other_successful_declarations": {
+      "types": 42,
+      "trait_impls": 118,
+      "globals": 166,
+      "trait_decls": 0
+    },
+    "observed_structured_targets": [
+      {
+        "name": "fixed_fault",
+        "def_id": 23
+      },
+      {
+        "name": "fixed_op",
+        "def_id": 24
+      },
+      {
+        "name": "arithmetic",
+        "def_id": 25
+      },
+      {
+        "name": "arithmetic_u64",
+        "def_id": 40
+      },
+      {
+        "name": "arithmetic_i64",
+        "def_id": 41
+      }
     ]
   }
 }

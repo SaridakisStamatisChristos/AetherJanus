@@ -19,3 +19,7 @@ Four optimized and four reference production helpers (signed/unsigned ADD and SU
 typed scalar arithmetic helper and operation dispatch bodies, with overflow/zero divisor classification. Signed division/remainder use vstd rust_div/rust_rem; mathematical range/Lean linkage and typed guest Instr/Value/state adapters OPEN.
 
 At dfed7674d3cfb06100383dd08489fbfee72a257e, each engine verified ten scalar functions (ADD/SUB/MUL/DIV/REM × signed/unsigned) and two typed dispatch functions; Verus also verified derived Clone. Both positive runs: 13 verified, 0 errors. All 24 semantic body mutations rejected. Run 49805674330, jobs 153449013817/153449014232/153449014231 all passed. Widening multiplication bounds discharged with checked vstd lemmas; previous failed proof log preserved. No additional application-specific axioms.
+
+## Production execution metadata and fault adapters
+
+At bf641bf2510ea5f3aca3f3874ebddfa1d81955d9 (run 49808479085) the reference finish/fixed_fault and optimized select_pc/advance/fixed_fault functions passed deductive contracts and five independent wrong-body mutations. Positive counts 4 and 5 including two derived Clone functions each; 5 new production bodies. Total production functions verified 29, mutations rejected 29. Total helpers reject zero fuel and step overflow; preserve intrinsic fault/halt/assertion precedence, terminal PC, and exact step/fuel update. Actual state/ordered event application and caller invariants are not proved. Strict and Lean regression passed.

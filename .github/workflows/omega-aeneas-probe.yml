@@ -1,0 +1,78 @@
+name: Omega matched Aeneas translation probe
+on:
+  push:
+    branches: [research/omega-mechanical-verification]
+    paths:
+      - '.github/workflows/omega-aeneas-probe.yml'
+      - 'research/omega/audit_llbc.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  translate-reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Build exact upstream-required Charon source
+        run: |
+          set -euxo pipefail
+          mkdir -p omega-aeneas
+          git rev-parse HEAD > omega-aeneas/source-commit.txt
+          rustup toolchain install nightly-2026-11-25 --profile minimal --component rustc-dev --component llvm-tools --component rust-src --component miri
+          echo "RUSTUP_TOOLCHAIN=nightly-2026-11-25" >> "$GITHUB_ENV"
+          export RUSTUP_TOOLCHAIN=nightly-2026-11-25
+          git init "$RUNNER_TEMP/charon-source"
+          git -C "$RUNNER_TEMP/charon-source" remote add origin https://github.com/AeneasVerif/charon.git
+          git -C "$RUNNER_TEMP/charon-source" fetch --depth 1 origin bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9
+          git -C "$RUNNER_TEMP/charon-source" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/charon-source" rev-parse HEAD)" = bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9
+          git -C "$RUNNER_TEMP/charon-source" submodule update --init --recursive
+          test "$(git -C "$RUNNER_TEMP/charon-source/crates/minirust" rev-parse HEAD)" = c0b555e5b15accc6c1366b1d911a1bfd49c3d9d0
+          test "$(git hash-object "$RUNNER_TEMP/charon-source/charon/Cargo.lock")" = 4d4271c91ffb28fdce0e4674d7047cb7ff6728b1
+          git -C "$RUNNER_TEMP/charon-source" rev-parse HEAD > omega-aeneas/charon-source.txt
+          git -C "$RUNNER_TEMP/charon-source" submodule status --recursive > omega-aeneas/charon-submodules.txt
+          sha256sum "$RUNNER_TEMP/charon-source/charon/Cargo.lock" > omega-aeneas/charon-lock.sha256
+          rustc -Vv > omega-aeneas/rustc.txt
+          cargo build --manifest-path "$RUNNER_TEMP/charon-source/charon/Cargo.toml" --locked --release --bin charon --bin charon-driver 2>&1 | tee omega-aeneas/charon-build.log
+          test "$(git hash-object "$RUNNER_TEMP/charon-source/charon/Cargo.lock")" = 4d4271c91ffb28fdce0e4674d7047cb7ff6728b1
+          echo "OMEGA_CHARON=$RUNNER_TEMP/charon-source/charon/target/release/charon" >> "$GITHUB_ENV"
+      - name: Install exact Aeneas release and validate Miri sysroot
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/aeneas"
+          python3 -c 'import json; p=json.load(open("research/omega/toolchain.json"))["compatibility_candidates"]["aeneas"]; print(p["url"]); print(p["sha256"]); print(p["required_charon"])' > omega-aeneas/aeneas-pin.txt
+          mapfile -t pin < omega-aeneas/aeneas-pin.txt
+          test "${pin[2]}" = bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9
+          curl --fail --location --retry 3 "${pin[0]}" -o "$RUNNER_TEMP/aeneas.tar.gz"
+          echo "${pin[1]}  $RUNNER_TEMP/aeneas.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/aeneas.tar.gz" -C "$RUNNER_TEMP/aeneas"
+          bin="$(find "$RUNNER_TEMP/aeneas" -type f -name aeneas -print -quit)"
+          test -n "$bin"
+          "$bin" -version | tee omega-aeneas/aeneas-version.txt
+          echo "OMEGA_AENEAS=$bin" >> "$GITHUB_ENV"
+          cargo miri setup 2>&1 | tee omega-aeneas/miri-setup.log
+      - name: Extract and inventory real reference crate
+        run: |
+          set -euxo pipefail
+          sha256sum Cargo.lock > omega-aeneas/cargo-lock.sha256
+          find crates/janus-ref/src -type f -name '*.rs' -print0 | sort -z | xargs -0 sha256sum > omega-aeneas/source.sha256
+          "$OMEGA_CHARON" cargo --preset=aeneas --dest-file "$GITHUB_WORKSPACE/omega-aeneas/janus-ref.llbc" -- --locked -p janus-ref --lib 2>&1 | tee omega-aeneas/charon.log
+          if grep -Fq 'falling back to rustc' omega-aeneas/charon.log; then exit 1; fi
+          sha256sum -c omega-aeneas/cargo-lock.sha256
+          sha256sum -c omega-aeneas/source.sha256
+          python3 research/omega/audit_llbc.py omega-aeneas/janus-ref.llbc --out omega-aeneas/inventory.json
+      - name: Attempt actual LLBC to Lean translation
+        run: |
+          set -euxo pipefail
+          mkdir -p omega-aeneas/generated
+          "$OMEGA_AENEAS" -backend lean -split-files -abort-on-error -dest "$GITHUB_WORKSPACE/omega-aeneas/generated" omega-aeneas/janus-ref.llbc 2>&1 | tee omega-aeneas/aeneas.log
+          find omega-aeneas/generated -type f -name '*.lean' -print | tee omega-aeneas/generated-files.txt
+          test -s omega-aeneas/generated-files.txt
+          find omega-aeneas/generated -type f -print0 | sort -z | xargs -0 sha256sum > omega-aeneas/generated.sha256
+          echo 'Translation only: no Lean theorem, type checking, or implementation refinement claim.'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: omega-matched-aeneas-reference
+          path: omega-aeneas

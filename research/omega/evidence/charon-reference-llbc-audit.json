@@ -20,9 +20,41 @@
   "intrinsic_bodies": 5,
   "foreign_successful_functions": 275,
   "limitations": [
-    "Counts are of decoded successful declarations, not complete Rust source coverage; remaining 261 entries require classification.",
+    "Counts are of decoded successful declarations, not complete Rust source coverage; 260 unused and one removed entries are not credited as verified.",
     "No Aeneas translation, checked dependency semantics, or implementation proof inferred.",
     "Artifact uses older source revision; metadata helpers not included.",
     "Miri sysroot fallback present."
+  ],
+  "non_successful_function_entries": {
+    "NotUsed": 260,
+    "Removed": 1
+  },
+  "local_other_successful_declarations": {
+    "types": 42,
+    "trait_impls": 118,
+    "globals": 166,
+    "trait_decls": 0
+  },
+  "observed_structured_targets": [
+    {
+      "name": "fixed_fault",
+      "def_id": 23
+    },
+    {
+      "name": "fixed_op",
+      "def_id": 24
+    },
+    {
+      "name": "arithmetic",
+      "def_id": 25
+    },
+    {
+      "name": "arithmetic_u64",
+      "def_id": 40
+    },
+    {
+      "name": "arithmetic_i64",
+      "def_id": 41
+    }
   ]
 }

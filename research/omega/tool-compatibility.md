@@ -10,3 +10,7 @@ Decision: use proven Verus route as primary implementation verifier, Lean for ma
 ## Observed extraction probe
 
 Run 49806376360 at ba774b80491d02e159659039a9f8d9820a0adeb5: Actual crate extraction (janus-vm): in_progress; Actual crate extraction (janus-ref): success. Actual janus-ref LLBC emitted, parsed, source and Cargo.lock checks unchanged; cargo-miri unavailable and default rustc sysroot fallback logged. Artifact IDs/digests, job states and raw available logs in evidence/charon-probe.json. No complete-body inventory or matching Aeneas proof claimed.
+
+## Reference LLBC audit and matching experiment
+
+Artifact 17003883756 downloaded; ZIP hash, CRC and internal LLBC hash all matched. 23,359,007 LLBC bytes; version 0.1.343, no reported translation errors; 743 function entries, 482 successful (205 local structured, 207 structured total, 270 opaque, 5 intrinsic), 260 NotUsed, 1 Removed. Structured reference fixed_op and arithmetic bodies observed. These numbers are not a proof coverage denominator. The next diagnostic builds the exact Charon source required by Aeneas, uses Miri explicitly, and attempts translation of the actual reference crate. No proof credit for generated code. The upstream Charon Cargo.lock Git blob is 4d4271c91ffb28fdce0e4674d7047cb7ff6728b1; MiniRust submodule c0b555e5b15accc6c1366b1d911a1bfd49c3d9d0. Aeneas archive SHA-256 pin already in toolchain.json.

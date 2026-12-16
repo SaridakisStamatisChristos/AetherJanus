@@ -1,0 +1,19 @@
+{
+  "revision": "bf641bf2510ea5f3aca3f3874ebddfa1d81955d9",
+  "run": 49808479085,
+  "proof_job": 153458883205,
+  "regression_job": 153458883419,
+  "lean_job": 153458882758,
+  "artifact": 17005377558,
+  "artifact_sha256": "9ae30d25ad65ec62116175fa0e0dd0062c4d27e1f130eee3d91e35575b2c7c95",
+  "positive": "24 arithmetic + 5 metadata actual production functions; metadata 4/5 verifier obligations including two derived Clone per engine",
+  "mutations": "29/29 rejected by postcondition",
+  "strict_regression": "success",
+  "lean_regression": "success",
+  "scope": "arithmetic scalar/dispatch, reference metadata finish/fault and optimized select_pc/advance/fault bodies. Actual guest Instr/Value mapping, ordered state effects, caller precondition, storage and event correspondence OPEN.",
+  "regression_metrics": [
+    "2026-12-16T13:33:02.8846498Z test full_seeded_differential ... ok",
+    "2026-12-16T13:33:11.4142332Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+    "2026-12-16T13:33:17.4762756Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+  ]
+}
