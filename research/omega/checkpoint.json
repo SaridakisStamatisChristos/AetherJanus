@@ -2,27 +2,27 @@
   "schema": 1,
   "branch": "research/omega-mechanical-verification",
   "base": "bf09182437fe3226a785ecbea724be876e3f258e",
-  "verified_revision": "5229d5d23e899e3eb5039a448b84d568b3713c05",
+  "verified_revision": "9e58347026c190f71e20b92704d9b6634c28db2b",
   "prior_strict_revision": "4b71e7f947d397d7c88b28316c39dd8ad956cb1c",
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
-  "phase": "91 production bodies and 91 mutations qualified; replay fold composition submitted",
-  "next_action": "Batch 1: qualify ordered replay and dependency map induction; complete concrete recorder and persistent patch/trie correspondence before closing this batch. Batch 2 history and intervention. Batch 3 final replay theorem and adversarial qualification.",
+  "phase": "92 production bodies, 92 mutations and 17 replay composition obligations qualified",
+  "next_action": "Batch 1: qualify actual recorder and persistent trie structural proofs, then close key/clone, map summary and snapshot adapter composition or record remaining explicit premises.",
   "merge_authorized": false,
   "release_authorized": false,
-  "verified_scope": "91 actual bodies, two conditional replay lemmas, including directional history mutations and persistent patch resource guards. Full caller/map correspondence remains open.",
-  "latest_source_revision": "5229d5d23e899e3eb5039a448b84d568b3713c05",
+  "verified_scope": "92 production bodies; 12 mathematical replay proof functions and 5 recursive termination obligations. Actual recorder and trie correspondence newly submitted.",
+  "latest_source_revision": "9e58347026c190f71e20b92704d9b6634c28db2b",
   "proof_evidence": {
-    "revision": "5229d5d23e899e3eb5039a448b84d568b3713c05",
-    "run": 49828128678,
-    "proof_job": 153528530803,
-    "strict_job": 153528530907,
-    "lean_job": 153528530432,
-    "positive": "optimized 50, reference 48, storage 5, exact 3, history 4; zero errors",
-    "mutations": "91/91 rejected",
+    "revision": "9e58347026c190f71e20b92704d9b6634c28db2b",
+    "run": 49829810015,
+    "proof_job": 153534440358,
+    "strict_job": 153534439752,
+    "lean_job": 153534440416,
+    "positive": "optimized 51, reference 48, storage 5, exact 3, history 4, composition 17; zero errors",
+    "mutations": "92/92 rejected",
     "strict": "success",
     "lean": "success",
-    "scope": "91 actual bodies, two conditional replay lemmas, including directional history mutations and persistent patch resource guards. Full caller/map correspondence remains open.",
+    "scope": "92 production bodies; 12 mathematical replay proof functions and 5 recursive termination obligations. Actual recorder and trie correspondence newly submitted.",
     "platform": "7/9 workflows successful, kernel and native Python queued",
     "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
   },
@@ -150,16 +150,9 @@
     ]
   },
   "pending_candidate": {
-    "base": "449657a458a9aff5b0b0362bbf37394c53665fb0",
-    "submitted_production_targets": 92,
-    "status": "UNQUALIFIED; repair sequence proof macro; 12 proof functions and 5 recursive specs in isolated replay composition group, 2 previously qualified proofs included",
-    "prior_failure": {
-      "run": 49828902696,
-      "strict": "success",
-      "lean": "success",
-      "optimized": "missing assert_seqs_equal macro",
-      "reference_storage_history_exact": "passed"
-    }
+    "base": "9e58347026c190f71e20b92704d9b6634c28db2b",
+    "submitted_production_targets": 96,
+    "status": "UNQUALIFIED; actual ordered BTreeMap event fold and three actual persistent Arc trie functions, with contracts and mutations; generic key/clone laws and caller bridges remain explicit"
   },
   "active_objective": "Omega Core — three consolidated batches, no isolated-helper campaigns"
 }

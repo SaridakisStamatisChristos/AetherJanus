@@ -973,7 +973,7 @@ def location_decl(ref):
 
 def verify_store(args, out, manifest, save):
     source = (ROOT / STORE).read_text()
-    for call in ("!branch_right(key, bit)", "!branch_right(key, 31 - depth)",
+    for call in ("!branch_right(key, 31 - depth)", "let right = branch_right(key, 31 - depth)",
                  "right_prefix(key, 31 - depth)",
                  "!patch_output_fits(self.output_len as usize, emitted.len(), MAX_OUTPUT)",
                  "patch_payload(next.dynamic_bytes, old.dynamic_bytes(), v.dynamic_bytes())",
@@ -1158,7 +1158,8 @@ def main():
     args = parser.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    paths = [IR, REF, SCRIPT, arithmetic.SCRIPT, metadata.SCRIPT, arithmetic.PIN, STORE, EXACT, HISTORY]
+    paths = [IR, REF, SCRIPT, arithmetic.SCRIPT, metadata.SCRIPT, arithmetic.PIN, STORE, EXACT, HISTORY,
+             "research/omega/verify_replay_adapters.py"]
     for crate in arithmetic.ENGINES.values():
         paths.extend(f"crates/{crate}/src/{n}.rs" for n in ("lib", "fixed_width", "metadata", "guest_ops"))
     paths = sorted(set(paths))
@@ -1261,6 +1262,9 @@ def main():
     groups["exact-limits"] = lambda dest, record, persist: verify_exact_limits(args, dest, record, persist)
     groups["history-delta"] = lambda dest, record, persist: verify_history(args, dest, record, persist)
     groups["replay-composition"] = lambda dest, record, persist: verify_replay_composition(args, dest, record, persist)
+    import verify_replay_adapters as adapters
+    groups["replay-recorder"] = lambda dest, record, persist: adapters.verify_recorder(args, dest, record, persist)
+    groups["trie-structural"] = lambda dest, record, persist: adapters.verify_trie(args, dest, record, persist)
 
     def run_group(name, action):
         dest = out / name

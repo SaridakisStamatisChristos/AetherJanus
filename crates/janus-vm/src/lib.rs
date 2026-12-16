@@ -241,6 +241,30 @@ fn replay_external_read(written: bool, recorded: bool) -> bool {
     !written && !recorded
 }
 
+// Fold one actual template in guest observation order. The first read
+// before any write is an entry dependency, and the newest write wins.
+fn replay_record_effects<K: Ord + Copy, V: Clone>(
+    footprint: &mut BTreeMap<K, V>,
+    writes: &mut BTreeMap<K, V>,
+    reads: &[(K, V)],
+    changes: &[(K, V)],
+) {
+    let mut index = 0;
+    while index < reads.len() {
+        let (key, value) = &reads[index];
+        if replay_external_read(writes.contains_key(key), footprint.contains_key(key)) {
+            footprint.insert(*key, value.clone());
+        }
+        index += 1;
+    }
+    let mut index = 0;
+    while index < changes.len() {
+        let (key, value) = &changes[index];
+        writes.insert(*key, value.clone());
+        index += 1;
+    }
+}
+
 struct Access<'a> {
     root: &'a Root,
     heap_default: Value,
@@ -585,17 +609,12 @@ impl Vm {
         };
         while segment.len() < cap && state.status() == Status::Running {
             let t = self.evaluate(&state)?;
-            for (l, v) in &t.event.reads {
-                if replay_external_read(
-                    segment.writes.contains_key(l),
-                    segment.footprint.contains_key(l),
-                ) {
-                    segment.footprint.insert(*l, v.clone());
-                }
-            }
-            for (l, v) in &t.event.writes {
-                segment.writes.insert(*l, v.clone());
-            }
+            replay_record_effects(
+                &mut segment.footprint,
+                &mut segment.writes,
+                &t.event.reads,
+                &t.event.writes,
+            );
             if let Some(i) = &t.event.emitted {
                 segment.output.push(i.clone());
             }
@@ -738,6 +757,26 @@ impl Vm {
 #[cfg(test)]
 mod replay_core_tests {
     use super::*;
+
+    #[test]
+    fn recorder_keeps_entry_reads_and_last_writes() {
+        let mut footprint = BTreeMap::new();
+        let mut writes = BTreeMap::new();
+        replay_record_effects(
+            &mut footprint,
+            &mut writes,
+            &[(0, 10), (0, 10), (1, 20)],
+            &[(0, 11), (0, 12), (2, 30)],
+        );
+        replay_record_effects(
+            &mut footprint,
+            &mut writes,
+            &[(0, 12), (2, 30), (3, 40)],
+            &[(2, 31), (3, 41)],
+        );
+        assert_eq!(footprint, BTreeMap::from([(0, 10), (1, 20), (3, 40)]));
+        assert_eq!(writes, BTreeMap::from([(0, 12), (2, 31), (3, 41)]));
+    }
 
     #[test]
     fn external_reads_record_only_first_pre_write_observation() {

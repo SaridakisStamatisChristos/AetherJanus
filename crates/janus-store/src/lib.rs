@@ -63,62 +63,72 @@ fn patch_output_fits(current: usize, added: usize, limit: usize) -> bool {
     }
 }
 
+// Borrow the leaf instead of cloning an opaque payload during traversal.
+fn trie_lookup<T>(root: &Link<T>, key: u32, depth: u32) -> Option<&T> {
+    let node = root.as_ref()?;
+    match &**node {
+        Node::Leaf(value) if depth == 32 => Some(value),
+        Node::Branch(left, right) if depth < 32 => {
+            if !branch_right(key, 31 - depth) {
+                trie_lookup(left, key, depth + 1)
+            } else {
+                trie_lookup(right, key, depth + 1)
+            }
+        }
+        _ => None,
+    }
+}
+
+fn trie_clone_link<T>(root: &Link<T>) -> Link<T> {
+    match root {
+        Some(node) => Some(Arc::clone(node)),
+        None => None,
+    }
+}
+
+// Return the detached path and its allocation count. Unchanged siblings
+// retain their Arc, and a deletion prunes empty branches.
+fn trie_change<T>(root: &Link<T>, key: u32, value: Option<T>, depth: u32) -> (Link<T>, usize) {
+    if depth == 32 {
+        return match value {
+            Some(v) => (Some(Arc::new(Node::Leaf(v))), 1),
+            None => (None, 0),
+        };
+    }
+    let empty = None;
+    let (a, b) = match root {
+        Some(node) => match &**node {
+            Node::Branch(a, b) => (a, b),
+            _ => (&empty, &empty),
+        },
+        None => (&empty, &empty),
+    };
+    let right = branch_right(key, 31 - depth);
+    let (left, sibling, allocated) = if !right {
+        let (next, count) = trie_change(a, key, value, depth + 1);
+        (next, trie_clone_link(b), count)
+    } else {
+        let (next, count) = trie_change(b, key, value, depth + 1);
+        (trie_clone_link(a), next, count)
+    };
+    if left.is_none() && sibling.is_none() {
+        (None, allocated)
+    } else {
+        (Some(Arc::new(Node::Branch(left, sibling))), allocated + 1)
+    }
+}
+
 impl<T: Clone + Eq + Payload> Trie<T> {
     fn get(&self, key: u32) -> Option<T> {
-        let mut n = self.root.as_deref();
-        for bit in (0..32).rev() {
-            n = match n? {
-                Node::Branch(a, b) => {
-                    if !branch_right(key, bit) {
-                        a.as_deref()
-                    } else {
-                        b.as_deref()
-                    }
-                }
-                Node::Leaf(_) => return None,
-            };
-        }
-        match n? {
-            Node::Leaf(v) => Some(v.clone()),
-            Node::Branch(..) => None,
-        }
+        trie_lookup(&self.root, key, 0).cloned()
     }
     fn set(&mut self, key: u32, value: Option<T>) -> usize {
         if self.get(key) == value {
             return 0;
         }
-        fn change<T: Clone>(
-            old: &Link<T>,
-            key: u32,
-            value: Option<T>,
-            depth: u32,
-            allocated: &mut usize,
-        ) -> Link<T> {
-            if depth == 32 {
-                return value.map(|v| {
-                    *allocated += 1;
-                    Arc::new(Node::Leaf(v))
-                });
-            }
-            let (mut a, mut b) = match old.as_deref() {
-                Some(Node::Branch(a, b)) => (a.clone(), b.clone()),
-                _ => (None, None),
-            };
-            if !branch_right(key, 31 - depth) {
-                a = change(&a, key, value, depth + 1, allocated);
-            } else {
-                b = change(&b, key, value, depth + 1, allocated);
-            }
-            if a.is_none() && b.is_none() {
-                None
-            } else {
-                *allocated += 1;
-                Some(Arc::new(Node::Branch(a, b)))
-            }
-        }
         let payload = value.as_ref().map_or(0, Payload::payload_bytes);
-        let mut allocated = 0;
-        self.root = change(&self.root, key, value, 0, &mut allocated);
+        let (root, allocated) = trie_change(&self.root, key, value, 0);
+        self.root = root;
         allocated * node_bytes::<T>() + payload
     }
     fn each(&self, mut f: impl FnMut(u32, T)) {
@@ -382,6 +392,41 @@ mod tests {
     use super::*;
     use janus_ir::assembly;
     use janus_ref::Machine;
+    #[test]
+    fn retained_roots_and_full_width_keys() {
+        let mut trie = Trie::default();
+        for (i, key) in [0, 1, 0x7fff_ffff, 0x8000_0000, u32::MAX]
+            .into_iter()
+            .enumerate()
+        {
+            trie.set(key, Some(i as i32));
+        }
+        let original = trie.clone();
+        let original_right = match original.root.as_deref() {
+            Some(Node::Branch(_, right)) => right.clone().unwrap(),
+            _ => panic!("missing original root"),
+        };
+        trie.set(0, Some(99));
+        trie.set(1, None);
+        let updated_right = match trie.root.as_deref() {
+            Some(Node::Branch(_, right)) => right.clone().unwrap(),
+            _ => panic!("missing updated root"),
+        };
+        assert!(Arc::ptr_eq(&original_right, &updated_right));
+        assert_eq!(original.get(0), Some(0));
+        assert_eq!(original.get(1), Some(1));
+        assert_eq!(trie.get(0), Some(99));
+        assert_eq!(trie.get(1), None);
+        for key in [0x7fff_ffff, 0x8000_0000, u32::MAX] {
+            assert_eq!(trie.get(key), original.get(key));
+        }
+        for key in [0, 0x7fff_ffff, 0x8000_0000, u32::MAX] {
+            trie.set(key, None);
+        }
+        assert!(trie.root.is_none());
+        assert_eq!(original.get(u32::MAX), Some(4));
+    }
+
     #[test]
     fn sparse_trie_matches_ordered_map() {
         let mut t = Trie::default();

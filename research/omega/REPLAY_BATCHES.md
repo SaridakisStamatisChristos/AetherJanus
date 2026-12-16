@@ -4,7 +4,7 @@ The original 60-obligation Omega directive is preserved; extended/absolute assur
 
 ## Batch 1 — Dependency, effects and persistent-state refinement
 Target obligations T01–T12: first external read, footprint monotonicity/completeness, recorded value correctness, arbitrary read substitution, ordered write fold, map overlay, frame, output composition, trie lookup, trie insertion/deletion, snapshot isolation, patch/materialization correspondence. 
-Status: IN_PROGRESS. The independent mathematical trace/map group is submitted, not yet qualified. Production recorder and persistent map/trie refinement remain open; model proofs do not close them.
+Status: IN_PROGRESS. The mathematical trace/map group passed at 9e583470 (17/17 obligations). Actual BTreeMap recorder and persistent Arc trie structural contracts are submitted in independent proof groups. Caller key/clone laws, whole stream/patch/materialization correspondence remain open.
 
 ## Batch 2 — History and counterfactual correctness
 T13–T21: delta creation, forward delta, reverse delta, undo/redo inverse, checkpoint reconstruction, parent/ancestry invariant, branch isolation, typed intervention atomicity, scheduled boundary correctness. Depends on Batch 1 state relation; can develop independently where premises are explicit.
