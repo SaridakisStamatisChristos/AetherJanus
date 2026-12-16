@@ -103,6 +103,71 @@ impl Trace {
     }
 }
 
+fn ordered_push<T>(log: &mut Vec<T>, entry: T) {
+    log.push(entry);
+}
+
+fn select_operand<T>(cond: bool, yes: T, no: T) -> T {
+    if cond {
+        yes
+    } else {
+        no
+    }
+}
+
+fn checked_address(index: u64, capacity: u32) -> Option<u32> {
+    if index < u64::from(capacity) {
+        Some(index as u32)
+    } else {
+        None
+    }
+}
+
+fn assertion_status(cond: bool) -> Status {
+    if cond {
+        Status::Running
+    } else {
+        Status::AssertFailed
+    }
+}
+
+fn apply_register_write<T>(
+    registers: &mut Vec<T>,
+    writes: &mut Vec<(Location, T)>,
+    reg: u32,
+    value: T,
+    logged: T,
+) {
+    registers[reg as usize] = value;
+    ordered_push(writes, (Location::Register(reg), logged));
+}
+
+fn apply_step_metadata(
+    pc: &mut u32,
+    step: &mut u64,
+    fuel: &mut u64,
+    status: &mut Status,
+    event_status: &mut Status,
+    result: Result<(u32, u64, u64, Status), Error>,
+) -> Result<(), Error> {
+    match result {
+        Ok((p, s, f, t)) => {
+            *pc = p;
+            *step = s;
+            *fuel = f;
+            *status = t;
+            *event_status = t;
+            Ok(())
+        }
+        Err(e) => Err(e),
+    }
+}
+
+fn consume_tape_cursor(cursor: &mut u64, writes: &mut Vec<(Location, Value)>) {
+    *cursor += 1;
+    ordered_push(writes, (Location::Cursor, Value::U64(*cursor)));
+}
+
 pub struct Machine {
     program: VerifiedProgram,
     tape: Vec<Item>,
@@ -372,15 +437,14 @@ impl Machine {
             ($r:expr) => {{
                 let r = $r;
                 let v = s.registers[r as usize].clone();
-                e.reads.push((Location::Register(r), v.clone()));
+                ordered_push(&mut e.reads, (Location::Register(r), v.clone()));
                 v
             }};
         }
         macro_rules! write {
             ($r:expr,$v:expr) => {{
                 let v = $v;
-                n.registers[$r as usize] = v.clone();
-                e.writes.push((Location::Register($r), v));
+                apply_register_write(&mut n.registers, &mut e.writes, $r, v.clone(), v);
             }};
         }
         use Instr::*;
@@ -431,23 +495,22 @@ impl Machine {
                 };
                 let a = read!(yes);
                 let b = read!(no);
-                write!(dst, if c { a } else { b });
+                write!(dst, select_operand(c, a, b));
             }
             Load { dst, index } => {
                 let Value::U64(a) = read!(index) else {
                     return Err(Error::Invariant);
                 };
-                if a >= u64::from(p.heap.capacity) {
-                    status = Status::Fault(Fault::Address);
-                } else {
-                    let a = a as u32;
+                if let Some(a) = checked_address(a, p.heap.capacity) {
                     let v = s
                         .heap
                         .get(&a)
                         .cloned()
                         .unwrap_or_else(|| p.heap.default.clone());
-                    e.reads.push((Location::Heap(a), v.clone()));
+                    ordered_push(&mut e.reads, (Location::Heap(a), v.clone()));
                     write!(dst, v);
+                } else {
+                    status = Status::Fault(Fault::Address);
                 }
             }
             Store { index, src } => {
@@ -455,20 +518,19 @@ impl Machine {
                     return Err(Error::Invariant);
                 };
                 let v = read!(src);
-                if a >= u64::from(p.heap.capacity) {
-                    status = Status::Fault(Fault::Address);
-                } else {
-                    let a = a as u32;
+                if let Some(a) = checked_address(a, p.heap.capacity) {
                     if v == p.heap.default {
                         n.heap.remove(&a);
                     } else {
                         n.heap.insert(a, v.clone());
                     }
-                    e.writes.push((Location::Heap(a), v));
+                    ordered_push(&mut e.writes, (Location::Heap(a), v));
+                } else {
+                    status = Status::Fault(Fault::Address);
                 }
             }
             Read { dst, channel } => {
-                e.reads.push((Location::Cursor, Value::U64(s.cursor)));
+                ordered_push(&mut e.reads, (Location::Cursor, Value::U64(s.cursor)));
                 match self.tape.get(s.cursor as usize) {
                     None => status = Status::Fault(Fault::TapeExhausted),
                     Some(t)
@@ -479,8 +541,7 @@ impl Machine {
                     }
                     Some(t) => {
                         write!(dst, t.value.clone());
-                        n.cursor += 1;
-                        e.writes.push((Location::Cursor, Value::U64(n.cursor)));
+                        consume_tape_cursor(&mut n.cursor, &mut e.writes);
                     }
                 }
             }
@@ -490,7 +551,7 @@ impl Machine {
                     return Err(Error::Limit);
                 }
                 let t = Item { channel, value: v };
-                n.output.push(t.clone());
+                ordered_push(&mut n.output, t.clone());
                 e.emitted = Some(t);
             }
             Jmp { target } => next_pc = target,
@@ -498,24 +559,24 @@ impl Machine {
                 let Value::Bool(c) = read!(cond) else {
                     return Err(Error::Invariant);
                 };
-                next_pc = if c { yes } else { no };
+                next_pc = select_operand(c, yes, no);
             }
             Assert { cond } => {
                 let Value::Bool(c) = read!(cond) else {
                     return Err(Error::Invariant);
                 };
-                if !c {
-                    status = Status::AssertFailed;
-                }
+                status = assertion_status(c);
             }
             Halt { .. } => status = Status::Halted,
         }
-        let (pc, step, fuel, status) = metadata::finish(s.pc, next_pc, s.step, s.fuel, status)?;
-        n.pc = pc;
-        n.step = step;
-        n.fuel = fuel;
-        n.status = status;
-        e.status = n.status;
+        apply_step_metadata(
+            &mut n.pc,
+            &mut n.step,
+            &mut n.fuel,
+            &mut n.status,
+            &mut e.status,
+            metadata::finish(s.pc, next_pc, s.step, s.fuel, status),
+        )?;
         if n.dynamic_bytes() > 32 * 1024 * 1024 {
             return Err(Error::Limit);
         }

@@ -351,6 +351,132 @@ def strip_wrapper(s):
     return s.split("verus! {\n", 1)[1][:-2]
 
 
+
+STATE_NAMES = {
+    "janus-ref": ["ordered_push", "select_operand", "checked_address", "assertion_status",
+                  "apply_register_write", "apply_step_metadata", "consume_tape_cursor"],
+    "janus-vm": ["ordered_push", "select_operand", "checked_address", "assertion_status",
+                 "record_tape_cursor"],
+}
+STATE_CONTRACTS = {
+    "ordered_push": ("", "final(log)@ == old(log)@.push(entry),"),
+    "select_operand": ("", "out == (if cond { yes } else { no }),"),
+    "checked_address": ("", "out == (if index < capacity as u64 { Some(index as u32) } else { None }),"),
+    "assertion_status": ("", "out == (if cond { Status::Running } else { Status::AssertFailed }),"),
+    "apply_register_write": ("reg as int < old(registers)@.len(),",
+        "final(registers)@ == old(registers)@.update(reg as int, value),\n"
+        "        final(writes)@ == old(writes)@.push((Location::Register(reg), logged)),"),
+    "apply_step_metadata": ("", """match result {
+        Ok((p, s, f, t)) => out == Ok(()) && *final(pc) == p && *final(step) == s
+            && *final(fuel) == f && *final(status) == t && *final(event_status) == t,
+        Err(e) => out == Err(e) && *final(pc) == *old(pc) && *final(step) == *old(step)
+            && *final(fuel) == *old(fuel) && *final(status) == *old(status)
+            && *final(event_status) == *old(event_status),
+    },"""),
+    "consume_tape_cursor": ("*old(cursor) < u64::MAX,",
+        "*final(cursor) == *old(cursor) + 1,\n"
+        "        final(writes)@ == old(writes)@.push((Location::Cursor, Value::U64(*final(cursor)))),"),
+    "record_tape_cursor": ("cursor < u64::MAX,",
+        "final(writes)@ == old(writes)@.push((Location::Cursor, Value::U64((cursor + 1) as u64))),"),
+}
+STATE_MUTATIONS = {
+    "ordered_push": ("log.push(entry);", "let _ = entry;"),
+    "select_operand": ("        yes\n", "        no\n"),
+    "checked_address": ("Some(index as u32)", "Some(0)"),
+    "assertion_status": ("Status::AssertFailed", "Status::Running"),
+    "apply_register_write": ("registers[reg as usize] = value;", "let _ = value;"),
+    "apply_step_metadata": ("*fuel = f;", "*fuel = 0;"),
+    "consume_tape_cursor": ("*cursor += 1;", "*cursor += 0;"),
+    "record_tape_cursor": ("Value::U64(cursor + 1)", "Value::U64(cursor)"),
+}
+STORE = "crates/janus-store/src/lib.rs"
+STORE_CONTRACTS = {
+    "branch_right": ("bit < 32,", "out == (((key >> bit) as u32 & 1u32) == 1u32),"),
+    "right_prefix": ("bit < 32,", "out == ((key | (1u32 << bit)) as u32),"),
+}
+STORE_MUTATIONS = {
+    "branch_right": ("!= 0", "== 0"),
+    "right_prefix": ("key | (1 << bit)", "key & (1 << bit)"),
+}
+
+
+def extract_effects(source, names, contracts):
+    out = []
+    for name in names:
+        pat = rf"(?m)^fn {name}(<T>)?\((.*?)\)(?: -> ([^\n]+?))? \{{\n(.*?)\n\}}"
+        found = list(re.finditer(pat, source, re.S))
+        if len(found) != 1:
+            raise ValueError(f"state source inventory drift: {name}")
+        generic, args, result, body = found[0].groups()
+        if re.search(r"\b(assume|admit|axiom|external_body|trusted|unsafe|proof|spec)\b|#|!\s*\(", body):
+            raise ValueError(f"unsupported state proof source: {name}")
+        generic = generic or ""
+        if name in ("consume_tape_cursor", "record_tape_cursor"):
+            if args.count("Value") != 1:
+                raise ValueError("cursor payload signature drift")
+            generic = "<I, R>"
+            args = args.replace("Value", "Value<I, R>")
+        pre, post = contracts[name]
+        signature = f"pub(crate) fn {name}{generic}({args})"
+        if result is not None:
+            signature += f" -> (out: {result})"
+        out.append(signature + "\n"
+                   + (f"    requires {pre}\n" if pre else "")
+                   + f"    ensures {post}\n{{\n" + body + "\n}")
+    return "\n\n".join(out)
+
+
+def effect_mutation(generated, name, mutations):
+    old, new = mutations[name]
+    def mutate(body):
+        if body.count(old) != 1:
+            raise ValueError(f"state mutation site drift: {name}")
+        return body.replace(old, new)
+    return body_only(generated, name, mutate)
+
+
+def location_decl(ref):
+    actual = declaration(ref, "Location")
+    if actual != "pub enum Location {\n    Register(u32),\n    Heap(u32),\n    Cursor,\n}":
+        raise ValueError("Location declaration drift")
+    return actual
+
+
+def verify_store(args, out, manifest, save):
+    source = (ROOT / STORE).read_text()
+    for call in ("!branch_right(key, bit)", "!branch_right(key, 31 - depth)",
+                 "right_prefix(key, 31 - depth)"):
+        if source.count(call) != 1:
+            raise ValueError(f"trie routing caller drift: {call}")
+    names = list(STORE_CONTRACTS)
+    generated = ("use vstd::prelude::*;\nverus! {\n"
+                 + extract_effects(source, names, STORE_CONTRACTS) + "\n}\n")
+    target = out / "storage_production.rs"
+    target.write_text(generated)
+    ev = {"generated_sha256": arithmetic.digest(target.read_bytes()), "functions": names,
+          "positive": "NOT_RUN", "mutations": {}}
+    manifest["engines"]["storage-routing"] = ev
+    save()
+    code, log = arithmetic.verify(args.verus.resolve(), target, out / "storage_positive.log")
+    if code or not re.search(r"verification results::\s*2 verified,\s*0 errors", log):
+        ev["positive"] = "FAIL"
+        save()
+        raise SystemExit("storage routing proof failed or count drift")
+    ev["positive"] = "PASS"
+    save()
+    for name in names:
+        mutant = out / f"storage_mutant_{name}.rs"
+        mutant.write_text(effect_mutation(generated, name, STORE_MUTATIONS))
+        code, log = arithmetic.verify(args.verus.resolve(), mutant, out / f"storage_mutant_{name}.log")
+        passed = (code != 0 and "postcondition" in log.lower()
+                  and re.search(r"verification results::\s*1 verified,\s*1 errors", log))
+        ev["mutations"][name] = "REJECTED" if passed else "FAIL"
+        save()
+        if not passed:
+            raise SystemExit(f"storage mutation not rejected: {name}")
+
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--verus", type=Path, required=True)
@@ -358,7 +484,7 @@ def main():
     args = parser.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    paths = [IR, REF, SCRIPT, arithmetic.SCRIPT, metadata.SCRIPT, arithmetic.PIN]
+    paths = [IR, REF, SCRIPT, arithmetic.SCRIPT, metadata.SCRIPT, arithmetic.PIN, STORE]
     for crate in arithmetic.ENGINES.values():
         paths.extend(f"crates/{crate}/src/{n}.rs" for n in ("lib", "fixed_width", "metadata", "guest_ops"))
     paths = sorted(set(paths))
@@ -370,7 +496,7 @@ def main():
     projected = types((ROOT / IR).read_text())
     manifest = {"source_commit": arithmetic.git("rev-parse", "HEAD").decode().strip(),
                 "files": {p: arithmetic.digest((ROOT / p).read_bytes()) for p in paths},
-                "scope": "scalar arithmetic + metadata + instruction/typed-value/effect calculation; actual storage and ordered event application remain open",
+                "scope": "scalar composition plus selected actual register, ordered-log, metadata, cursor and trie-routing mutations; full caller, heap/Arc, exact payload clone and interpreter invariants open",
                 "datatype_projection": "full actual Instr<V> and Value<I,R>, universally quantified opaque payloads; executable bodies unchanged",
                 "engines": {}}
     def save():
@@ -395,7 +521,8 @@ def main():
         generated = ("use vstd::prelude::*;\nuse vstd::arithmetic::div_mod::{rust_div, rust_rem};\n"
                      "use vstd::arithmetic::mul::*;\nverus! {\n"
                      + old_arithmetic + "\n" + old_metadata + "\n" + projected + "\n\n"
-                     + extract_guest(guest, crate) + "\n}\n")
+                     + extract_guest(guest, crate) + "\n\n" + location_decl(ref) + "\n\n"
+                     + extract_effects(lib, STATE_NAMES[crate], STATE_CONTRACTS) + "\n}\n")
         # Verus's generated enum projection functions require public symbols.
         # This widens visibility in the verification translation only.
         generated = generated.replace("pub(crate) enum ", "pub enum ")
@@ -403,7 +530,11 @@ def main():
         target.write_text(generated)
         old_names = arithmetic.FUNCTIONS + arithmetic.DISPATCH
         meta_names = metadata.NAMES[crate]
-        names = old_names + meta_names + NAMES
+        state_names = STATE_NAMES[crate]
+        for name in state_names:
+            if len(re.findall(rf"\b{name}\(", lib)) < 1:
+                raise ValueError(f"missing state caller: {name}")
+        names = old_names + meta_names + NAMES + state_names
         # Seven derived Clone obligations; the optimized bit-vector
         # identity is an additional separately counted proof query.
         expected = len(names) + 7 + (1 if engine == "optimized" else 0)
@@ -423,6 +554,8 @@ def main():
                 mutant = arithmetic.mutate(generated, name)
             elif name in meta_names:
                 mutant = metadata.mutate(generated, name)
+            elif name in state_names:
+                mutant = effect_mutation(generated, name, STATE_MUTATIONS)
             else:
                 mutant = guest_mutation(generated, name)
             m = out / f"{engine}_mutant_{name}.rs"
@@ -434,6 +567,7 @@ def main():
             save()
             if not passed:
                 raise SystemExit(f"mutation not rejected at exactly one obligation: {engine}/{name}")
+    verify_store(args, out, manifest, save)
     total = sum(len(e["functions"]) for e in manifest["engines"].values())
     print(f"OMEGA composed: {total} production bodies verified, {total} semantic mutations rejected")
 

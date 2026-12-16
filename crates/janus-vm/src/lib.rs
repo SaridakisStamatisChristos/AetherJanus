@@ -144,6 +144,38 @@ fn ordering(a: Value, b: Value) -> Result<std::cmp::Ordering, Error> {
         _ => return Err(Error::Invariant),
     })
 }
+fn ordered_push<T>(log: &mut Vec<T>, entry: T) {
+    log.push(entry);
+}
+
+fn select_operand<T>(cond: bool, yes: T, no: T) -> T {
+    if cond {
+        yes
+    } else {
+        no
+    }
+}
+
+fn checked_address(index: u64, capacity: u32) -> Option<u32> {
+    if index < u64::from(capacity) {
+        Some(index as u32)
+    } else {
+        None
+    }
+}
+
+fn assertion_status(cond: bool) -> Status {
+    if cond {
+        Status::Running
+    } else {
+        Status::AssertFailed
+    }
+}
+
+fn record_tape_cursor(cursor: u64, writes: &mut Vec<(Location, Value)>) {
+    ordered_push(writes, (Location::Cursor, Value::U64(cursor + 1)));
+}
+
 struct Access<'a> {
     root: &'a Root,
     heap_default: Value,
@@ -161,14 +193,14 @@ impl Access<'_> {
                 .unwrap_or_else(|| self.heap_default.clone()),
             Location::Cursor => Value::U64(self.root.state.cursor()),
         };
-        self.reads.push((l, v.clone()));
+        ordered_push(&mut self.reads, (l, v.clone()));
         Ok(v)
     }
     fn reg(&mut self, i: u32) -> Result<Value, Error> {
         self.read(Location::Register(i))
     }
     fn write(&mut self, i: u32, v: Value) {
-        self.writes.push((Location::Register(i), v));
+        ordered_push(&mut self.writes, (Location::Register(i), v));
     }
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -369,24 +401,24 @@ impl Vm {
                 let c = boolv(a.reg(cond)?)?;
                 let y = a.reg(yes)?;
                 let n = a.reg(no)?;
-                a.write(dst, if c { y } else { n });
+                a.write(dst, select_operand(c, y, n));
             }
             Load { dst, index } => {
                 let i = u64v(a.reg(index)?)?;
-                if i >= u64::from(p.heap.capacity) {
-                    status = Status::Fault(Fault::Address);
-                } else {
-                    let v = a.read(Location::Heap(i as u32))?;
+                if let Some(i) = checked_address(i, p.heap.capacity) {
+                    let v = a.read(Location::Heap(i))?;
                     a.write(dst, v);
+                } else {
+                    status = Status::Fault(Fault::Address);
                 }
             }
             Store { index, src } => {
                 let i = u64v(a.reg(index)?)?;
                 let v = a.reg(src)?;
-                if i >= u64::from(p.heap.capacity) {
-                    status = Status::Fault(Fault::Address);
+                if let Some(i) = checked_address(i, p.heap.capacity) {
+                    ordered_push(&mut a.writes, (Location::Heap(i), v));
                 } else {
-                    a.writes.push((Location::Heap(i as u32), v));
+                    status = Status::Fault(Fault::Address);
                 }
             }
             Read { dst, channel } => {
@@ -401,7 +433,7 @@ impl Vm {
                     }
                     Some(i) => {
                         a.write(dst, i.value.clone());
-                        a.writes.push((Location::Cursor, Value::U64(cursor + 1)));
+                        record_tape_cursor(cursor, &mut a.writes);
                     }
                 }
             }
@@ -413,11 +445,9 @@ impl Vm {
                 output = Some(Item { channel, value });
             }
             Jmp { target } => pc = target,
-            Br { cond, yes, no } => pc = if boolv(a.reg(cond)?)? { yes } else { no },
+            Br { cond, yes, no } => pc = select_operand(boolv(a.reg(cond)?)?, yes, no),
             Assert { cond } => {
-                if !boolv(a.reg(cond)?)? {
-                    status = Status::AssertFailed;
-                }
+                status = assertion_status(boolv(a.reg(cond)?)?);
             }
             Halt { .. } => status = Status::Halted,
         }

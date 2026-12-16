@@ -43,13 +43,21 @@ impl Payload for i32 {
         0
     }
 }
+fn branch_right(key: u32, bit: u32) -> bool {
+    key & (1 << bit) != 0
+}
+
+fn right_prefix(key: u32, bit: u32) -> u32 {
+    key | (1 << bit)
+}
+
 impl<T: Clone + Eq + Payload> Trie<T> {
     fn get(&self, key: u32) -> Option<T> {
         let mut n = self.root.as_deref();
         for bit in (0..32).rev() {
             n = match n? {
                 Node::Branch(a, b) => {
-                    if key & (1 << bit) == 0 {
+                    if !branch_right(key, bit) {
                         a.as_deref()
                     } else {
                         b.as_deref()
@@ -84,7 +92,7 @@ impl<T: Clone + Eq + Payload> Trie<T> {
                 Some(Node::Branch(a, b)) => (a.clone(), b.clone()),
                 _ => (None, None),
             };
-            if key & (1 << (31 - depth)) == 0 {
+            if !branch_right(key, 31 - depth) {
                 a = change(&a, key, value, depth + 1, allocated);
             } else {
                 b = change(&b, key, value, depth + 1, allocated);
@@ -108,7 +116,7 @@ impl<T: Clone + Eq + Payload> Trie<T> {
                 Some(Node::Leaf(v)) => f(key, v.clone()),
                 Some(Node::Branch(a, b)) => {
                     visit(a, key, depth + 1, f);
-                    visit(b, key | (1 << (31 - depth)), depth + 1, f);
+                    visit(b, right_prefix(key, 31 - depth), depth + 1, f);
                 }
             }
         }
