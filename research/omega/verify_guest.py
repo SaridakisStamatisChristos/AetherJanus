@@ -1159,7 +1159,8 @@ def main():
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     paths = [IR, REF, SCRIPT, arithmetic.SCRIPT, metadata.SCRIPT, arithmetic.PIN, STORE, EXACT, HISTORY,
-             "research/omega/verify_replay_adapters.py"]
+             "research/omega/verify_replay_adapters.py",
+             "research/omega/verify_core_history.py", "crates/janus-history/src/persistent.rs"]
     for crate in arithmetic.ENGINES.values():
         paths.extend(f"crates/{crate}/src/{n}.rs" for n in ("lib", "fixed_width", "metadata", "guest_ops"))
     paths = sorted(set(paths))
@@ -1261,6 +1262,12 @@ def main():
     groups["storage-routing"] = lambda dest, record, persist: verify_store(args, dest, record, persist)
     groups["exact-limits"] = lambda dest, record, persist: verify_exact_limits(args, dest, record, persist)
     groups["history-delta"] = lambda dest, record, persist: verify_history(args, dest, record, persist)
+    import verify_core_history as core_history
+    groups["history-register-fold"] = lambda dest, record, persist: core_history.verify_registers(args, dest, record, persist)
+    groups["history-heap-fold"] = lambda dest, record, persist: core_history.verify_heap(args, dest, record, persist)
+    groups["history-output-fold"] = lambda dest, record, persist: core_history.verify_output(args, dest, record, persist)
+    groups["history-publication"] = lambda dest, record, persist: core_history.verify_publication(args, dest, record, persist)
+    groups["persistent-publication"] = lambda dest, record, persist: core_history.verify_persistent_publication(args, dest, record, persist)
     groups["replay-composition"] = lambda dest, record, persist: verify_replay_composition(args, dest, record, persist)
     import verify_replay_adapters as adapters
     groups["replay-recorder"] = lambda dest, record, persist: adapters.verify_recorder(args, dest, record, persist)

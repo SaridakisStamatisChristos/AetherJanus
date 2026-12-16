@@ -84,6 +84,142 @@ fn delta_apply_meta<T>(
     *status = next.4;
 }
 
+// The returned prefix length identifies the first rejected delta entry.
+// The caller applies these operations only to a detached state.
+fn delta_apply_registers<T: Clone + Eq>(
+    registers: &mut [T],
+    changes: &[(usize, T, T)],
+    forward: bool,
+) -> usize {
+    let mut index = 0;
+    while index < changes.len() {
+        let (i, a, b) = &changes[index];
+        if *i >= registers.len() {
+            return index;
+        }
+        let (x, y) = delta_direction(forward, a, b);
+        let matched = &registers[*i] == x;
+        let copied = y.clone();
+        if !delta_replace(&mut registers[*i], matched, copied) {
+            return index;
+        }
+        index += 1;
+    }
+    index
+}
+
+fn delta_apply_heap<T: Clone + Eq>(
+    heap: &mut BTreeMap<u32, T>,
+    changes: &[(u32, Option<T>, Option<T>)],
+    forward: bool,
+) -> usize {
+    let mut index = 0;
+    while index < changes.len() {
+        let (key, a, b) = &changes[index];
+        let (expected, replacement) = delta_direction(forward, a, b);
+        let matched = match (heap.get(key), expected.as_ref()) {
+            (None, None) => true,
+            (Some(x), Some(y)) => x == y,
+            _ => false,
+        };
+        if !matched {
+            return index;
+        }
+        match replacement {
+            Some(value) => {
+                let copied = value.clone();
+                heap.insert(*key, copied);
+            }
+            None => {
+                heap.remove(key);
+            }
+        }
+        index += 1;
+    }
+    index
+}
+
+fn delta_apply_output<T: Clone + Eq>(
+    output: &mut Vec<T>,
+    prefix: usize,
+    append: &[T],
+    forward: bool,
+) -> bool {
+    if forward {
+        if output.len() != prefix {
+            return false;
+        }
+        output.extend_from_slice(append);
+        return true;
+    }
+    if prefix > output.len() || output.len() - prefix != append.len() {
+        return false;
+    }
+    let mut index = 0;
+    while index < append.len() {
+        if output[prefix + index] != append[index] {
+            return false;
+        }
+        index += 1;
+    }
+    delta_output_undo(output, prefix, true)
+}
+
+fn delta_build_registers<T: Clone + Eq>(before: &[T], after: &[T]) -> Option<Vec<(usize, T, T)>> {
+    if before.len() != after.len() {
+        return None;
+    }
+    let mut changes = Vec::new();
+    let mut index = 0;
+    while index < before.len() {
+        if before[index] != after[index] {
+            let a = before[index].clone();
+            let b = after[index].clone();
+            changes.push((index, a, b));
+        }
+        index += 1;
+    }
+    Some(changes)
+}
+
+// Publication of a checked detached state is the only mutable commit boundary.
+fn history_publish<N, I>(
+    nodes: &mut Vec<N>,
+    heads: &mut [I],
+    used: &mut usize,
+    branch: usize,
+    entry: (N, I, usize),
+) -> bool {
+    if branch >= heads.len() {
+        return false;
+    }
+    let (node, id, next_used) = entry;
+    nodes.push(node);
+    heads[branch] = id;
+    *used = next_used;
+    true
+}
+
+fn history_fork_branch<T>(heads: &mut Vec<T>, target: T, limit: usize) -> Option<usize> {
+    let id = heads.len();
+    if id >= limit {
+        return None;
+    }
+    heads.push(target);
+    Some(id)
+}
+
+fn history_common_prefix<T: Eq>(a: &[T], b: &[T]) -> usize {
+    let mut index = 0;
+    while index < a.len() && index < b.len() {
+        if a[index] != b[index] {
+            return index;
+        }
+        index += 1;
+    }
+    index
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 struct Scalars {
     pc: u32,
@@ -132,14 +268,7 @@ impl Delta {
         {
             return Err(Error::Integrity);
         }
-        let regs = a
-            .registers
-            .iter()
-            .zip(&b.registers)
-            .enumerate()
-            .filter(|(_, (x, y))| x != y)
-            .map(|(i, (x, y))| (i, x.clone(), y.clone()))
-            .collect();
+        let regs = delta_build_registers(&a.registers, &b.registers).ok_or(Error::Integrity)?;
         let keys: BTreeSet<_> = a.heap.keys().chain(b.heap.keys()).copied().collect();
         let heap = keys
             .into_iter()
@@ -167,39 +296,11 @@ impl Delta {
             return Err(Error::Integrity);
         }
         let mut n = s.clone();
-        for (i, a, b) in &self.regs {
-            let slot = n.registers.get_mut(*i).ok_or(Error::Integrity)?;
-            let (x, y) = delta_direction(forward, a, b);
-            let matched = slot == x;
-            if !delta_replace(slot, matched, y.clone()) {
-                return Err(Error::Integrity);
-            }
-        }
-        for (k, a, b) in &self.heap {
-            let (x, y) = delta_direction(forward, a, b);
-            if n.heap.get(k) != x.as_ref() {
-                return Err(Error::Integrity);
-            }
-            match y {
-                Some(v) => {
-                    n.heap.insert(*k, v.clone());
-                }
-                None => {
-                    n.heap.remove(k);
-                }
-            }
-        }
-        if forward {
-            if n.output.len() != self.old_output_len {
-                return Err(Error::Integrity);
-            }
-            n.output.extend_from_slice(&self.append);
-        } else {
-            let suffix_matches =
-                n.output.get(self.old_output_len..) == Some(self.append.as_slice());
-            if !delta_output_undo(&mut n.output, self.old_output_len, suffix_matches) {
-                return Err(Error::Integrity);
-            }
+        if delta_apply_registers(&mut n.registers, &self.regs, forward) != self.regs.len()
+            || delta_apply_heap(&mut n.heap, &self.heap, forward) != self.heap.len()
+            || !delta_apply_output(&mut n.output, self.old_output_len, &self.append, forward)
+        {
+            return Err(Error::Integrity);
         }
         meta.apply(&mut n);
         if n.digest() != dst {
@@ -327,7 +428,11 @@ impl History {
         self.nodes.get(n.0).ok_or(Error::InvalidNode)
     }
     pub fn parent(&self, n: NodeId) -> Result<Option<NodeId>, Error> {
-        Ok(self.node(n)?.parent)
+        let parent = self.node(n)?.parent;
+        if parent.is_some_and(|p| p.0 >= n.0) {
+            return Err(Error::Integrity);
+        }
+        Ok(parent)
     }
     pub fn event(&self, n: NodeId) -> Result<Option<&HistoryEvent>, Error> {
         Ok(self.node(n)?.event.as_ref())
@@ -346,11 +451,8 @@ impl History {
     pub fn common_ancestor(&self, a: BranchId, b: BranchId) -> Result<Option<NodeId>, Error> {
         let a = self.ancestry(a)?;
         let b = self.ancestry(b)?;
-        Ok(a.into_iter()
-            .zip(b)
-            .take_while(|(x, y)| x == y)
-            .last()
-            .map(|(x, _)| x))
+        let length = history_common_prefix(&a, &b);
+        Ok(length.checked_sub(1).map(|i| a[i]))
     }
     fn contains(&self, b: BranchId, n: NodeId) -> Result<(), Error> {
         self.node(n)?;
@@ -381,7 +483,7 @@ impl History {
                 break s.clone();
             }
             path.push(h);
-            h = node.parent.ok_or(Error::Integrity)?;
+            h = self.parent(h)?.ok_or(Error::Integrity)?;
         };
         for id in path.into_iter().rev() {
             let node = self.node(id)?;
@@ -415,17 +517,14 @@ impl History {
     }
     pub fn fork(&mut self, b: BranchId, n: NodeId) -> Result<BranchId, Error> {
         self.contains(b, n)?;
-        if self.branches.len() >= self.limits.max_branches {
-            return Err(Error::Limit);
-        }
-        let id = BranchId(self.branches.len());
-        self.branches.push(n);
-        Ok(id)
+        history_fork_branch(&mut self.branches, n, self.limits.max_branches)
+            .map(BranchId)
+            .ok_or(Error::Limit)
     }
     /// Reverse or replay adjacent nodes without altering any history.
     pub fn undo(&self, n: NodeId, state: &State) -> Result<(NodeId, State), Error> {
         let node = self.node(n)?;
-        let p = node.parent.ok_or(Error::InvalidNode)?;
+        let p = self.parent(n)?.ok_or(Error::InvalidNode)?;
         Ok((
             p,
             node.delta
@@ -480,16 +579,23 @@ impl History {
         let id = NodeId(self.nodes.len());
         let digest = n.digest();
         let step = n.step;
-        self.nodes.push(Node {
+        let node = Node {
             parent: Some(parent),
             step,
             digest,
             event: Some(event),
             delta: Some(delta),
             checkpoint: checkpoint.then_some(n),
-        });
-        self.branches[b.0] = id;
-        self.used = next_used;
+        };
+        if !history_publish(
+            &mut self.nodes,
+            &mut self.branches,
+            &mut self.used,
+            b.0,
+            (node, id, next_used),
+        ) {
+            return Err(Error::InvalidBranch);
+        }
         Ok(id)
     }
     pub fn step(&mut self, b: BranchId) -> Result<NodeId, Error> {
@@ -595,6 +701,40 @@ fn state_bytes(s: &State) -> usize {
 #[cfg(test)]
 mod omega_delta_tests {
     use super::*;
+
+    #[test]
+    fn complete_delta_loops_and_branch_publication() {
+        let mut registers = vec![1, 2, 3];
+        let changes = delta_build_registers(&registers, &[4, 2, 9]).unwrap();
+        assert_eq!(delta_apply_registers(&mut registers, &changes, true), 2);
+        assert_eq!(registers, vec![4, 2, 9]);
+        assert_eq!(delta_apply_registers(&mut registers, &changes, false), 2);
+        assert_eq!(registers, vec![1, 2, 3]);
+        assert_eq!(delta_apply_registers(&mut registers, &[(9, 0, 1)], true), 0);
+        let mut heap = BTreeMap::from([(1, 3)]);
+        let changes = [(1, Some(3), None), (2, None, Some(7))];
+        assert_eq!(delta_apply_heap(&mut heap, &changes, true), 2);
+        assert_eq!(heap, BTreeMap::from([(2, 7)]));
+        assert_eq!(delta_apply_heap(&mut heap, &changes, false), 2);
+        assert_eq!(heap, BTreeMap::from([(1, 3)]));
+        let mut output = vec![5];
+        assert!(delta_apply_output(&mut output, 1, &[6, 7], true));
+        assert!(!delta_apply_output(&mut output, 1, &[6, 8], false));
+        assert_eq!(output, vec![5, 6, 7]);
+        assert!(delta_apply_output(&mut output, 1, &[6, 7], false));
+        assert_eq!(output, vec![5]);
+
+        let mut nodes = vec![10];
+        let mut heads = vec![0, 0];
+        let mut used = 1;
+        assert!(!history_publish(&mut nodes, &mut heads, &mut used, 2, (11, 1, 2)));
+        assert_eq!(nodes, vec![10]);
+        assert!(history_publish(&mut nodes, &mut heads, &mut used, 1, (11, 1, 2)));
+        assert_eq!(heads, vec![0, 1]);
+        assert_eq!(history_fork_branch(&mut heads, 0, 3), Some(2));
+        assert_eq!(history_fork_branch(&mut heads, 1, 3), None);
+        assert_eq!(history_common_prefix(&[0, 1, 2], &[0, 1, 3]), 2);
+    }
 
     #[test]
     fn delta_local_forward_reverse_and_rejection() {

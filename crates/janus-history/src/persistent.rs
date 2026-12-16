@@ -50,6 +50,23 @@ pub struct PersistentHistory {
     hash: fn(&[u8]) -> [u8; 32],
     scan_baseline: bool,
 }
+fn persistent_publish<K: Ord + Copy, B: Ord + Copy, V>(
+    objects: &mut BTreeMap<K, V>,
+    branches: &mut BTreeMap<B, K>,
+    charged: &mut usize,
+    branch: B,
+    entry: (K, V, usize),
+) -> bool {
+    let (id, object, next_charged) = entry;
+    if objects.contains_key(&id) || !branches.contains_key(&branch) {
+        return false;
+    }
+    objects.insert(id, object);
+    branches.insert(branch, id);
+    *charged = next_charged;
+    true
+}
+
 fn status_bytes(s: Status, b: &mut Vec<u8>) {
     match s {
         Status::Running => b.push(0),
@@ -267,11 +284,8 @@ impl PersistentHistory {
     pub fn common_ancestor(&self, a: Branch, b: Branch) -> Result<Option<ObjectId>, Error> {
         let a = self.ancestry(a)?;
         let b = self.ancestry(b)?;
-        Ok(a.into_iter()
-            .zip(b)
-            .take_while(|(x, y)| x == y)
-            .last()
-            .map(|(x, _)| x))
+        let length = super::history_common_prefix(&a, &b);
+        Ok(length.checked_sub(1).map(|i| a[i]))
     }
     pub fn seek(&self, b: Branch, id: ObjectId) -> Result<State, Error> {
         if !self.ancestry(b)?.contains(&id) {
@@ -442,17 +456,21 @@ impl PersistentHistory {
         if charged > self.limits.logical_bytes {
             return Err(Error::Limit);
         }
-        self.objects.insert(
-            id,
-            Object {
-                parent: Some(parent),
-                event,
-                state,
-                digest,
-            },
-        );
-        self.charged = charged;
-        self.branches.insert(b, id);
+        let object = Object {
+            parent: Some(parent),
+            event,
+            state,
+            digest,
+        };
+        if !persistent_publish(
+            &mut self.objects,
+            &mut self.branches,
+            &mut self.charged,
+            b,
+            (id, object, charged),
+        ) {
+            return Err(Error::Integrity);
+        }
         Ok(id)
     }
     pub fn step(&mut self, b: Branch) -> Result<ObjectId, Error> {
