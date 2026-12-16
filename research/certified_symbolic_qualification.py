@@ -123,8 +123,9 @@ def main():
             subprocess.run([verifier,str(proof)],check=True,capture_output=True)
             proof.unlink()
             checked+=1
-        # Unsupported fixed-width integer fragment must remain Unknown.
-        p=problem(["i64"],[dict(op="HALT")],fuel=1)
+        # Exact-number v2 remains outside the fixed-width bit-blast.
+        p=problem(["bigint"],[dict(op="HALT")],fuel=1)
+        p["program"]["format"]="janus-program-v2"
         f.write_text(json.dumps(p))
         run(binary,p,["symbolic-prove",f,"--certificate",proof],"Unknown")
         assert not proof.exists()
