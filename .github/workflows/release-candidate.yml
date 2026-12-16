@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/release-candidate.yml'
       - 'research/package_candidate.py'
+      - 'crates/janus-vm/tests/block_memo.rs'
+      - 'crates/janus-vm/src/reuse.rs'
 permissions:
   contents: read
 jobs:
