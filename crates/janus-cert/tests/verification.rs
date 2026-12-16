@@ -595,5 +595,9 @@ fn enormous_product_has_compact_exact_partition() {
     assert_eq!(v.evaluated, 1);
     assert_eq!(v.pruned, (1u128 << 80) - 1);
     assert_eq!(v.guest_steps, 2);
-    println!("I5 compact_cardinality={} records=81 bytes={}", v.cardinality, bytes.len());
+    println!(
+        "I5 compact_cardinality={} records=81 bytes={}",
+        v.cardinality,
+        bytes.len()
+    );
 }
