@@ -5,6 +5,7 @@ on:
     branches: [feature/exact-value-integration]
     paths:
       - '.github/workflows/l4-ablation.yml'
+      - '.github/workflows/release-candidate.yml'
       - 'research/ablation_trials.py'
       - 'crates/janus-vm/examples/scientific_ablation.rs'
       - 'crates/janus-vm/tests/block_memo.rs'
