@@ -77,6 +77,7 @@ fn policy(s: &str) -> Result<reuse::Policy> {
         "exact" => Ok(reuse::Policy::Exact),
         "vfr" => Ok(reuse::Policy::Footprint),
         "adaptive" => Ok(reuse::Policy::Adaptive),
+        "adaptive-stable" => Ok(reuse::Policy::AdaptiveStable),
         _ => Err(err(2, "engine")),
     }
 }
