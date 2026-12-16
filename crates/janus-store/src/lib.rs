@@ -24,11 +24,25 @@ impl<T> Default for Trie<T> {
 fn node_bytes<T>() -> usize {
     size_of::<Node<T>>() + 2 * size_of::<usize>()
 }
-trait Payload { fn payload_bytes(&self)->usize; }
-impl Payload for Value { fn payload_bytes(&self)->usize { self.dynamic_bytes() } }
-impl Payload for Item { fn payload_bytes(&self)->usize { self.value.dynamic_bytes() } }
+trait Payload {
+    fn payload_bytes(&self) -> usize;
+}
+impl Payload for Value {
+    fn payload_bytes(&self) -> usize {
+        self.dynamic_bytes()
+    }
+}
+impl Payload for Item {
+    fn payload_bytes(&self) -> usize {
+        self.value.dynamic_bytes()
+    }
+}
 #[cfg(test)]
-impl Payload for i32 { fn payload_bytes(&self)->usize { 0 } }
+impl Payload for i32 {
+    fn payload_bytes(&self) -> usize {
+        0
+    }
+}
 impl<T: Clone + Eq + Payload> Trie<T> {
     fn get(&self, key: u32) -> Option<T> {
         let mut n = self.root.as_deref();
@@ -166,7 +180,7 @@ impl PersistentState {
             output: Trie::default(),
             register_len,
             output_len,
-            dynamic_bytes:s.dynamic_bytes(),
+            dynamic_bytes: s.dynamic_bytes(),
         };
         for (i, v) in s.registers.iter().enumerate() {
             r.registers.set(i as u32, Some(v.clone()));
@@ -179,7 +193,9 @@ impl PersistentState {
         }
         Ok(r)
     }
-    pub fn dynamic_bytes(&self)->usize { self.dynamic_bytes }
+    pub fn dynamic_bytes(&self) -> usize {
+        self.dynamic_bytes
+    }
     pub fn register(&self, i: u32) -> Option<Value> {
         self.registers.get(i)
     }
@@ -227,23 +243,27 @@ impl PersistentState {
         let mut bytes = size_of::<Self>();
         for (loc, v) in writes {
             let loc = *loc;
-            if !v.within_guest_limits() { return Err(StoreError::Limit); }
+            if !v.within_guest_limits() {
+                return Err(StoreError::Limit);
+            }
             match loc {
                 Location::Register(i) => {
-                    let old=next.register(i).ok_or(StoreError::Shape)?;
+                    let old = next.register(i).ok_or(StoreError::Shape)?;
                     if old.ty() != v.ty() {
                         return Err(StoreError::Shape);
                     }
-                    next.dynamic_bytes = next.dynamic_bytes - old.dynamic_bytes() + v.dynamic_bytes();
+                    next.dynamic_bytes =
+                        next.dynamic_bytes - old.dynamic_bytes() + v.dynamic_bytes();
                     bytes += next.registers.set(i, Some(v.clone()));
                 }
                 Location::Heap(i) => {
                     if i >= heap_capacity || v.ty() != heap_default.ty() {
                         return Err(StoreError::Shape);
                     }
-                    let old=next.heap_cell(i).map_or(0,|x|x.dynamic_bytes());
-                    let value=(v != &heap_default).then(||v.clone());
-                    next.dynamic_bytes=next.dynamic_bytes-old+value.as_ref().map_or(0,Value::dynamic_bytes);
+                    let old = next.heap_cell(i).map_or(0, |x| x.dynamic_bytes());
+                    let value = (v != &heap_default).then(|| v.clone());
+                    next.dynamic_bytes =
+                        next.dynamic_bytes - old + value.as_ref().map_or(0, Value::dynamic_bytes);
                     bytes += next.heap.set(i, value);
                 }
                 Location::Cursor => {
@@ -255,12 +275,16 @@ impl PersistentState {
             }
         }
         for item in emitted {
-            if !item.value.within_guest_limits(){return Err(StoreError::Limit);}
+            if !item.value.within_guest_limits() {
+                return Err(StoreError::Limit);
+            }
             next.dynamic_bytes += item.value.dynamic_bytes();
             bytes += next.output.set(next.output_len, Some(item.clone()));
             next.output_len += 1;
         }
-        if next.dynamic_bytes > 32*1024*1024 {return Err(StoreError::Limit);}
+        if next.dynamic_bytes > 32 * 1024 * 1024 {
+            return Err(StoreError::Limit);
+        }
         next.meta.pc = meta.pc;
         next.meta.step = meta.step;
         next.meta.fuel = meta.fuel;
@@ -310,8 +334,10 @@ impl PersistentState {
         for i in self.output_len..output_len {
             bytes += r.output.set(i, Some(next.output[i as usize].clone()));
         }
-        r.dynamic_bytes=next.dynamic_bytes();
-        if r.dynamic_bytes>32*1024*1024{return Err(StoreError::Limit);}
+        r.dynamic_bytes = next.dynamic_bytes();
+        if r.dynamic_bytes > 32 * 1024 * 1024 {
+            return Err(StoreError::Limit);
+        }
         r.meta = Self::stripped(next);
         r.output_len = output_len;
         Ok((r, bytes))
