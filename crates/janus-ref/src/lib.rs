@@ -395,10 +395,13 @@ impl Machine {
             || s.registers
                 .iter()
                 .zip(&p.registers)
-                .any(|(v, t)| v.ty() != *t)
-            || s.heap
-                .iter()
-                .any(|(k, v)| *k >= p.heap.capacity || v.ty() != p.heap.ty || *v == p.heap.default)
+                .any(|(v, t)| v.ty() != *t || !v.within_guest_limits())
+            || s.heap.iter().any(|(k, v)| {
+                *k >= p.heap.capacity
+                    || v.ty() != p.heap.ty
+                    || *v == p.heap.default
+                    || !v.within_guest_limits()
+            })
             || s.pc as usize >= p.instructions.len()
             || s.cursor > self.tape.len() as u64
             || s.output.len() > MAX_OUTPUT

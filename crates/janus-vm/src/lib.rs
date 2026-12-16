@@ -324,7 +324,8 @@ fn replay_exact_payloads<K: Ord + Copy>(
             Ok(Some(bytes)) => {
                 if let Some(key) = key {
                     match sizes.get(&key) {
-                        Some(previous) => match replay_payload_delta(bytes, *previous, replacement) {
+                        Some(previous) => match replay_payload_delta(bytes, *previous, replacement)
+                        {
                             Ok(next) => {
                                 sizes.insert(key, replacement);
                                 Ok(Some(next))
@@ -987,6 +988,40 @@ mod replay_core_tests {
     }
 
     #[test]
+    fn oversized_exact_imports_reject_consistently() {
+        use janus_ir::assembly;
+
+        let vm = Vm::new(
+            assembly::compile(".reg a bigint\n.reg b bigint\n.heap bigint 1 0\nmov b, a\nhalt")
+                .unwrap(),
+            vec![],
+        )
+        .unwrap();
+        let initial = vm.initial(None, BTreeMap::new(), 4).unwrap().snapshot();
+        let oversized = Value::Bigint(
+            exact::Int::parse(
+                &"9".repeat(20_000),
+                exact::Limits {
+                    max_bits: 131_072,
+                    max_work: u64::MAX,
+                },
+            )
+            .unwrap(),
+        );
+        assert!(!oversized.within_guest_limits());
+        let mut bad_register = initial.clone();
+        bad_register.registers[0] = oversized.clone();
+        assert_eq!(vm.context.validate(&bad_register), Err(Error::Invariant));
+        assert_eq!(vm.context.step(&bad_register), Err(Error::Invariant));
+        assert!(matches!(vm.import(&bad_register), Err(Error::Invariant)));
+        let mut bad_heap = initial;
+        bad_heap.heap.insert(0, oversized);
+        assert_eq!(vm.context.validate(&bad_heap), Err(Error::Invariant));
+        assert_eq!(vm.context.step(&bad_heap), Err(Error::Invariant));
+        assert!(matches!(vm.import(&bad_heap), Err(Error::Invariant)));
+    }
+
+    #[test]
     fn exact_replay_costs_preserve_first_rejection_and_overwrites() {
         let sizes = BTreeMap::from([(0u32, 3usize)]);
         let costs = [
@@ -995,7 +1030,10 @@ mod replay_core_tests {
             (Some(0), 1, false),
             (None, 0, true),
         ];
-        assert_eq!(replay_exact_payloads(3, sizes.clone(), &costs, 7), Ok(false));
+        assert_eq!(
+            replay_exact_payloads(3, sizes.clone(), &costs, 7),
+            Ok(false)
+        );
         assert_eq!(replay_exact_payloads(3, sizes.clone(), &costs, 8), Ok(true));
         assert_eq!(
             replay_exact_payloads(3, sizes, &[(Some(1), 0, false)], 8),

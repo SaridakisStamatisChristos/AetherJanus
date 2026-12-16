@@ -243,6 +243,104 @@ pub enum Error { InvalidInitial, Limit, Invariant, Terminal }
             ["replay_exact_payloads"],3,
             {"replay_exact_payloads":("sizes.insert(key, replacement);","let _ = key;")})
 
+
+RATIONAL_REFINEMENT = """
+proof fn rational_add_sub_cancel(a:int,b:int,c:int,d:int,g:int,bd:int,dd:int)
+    requires g>0,b==g*bd,d==g*dd,
+    ensures a*d+c*b==g*(a*dd+c*bd),
+        a*d-c*b==g*(a*dd-c*bd), b*d==g*(bd*d),
+{
+    assert(a*d+c*b==g*(a*dd+c*bd)
+        && a*d-c*b==g*(a*dd-c*bd)
+        && b*d==g*(bd*d)) by(nonlinear_arith)
+        requires b==g*bd,d==g*dd {}
+}
+
+proof fn rational_mul_div_cancel(a:int,b:int,c:int,d:int,g:int,h:int,
+    ar:int,br:int,cr:int,dr:int)
+    requires g>0,h>0,a==g*ar,d==g*dr,c==h*cr,b==h*br,
+    ensures a*c==(g*h)*(ar*cr),b*d==(g*h)*(br*dr),
+{
+    assert(a*c==(g*h)*(ar*cr) && b*d==(g*h)*(br*dr))
+        by(nonlinear_arith) requires a==g*ar,d==g*dr,c==h*cr,b==h*br {}
+}
+
+// The shared 64*w*w preflight dominates the normalization 4*n*d
+// check when direct and cancelled products satisfy their bit-size bounds.
+// The BigInt bit-size and gcd contracts remain a separately named dependency
+// proof boundary, not an axiom of the interpreter.
+proof fn rational_normalization_budget(width:int,n:int,d:int,max_bits:int,max_work:int)
+    requires 1<=width<=max_bits, 0<=n<=2*width+1, 1<=d<=2*width,
+        64*width*width<=max_work,
+    ensures n<=2*max_bits+1,d<=2*max_bits+1,
+        4*(if n==0 { 1 } else { n })*d<=max_work,
+{
+    let nn=if n==0 { 1 } else { n };
+    assert(1<=nn<=2*width+1);
+    assert(4*nn*d<=64*width*width) by(nonlinear_arith)
+        requires width>=1,1<=nn<=2*width+1,1<=d<=2*width {}
+}
+
+// Bézout certificates express coprimality without admitting a gcd axiom.
+// Given two normalized pairs with equal cross-products, their canonical
+// numerators and positive denominators are identical.
+proof fn rational_canonical_unique(x:int,b:int,y:int,d:int,u:int,v:int,r:int,s:int)
+    requires b>0,d>0,x*d==y*b,u*x+v*b==1,r*y+s*d==1,
+    ensures x==y,b==d,
+{
+    let k=u*y+v*d;
+    let l=r*x+s*b;
+    assert(d==b*k) by(nonlinear_arith)
+        requires x*d==y*b,u*x+v*b==1,k==u*y+v*d {}
+    assert(b==d*l) by(nonlinear_arith)
+        requires x*d==y*b,r*y+s*d==1,l==r*x+s*b {}
+    assert(k>=1 && l>=1) by(nonlinear_arith)
+        requires b>0,d>0,d==b*k,b==d*l {}
+    assert(b==d) by(nonlinear_arith)
+        requires b>0,d>0,d==b*k,b==d*l,k>=1,l>=1 {}
+    assert(x==y) by(nonlinear_arith) requires b==d,b>0,x*d==y*b {}
+}
+"""
+
+def verify_rational_refinement(args,out,manifest,save):
+    # Source-lock the actual distinct production rational algorithms and
+    # their shared preflight. This group checks the integer algebraic layer,
+    # not the external BigInt representation or its operations.
+    exact=(ROOT / "crates/janus-exact/src/lib.rs").read_text()
+    for token in ("limits.work(width, width, 64)?;",
+                  "limits.work(n.bits(), d.bits(), 4)?;",
+                  "(Path::Reference, Op::Add) => (a * d + c * b, b * d),",
+                  "(Path::Reference, Op::Sub) => (a * d - c * b, b * d),",
+                  "let g = b.gcd(d);",
+                  "let bd = b / &g;",
+                  "let dd = d / &g;",
+                  "(n, &bd * d)",
+                  "((a / &g) * (c / &h), (b / &h) * (d / &g))",
+                  "        Self::normalize(n, den, limits)\n    }"):
+        if exact.count(token)!=1:
+            raise ValueError(f"rational algorithm source drift: {token}")
+    generated="use vstd::prelude::*;\nverus! {\n"+RATIONAL_REFINEMENT+"\n}\n"
+    target=out/"rational_refinement.rs"
+    target.write_text(generated)
+    proofs=re.findall(r"(?m)^proof fn (\w+)",generated)
+    queries=len(re.findall(r"by\(nonlinear_arith\)",generated))
+    if len(proofs)!=4 or queries!=8:
+        raise ValueError("rational proof inventory drift")
+    ev={"generated_sha256":arithmetic.digest(target.read_bytes()),"functions":[],
+        "positive":"NOT_RUN","mutations":{},"proofs":proofs,
+        "auxiliary_obligations":queries,
+        "scope":"integer cancellation, shared resource bound and canonical uniqueness; external BigInt operations and bit-length correspondence open"}
+    manifest["engines"]["rational-refinement"]=ev
+    save()
+    code,log=arithmetic.verify(args.verus.resolve(),target,out/"positive.log")
+    expected=len(proofs)+queries
+    if code or not re.search(rf"verification results::\s*{expected} verified,\s*0 errors",log):
+        ev["positive"]="FAIL"
+        save()
+        raise SystemExit(f"rational refinement proof failed or count drift (expected {expected})")
+    ev["positive"]="PASS"
+    save()
+
 CORE_THEOREMS = """
 // The only quantified variable is the prefix length. The prior trace is
 // obtained from the expansion specification, not independently quantified.

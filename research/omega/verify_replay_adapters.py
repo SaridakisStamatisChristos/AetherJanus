@@ -632,8 +632,10 @@ proof fn sparse_child_partition(prefix:u32,query:u32,depth:u32)
     assert(mask==(u32::MAX >> depth) as u32);
     if depth==31 {
         assert(tail==0u32);
-        assert(flag==1u32);
-        assert(mask==1u32) by(bit_vector) requires mask==(u32::MAX >> depth) as u32, depth==31 {}
+        assert(bit==0u32);
+        assert(flag==1u32 && mask==1u32) by(bit_vector)
+            requires bit==0u32, depth==31, flag==(1u32 << bit) as u32,
+                mask==(u32::MAX >> depth) as u32 {}
     } else {
         assert(next<32);
         assert(tail==(u32::MAX >> next) as u32);
@@ -650,7 +652,7 @@ proof fn sparse_child_partition(prefix:u32,query:u32,depth:u32)
     assert(trie_route(query,depth) == ((((query >> bit) as u32) & 1u32)==1u32));
     assert(((((query >> bit) as u32) & 1u32)==1u32) == ((query & flag) as u32!=0u32))
         by(bit_vector) requires bit<32, flag==(1u32 << bit) as u32 {}
-    assert((query & flag) as u32==0u32 || (query & flag) as u32==flag)
+    assert(flag!=0u32 && ((query & flag) as u32==0u32 || (query & flag) as u32==flag))
         by(bit_vector) requires bit<32, flag==(1u32 << bit) as u32 {}
     assert(((query & !tail) as u32==prefix) ==
            ((query & !mask) as u32==prefix && (query & flag) as u32==0u32))
@@ -660,7 +662,7 @@ proof fn sparse_child_partition(prefix:u32,query:u32,depth:u32)
            ((query & !mask) as u32==prefix && (query & flag) as u32!=0u32))
         by(bit_vector) requires mask==(tail | flag) as u32,
             (tail & flag) as u32==0u32, (prefix & mask) as u32==0u32,
-            (query & flag) as u32==0u32 || (query & flag) as u32==flag {}
+            flag!=0u32, (query & flag) as u32==0u32 || (query & flag) as u32==flag {}
 }
 
 proof fn sparse_traversal_lookup<T>(
@@ -684,6 +686,8 @@ proof fn sparse_traversal_lookup<T>(
         Some(node) => match *node {
             Node::Leaf(value) => {
                 assert(depth==32);
+                assert(remaining_mask(depth)==0u32);
+                assert((query & !0u32) as u32==query) by(bit_vector);
                 assert(has_prefix(prefix,query,depth)==(query==prefix));
                 if query==prefix {} else {}
             },
@@ -710,10 +714,171 @@ proof fn sparse_root_abstraction<T>(root:Link<T>,query:u32)
     ensures sparse_at(sparse_overlay(root,0,0,Map::empty()),query) ==
         trie_read(root,query,0),
 {
+    assert((u32::MAX >> 0u32) as u32==u32::MAX
+        && (query & !u32::MAX) as u32==0u32
+        && (0u32 & u32::MAX) as u32==0u32) by(bit_vector);
     assert(remaining_mask(0)==u32::MAX);
+    assert(canonical_prefix(0,0));
     assert(has_prefix(0,query,0));
     sparse_traversal_lookup(root,0,0,Map::empty(),query);
 }
+spec fn dense_index(query:u32,depth:u32) -> int {
+    ((query & remaining_mask(depth)) as u32) as int
+}
+spec fn dense_span(depth:u32) -> int {
+    remaining_mask(depth) as int + 1
+}
+spec fn dense_domain<T>(root:Link<T>,prefix:u32,depth:u32,n:int) -> bool {
+    forall |q:u32| has_prefix(prefix,q,depth) ==>
+        #[trigger] trie_read(root,q,depth).is_some() == (dense_index(q,depth)<n)
+}
+
+proof fn dense_bit_index(query:u32,depth:u32)
+    requires depth<32,
+    ensures
+        dense_span(depth) == 2*dense_span(((depth as int+1) as u32)),
+        0 <= dense_index(query,((depth as int+1) as u32))
+            < dense_span(((depth as int+1) as u32)),
+        dense_index(query,depth) ==
+            dense_index(query,((depth as int+1) as u32)) +
+            if trie_route(query,depth) { dense_span(((depth as int+1) as u32)) } else { 0 },
+{
+    let next=(depth as int+1) as u32;
+    let bit=(31-depth) as u32;
+    let mask=remaining_mask(depth);
+    let tail=remaining_mask(next);
+    let flag=(1u32 << bit) as u32;
+    assert(next==(depth+1u32) as u32);
+    assert(bit==(31u32-depth) as u32);
+    assert(mask==(u32::MAX >> depth) as u32);
+    if depth==31 {
+        assert(bit==0u32);
+        assert(tail==0u32);
+        assert(flag==1u32 && mask==1u32) by(bit_vector)
+            requires bit==0u32, depth==31, flag==(1u32 << bit) as u32,
+                mask==(u32::MAX >> depth) as u32 {}
+    } else {
+        assert(next<32);
+        assert(tail==(u32::MAX >> next) as u32);
+        assert(mask==(tail | flag) as u32 && (tail & flag) as u32==0u32
+            && flag as u64==tail as u64+1u64)
+            by(bit_vector) requires depth<31, next==(depth+1u32) as u32,
+                bit==(31u32-depth) as u32, mask==(u32::MAX >> depth) as u32,
+                tail==(u32::MAX >> next) as u32, flag==(1u32 << bit) as u32 {}
+    }
+    assert(mask==(tail | flag) as u32 && (tail & flag) as u32==0u32);
+    assert(flag as int==tail as int+1);
+    assert(mask as u64==tail as u64+flag as u64
+        && (query & tail) as u32<=tail) by(bit_vector)
+        requires mask==(tail | flag) as u32,(tail & flag) as u32==0u32 {}
+    assert(trie_route(query,depth) == ((((query >> bit) as u32) & 1u32)==1u32));
+    assert(((((query >> bit) as u32) & 1u32)==1u32) == ((query & flag) as u32!=0u32)
+        && ((query & flag) as u32==0u32 || (query & flag) as u32==flag))
+        by(bit_vector) requires bit<32, flag==(1u32 << bit) as u32 {}
+    assert((query & mask) as u32 as u64 ==
+        (query & tail) as u32 as u64 + (query & flag) as u32 as u64)
+        by(bit_vector) requires mask==(tail | flag) as u32,(tail & flag) as u32==0u32 {}
+}
+
+proof fn dense_traversal_lookup<T>(
+    root:Link<T>,prefix:u32,depth:u32,n:int,query:u32,
+)
+    requires depth<=32,trie_wf(root,depth),canonical_prefix(prefix,depth),
+        has_prefix(prefix,query,depth),0<=n<=dense_span(depth),
+        dense_domain(root,prefix,depth,n),
+    ensures dense_values(root,depth).len()==n,
+        trie_read(root,query,depth) ==
+            if dense_index(query,depth)<n {
+                Some(dense_values(root,depth)[dense_index(query,depth)])
+            } else { None },
+    decreases 32int-depth as int,
+{
+    reveal_with_fuel(trie_wf,2);
+    reveal_with_fuel(trie_read,2);
+    reveal_with_fuel(dense_values,2);
+    let mask=remaining_mask(depth);
+    assert((prefix & mask) as u32==0u32);
+    assert((prefix & !mask) as u32==prefix)
+        by(bit_vector) requires (prefix & mask) as u32==0u32 {}
+    assert(has_prefix(prefix,prefix,depth));
+    assert(dense_index(prefix,depth)==0);
+    match root {
+        None => {
+            assert(trie_read(root,prefix,depth).is_none());
+            assert(n==0);
+        },
+        Some(node) => match *node {
+            Node::Leaf(value) => {
+                assert(depth==32);
+                assert(remaining_mask(depth)==0u32);
+                assert(dense_span(depth)==1);
+                assert(trie_read(root,prefix,depth).is_some());
+                assert(n==1);
+                assert((query & 0u32) as u32==0u32) by(bit_vector);
+                assert(dense_index(query,depth)==0);
+            },
+            Node::Branch(a,b) => {
+                assert(depth<32);
+                let next=(depth as int+1) as u32;
+                let right=(prefix | (1u32 << ((31-depth) as u32))) as u32;
+                let half=dense_span(next);
+                dense_bit_index(query,depth);
+                sparse_child_partition(prefix,query,depth);
+                let left_n=if n<half { n } else { half };
+                let right_n=n-left_n;
+                assert(0<=left_n<=half && 0<=right_n<=half);
+                assert forall |k:u32| has_prefix(prefix,k,next) implies
+                    #[trigger] trie_read(a,k,next).is_some() == (dense_index(k,next)<left_n) by {
+                    sparse_child_partition(prefix,k,depth);
+                    dense_bit_index(k,depth);
+                    assert(has_prefix(prefix,k,depth) && !trie_route(k,depth));
+                    assert(trie_read(root,k,depth)==trie_read(a,k,next));
+                    assert(trie_read(root,k,depth).is_some()==(dense_index(k,depth)<n));
+                }
+                assert forall |k:u32| has_prefix(right,k,next) implies
+                    #[trigger] trie_read(b,k,next).is_some() == (dense_index(k,next)<right_n) by {
+                    sparse_child_partition(prefix,k,depth);
+                    dense_bit_index(k,depth);
+                    assert(has_prefix(prefix,k,depth) && trie_route(k,depth));
+                    assert(trie_read(root,k,depth)==trie_read(b,k,next));
+                    assert(trie_read(root,k,depth).is_some()==(dense_index(k,depth)<n));
+                }
+                let tail=remaining_mask(next);
+                assert((prefix & tail) as u32==0u32);
+                assert((right & tail) as u32==0u32);
+                assert((prefix & !tail) as u32==prefix && (right & !tail) as u32==right)
+                    by(bit_vector) requires (prefix & tail) as u32==0u32,
+                        (right & tail) as u32==0u32 {}
+                assert(has_prefix(prefix,prefix,next));
+                assert(has_prefix(right,right,next));
+                dense_traversal_lookup(a,prefix,next,left_n,prefix);
+                dense_traversal_lookup(b,right,next,right_n,right);
+                assert(dense_values(a,next).len()==left_n);
+                assert(dense_values(b,next).len()==right_n);
+                assert(dense_values(root,depth)==dense_values(a,next)+dense_values(b,next));
+                if trie_route(query,depth) {
+                    assert(has_prefix(right,query,next));
+                    dense_traversal_lookup(b,right,next,right_n,query);
+                    if dense_index(query,depth)<n {
+                        assert(left_n==half);
+                        assert(dense_index(query,depth)==left_n+dense_index(query,next));
+                        assert(dense_values(root,depth)[dense_index(query,depth)]==
+                            dense_values(b,next)[dense_index(query,next)]);
+                    }
+                } else {
+                    assert(has_prefix(prefix,query,next));
+                    dense_traversal_lookup(a,prefix,next,left_n,query);
+                    if dense_index(query,depth)<n {
+                        assert(dense_index(query,depth)<left_n);
+                        assert(dense_values(root,depth)[dense_index(query,depth)]==
+                            dense_values(a,next)[dense_index(query,next)]);
+                    }
+                }
+            },
+        },
+    }
+}
+
 """
 
 
@@ -786,6 +951,6 @@ broadcast use vstd::std_specs::btree::group_btree_axioms;
 """ + declaration + route + wf + read + MATERIALIZATION_SPECS + SPARSE_REFINEMENT
                  + right + dense + sparse + "\n}\n")
     qualify(args, out, manifest, save, "trie-materialization", generated,
-            ["trie_append_dense", "trie_insert_sparse"], 8,
+            ["trie_append_dense", "trie_insert_sparse"], 27,
             {"trie_append_dense": ("trie_append_dense(right, depth + 1, out);", "let _ = right;"),
              "trie_insert_sparse": ("out.insert(prefix, copied);", "let _ = copied;")})
