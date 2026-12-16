@@ -74,6 +74,8 @@ impl Limits {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Int(Arc<BigInt>);
 impl Int {
+    pub fn zero() -> Self { Self(Arc::new(BigInt::zero())) }
+    pub fn one() -> Self { Self(Arc::new(BigInt::from(1u8))) }
     pub fn from_bigint(x: BigInt, limits: Limits) -> Result<Self> {
         limits.value(&x)?;
         Ok(Self(Arc::new(x)))
@@ -151,6 +153,7 @@ pub struct Rational {
     denominator: Int,
 }
 impl Rational {
+    pub fn zero() -> Self { Self { numerator: Int::zero(), denominator: Int::one() } }
     /// Normalize sign, reduce by gcd, and canonicalize zero to 0/1.
     pub fn new(n: Int, d: Int, limits: Limits) -> Result<Self> {
         limits.value(&n.0)?;
@@ -360,13 +363,13 @@ impl Scalar {
             }
         }
     }
-    /// Decode exactly one canonical scalar; trailing bytes rejected.
-    pub fn decode(mut b: &[u8], limits: Limits) -> Result<Self> {
-        let result = match take(&mut b, 1)?[0] {
-            3 => Self::Bigint(get(&mut b, limits)?),
+    /// Decode one self-delimiting canonical scalar from a larger buffer.
+    pub fn decode_prefix(b: &mut &[u8], limits: Limits) -> Result<Self> {
+        let result = match take(b, 1)?[0] {
+            3 => Self::Bigint(get(b, limits)?),
             4 => {
-                let n = get(&mut b, limits)?;
-                let d = get(&mut b, limits)?;
+                let n = get(b, limits)?;
+                let d = get(b, limits)?;
                 let q = Rational::new(n.clone(), d.clone(), limits)?;
                 if q.numerator != n || q.denominator != d {
                     return Err(Error::Invalid);
@@ -375,9 +378,12 @@ impl Scalar {
             }
             _ => return Err(Error::Invalid),
         };
-        if !b.is_empty() {
-            return Err(Error::Invalid);
-        }
+        Ok(result)
+    }
+    /// Decode exactly one canonical scalar; trailing bytes rejected.
+    pub fn decode(mut b: &[u8], limits: Limits) -> Result<Self> {
+        let result=Self::decode_prefix(&mut b,limits)?;
+        if !b.is_empty() { return Err(Error::Invalid); }
         Ok(result)
     }
 }
