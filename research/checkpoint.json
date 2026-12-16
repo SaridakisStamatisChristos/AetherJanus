@@ -1,12 +1,12 @@
 {
   "spec": "1.0",
-  "branch": "feature/exact-value-integration",
+  "branch": "research/symbolic-formal-kernel",
   "main_anchor": "8d59711d2ed63accdf002c7797f9df9313117294",
   "verified_code_commit": "0f9d5cd8a9b14489c07a1c53a07285d03f571031",
   "verified_ci_run": 49774444194,
   "expanded_test_commit": "acca86b5fda22a23075e6b8d2eccaf9ff7a04e52",
   "expanded_test_ci": 49661621580,
-  "phase": "L4 secondary ablation and L5 unpublished candidate packaging submitted",
+  "phase": "Advanced K4 bounded SMT and K5 machine-checked effect model; strict final regression pending",
   "gate_status": {
     "A1": "VERIFIED",
     "A2": "VERIFIED",
@@ -61,15 +61,15 @@
     "K1": "VERIFIED_TESTED_SCOPE_FINAL_MATRIX_PENDING",
     "K2": "VERIFIED_TESTED_SCOPE_FINAL_MATRIX_PENDING",
     "K3": "VERIFIED_TESTED_SCOPE_FINAL_MATRIX_PENDING",
-    "K4": "OPTIONAL_NOT_SHIPPED",
-    "K5": "BOUNDED_MODEL_PASSED_NOT_FORMALLY_VERIFIED",
+    "K4": "VERIFIED_BOUNDED_FIXED_WIDTH_ENCODER_AND_WITNESS_ADAPTER_UNCHECKED_UNSAT_UNKNOWN",
+    "K5": "VERIFIED_LEAN_EFFECT_MODEL_AND_CONCRETE_FRAGMENT_FULL_RUST_REFINEMENT_OPEN",
     "L1": "VERIFIED_PREREGISTERED",
     "L2": "VERIFIED_BOUNDED_DIFFERENTIAL_AND_EXISTING_HOSTILE_SUITES",
     "L3": "VERIFIED_PREREGISTERED_PRIMARY_AND_AUXILIARY_EXPERIMENTS",
-    "L4": "PARTIAL_PRIOR_ART_AND_NEGATIVE_RESULTS_EXTERNAL_COMPARISON_MISSING",
-    "L5": "PARTIAL_REPRODUCTION_GUIDE_RELEASE_PENDING"
+    "L4": "VERIFIED_SECONDARY_ABLATIONS_PRIOR_ART_SCOPED",
+    "L5": "VERIFIED_LINUX_X64_ARM64_WINDOWS_CANDIDATE_MACOS_QUEUED_RELEASE_PENDING"
   },
-  "next": "Read L4 ablation runs 49779306598/49779405456 and L5 candidate run 49779405369; resolve any failures, preserve all raw results, qualify L4/L5 only after evidence. Continue development without waiting for unavailable macOS runners; no macOS release without successful qualification; no publication/license change/merge without authorization.",
+  "next": "Check strict K4/K5 and full regression CI on actual advanced branch HEAD. Preserve research branch separately. Optional next: proof-producing CNF/LRAT adapter, full typed small-step refinement and verified Rust implementation, adaptive VFR/storage optimization. No merge/publication until explicitly authorized.",
   "merge_authorized": false,
   "license_approved": false,
   "followup_code_commit": "e18294394ffd50d549165d3340d34abeef81f98e",
@@ -357,7 +357,7 @@
         49779306598,
         49779405456
       ],
-      "status": "QUEUED_NOT_QUALIFIED",
+      "status": "ALL_4_JOBS_SUCCESS",
       "basic_block_baseline": "Engine::new_block_memo, static leader-bound segments with same footprint/cache/effect semantics; not external B6",
       "segment_caps": [
         16,
@@ -372,12 +372,13 @@
       "measured_trials": 162,
       "warmups": 54,
       "correctness_tests": 2,
-      "prior_art_status": "PRIOR_ART_FOUND"
+      "prior_art_status": "PRIOR_ART_FOUND",
+      "results": "research/L4-results-49779405456.json"
     },
     "l5": {
       "candidate_run": 49779405369,
       "candidate_source": "5248f5236a179ac36e7c53bd242ab744f93d9374",
-      "status": "RUNNING_NOT_QUALIFIED",
+      "status": "THREE_PLATFORM_PACKAGES_SUCCESS_MACOS_QUEUED",
       "platforms": [
         "linux-x64",
         "linux-arm64",
@@ -393,5 +394,35 @@
       "license_approved": false,
       "merge_authorized": false
     }
+  },
+  "advanced": {
+    "base": "9ee50b16e3d2c2bf3c209cd365c642bbebbebfeb",
+    "symbolic": {
+      "first_run": 49782728820,
+      "full_state_run": 49783335610,
+      "job": 153371953898,
+      "solver": "Z3 4.13.3",
+      "fixtures": 102,
+      "assignments": 3221,
+      "terminal_state_comparisons": 3221,
+      "mismatches": 0,
+      "witness_certificate": "verified",
+      "unchecked_unsat": "Unknown",
+      "scope": "bounded v1 fixed-width core; v2 exact types unsupported; native exhaustive search remains",
+      "proof_gap": "validated CNF/LRAT and checked UNSAT leaves not shipped"
+    },
+    "formal": {
+      "abstract_run": 49782728820,
+      "concrete_run": 49783427131,
+      "job": 153372268089,
+      "lean": "4.19.0",
+      "archive_sha256": "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe",
+      "proofs": "footprint locality/substitution; final patch; untouched cells; functional branches; adjacent interval coverage/disjointness; finite search soundness; concrete register/control fragment locality, determinism, progress, trace reuse",
+      "admitted_obligations": 0,
+      "scope": "abstract effect model and natural-number fragment, not entire Rust refinement"
+    },
+    "strict_workflow_commit": "8c2c44a7bb4e42a763e3f0aa2aaeadb34d82de9d",
+    "status": "observed functional and Lean passes, latest strict rerun pending",
+    "l4_results": "research/L4-results-49779405456.json"
   }
 }
