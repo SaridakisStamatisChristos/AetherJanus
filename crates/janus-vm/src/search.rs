@@ -111,7 +111,9 @@ fn validate_predicate(
     }
     *n += 1;
     match p {
-        Predicate::Cell { location, value } if target_ty(m, *location) != Some(value.ty()) || !value.within_guest_limits() => {
+        Predicate::Cell { location, value }
+            if target_ty(m, *location) != Some(value.ty()) || !value.within_guest_limits() =>
+        {
             Err(SearchError::Invalid)
         }
         Predicate::Output { item: Some(i), .. }
@@ -120,7 +122,8 @@ fn validate_predicate(
                 .channels
                 .get(i.channel as usize)
                 .map(|c| c.ty)
-                != Some(i.value.ty()) || !i.value.within_guest_limits() =>
+                != Some(i.value.ty())
+                || !i.value.within_guest_limits() =>
         {
             Err(SearchError::Invalid)
         }
@@ -143,7 +146,7 @@ fn eval(m: &Machine, s: &State, p: &Predicate) -> bool {
                 s.heap
                     .get(i)
                     .cloned()
-                    .unwrap_or_else(||m.program().program().heap.default.clone())
+                    .unwrap_or_else(|| m.program().program().heap.default.clone())
                     == *value
             }
             Location::Cursor => Value::U64(s.cursor) == *value,
@@ -214,7 +217,9 @@ impl Problem {
             let mut values = BTreeSet::new();
             for c in &d.choices[1..] {
                 match c.clone() {
-                    Choice::Set { value, cost } if value.ty() == ty && value.within_guest_limits() => {
+                    Choice::Set { value, cost }
+                        if value.ty() == ty && value.within_guest_limits() =>
+                    {
                         let mut encoded = Vec::new();
                         value.encode(&mut encoded);
                         if !values.insert(encoded) {
@@ -286,7 +291,10 @@ impl Problem {
                 )
                 .ok_or(SearchError::Overflow)?;
             if let Choice::Set { value, .. } = c {
-                schedule.entry(d.step).or_default().push((d.target, value.clone()));
+                schedule
+                    .entry(d.step)
+                    .or_default()
+                    .push((d.target, value.clone()));
             }
         }
         for e in schedule.values_mut() {
