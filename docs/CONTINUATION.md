@@ -1,4 +1,4 @@
-# AetherJanus continuation — A–H qualified; I in qualification
+# AetherJanus continuation — A–I qualified
 
 Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711d2ed63accdf002c7797f9df9313117294` (README only). No merge or release authorization. License remains pending owner approval.
 
@@ -32,10 +32,10 @@ Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711
 | F5 | VERIFIED (adversarial and development fixture) | 3000 forks, 693306/694000 avoided suffix instructions, exact outputs, collision/fuel/intervention guards |
 | G1–G5 | VERIFIED (tested conservative model) | Versioned DDG, typed dependencies, slices, exact comparison, explicit intervention trials; 9 tests and 256 seeded histories |
 | H1–H5 | VERIFIED (tested scope) | Two finite inverse APIs; 19 tests, 384 seeded problems, 6656 exhaustive candidates; complete H and kernel CI green |
-| I | IMPLEMENTED; qualification pending | Separate reference-only verifier, streaming partition and producers |
+| I1–I5 | VERIFIED (tested scope) | Separate reference-only checker, strict witness/prefix replay, canonical streaming partition, tamper rejection, bounded resources |
 | J–L | NOT RUN | No implementation claim |
 
-No formal verification, performance, VFR, certificate or full release claim.
+No formal implementation-refinement proof or full release claim; development measurements and certificate evidence are scoped below.
 
 ## Campaign C evidence
 
@@ -92,12 +92,22 @@ No formal verification, performance, VFR, certificate or full release claim.
 - Verified code commit `1190d094a3e6c060da4a500701750685d366863d`: [H CI 49674314381](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49674314381) SUCCESS, [Kernel CI 49674314384](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49674314384) SUCCESS, A/B 49674314389, F 49674314509, G 49674314382 all success. Reconciles latest H matrix across Linux x86-64/ARM64, Windows, macOS.
 - 19 inverse tests: 8 postfix inverse API and 11 search API including cross-implementation agreement. 256+128 seeded problems, 4608+2048 exhaustive candidate cases. No observed disagreements. Assertion-repair optimum b=11, cost 1, rank 2; rank 3 tied but later. Explicit same-value cost, checked u128 arithmetic, deterministic ties, terminal schedule reach, resource-limited Unknown, partition coverage and VFR reuse tested.
 - Two existing public inverse APIs retained rather than deleting either. Both have independent reference enumeration and optimized cost-ordered search. The new certificate checker is a single independently implemented evidence model with adapters from both.
-- H1–H5 accepted within tested finite domain scope. I verifier qualification pending.
+- H1–H5 accepted within tested finite domain scope. I verifier qualification completed below.
+
+## Campaign I evidence
+
+- Qualified semantic commit `34fdeb71da1f995ad6ff8e475de5341c47fe8cff`: [I CI 49685955918](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49685955918) SUCCESS, independent dependency audit, 9 standalone certificate integration tests, 1 both-producer integration test, strict Clippy. Exact formatter output then committed in `de2282804247a5662007019dc0045dcbd421d8a4`. Permanent non-mutating workflow at `1472015b8409df9016a7739a301530953b54a847`, run 49686119091: fmt/check and execution tests passed when inspected; reconcile final Clippy/workflow status. Earlier I compile error fixed (explicit bool stack), and three lint diagnostics corrected without suppressions.
+- Kernel CI 49685956023: Linux x86-64, ARM64 and Windows SUCCESS, macOS queued at checkpoint. Linux workspace 97 unit/integration/doc tests passed (96 + 1 compile-fail doctest), previous D/E fixtures and CLI smokes passed. H full four-platform run remains green.
+- I1: standalone janus-cert crate and janus-verify executable, no dependency on optimized VM/history/store/CLI; exact binding of program, tape, genesis, prefix, anchor, ordered manifest, goal and witness. Witness recomputed cost/rank/edit schedule and independently replayed to completion. Both H APIs emit same wire format.
+- I2/I3: canonical rank-ordered prefix partition (implicit tree), exact independent rank/cardinality/bound validation, cursor proves complete disjoint coverage, full assignment outcomes independently replayed. Witness/Optimal/Infeasible/Partial explicit; unknown complete leaf allowed only if dominated by verified witness. Cost prune without witness rejected. No symbolic UNSAT extension.
+- I4: 4096 deterministic byte mutations (0 accepted for expected fixture), all truncations, forged prefix/tape/program/anchor/cost/rank/witness/edit/digest, missing/duplicate/reordered leaves, equal-cost rank misprune, false goals, unknown leaves, unknown budget result, valid large u128 cost.
+- I5: streamed 4096-leaf infeasibility proof, 1025833 bytes, 4096 replayed guest steps; debug CI 49685955918 generation 268999498 ns, verification 279590139 ns. Independent prior run 49685878920: 88748924 ns generation, 133126285 ns verification. Standalone executable invoked and passed. A favorable exact bound proof covers 2^80 = 1208925819614629174706176 assignments in 81 records, 23047 bytes and 2 replayed guest steps (witness + evaluated leaf), not arbitrary exponential-search acceleration.
+- Proof checker retains header/model/current replay state/one framed record, not full proof tree. Producer adapters may materialize their existing ledgers; search adapter replays resolved leaves for omitted rejection digests. Header expected binding checked by exact equality when supplied; standalone self-contained mode verifies the stated embedded problem, not external identity. Limits return Unknown, not verified. See ADR 0006. Verification can be exponential; observed debug timings not scientific performance claims. Formal refinement and archive/CLI integration remain K/J.
 
 ## Next action
 
-1. Finish I qualification, verify independent dependency closure, adversarial and streaming cases, record results; do not claim I complete until green.
-2. Proceed J only after I acceptance: portable archives, semantic import, CLI, Python, examples/recovery.
+1. Reconcile final permanent I workflow and pending platform matrix; retain all verified baselines.
+2. Proceed J1–J5: portable archive, semantic import, complete CLI, Python bindings, cross-platform examples and recovery. Keep verifier independent; use strict versioned codecs and replay imports. No merge without authorization.
 
 Commands: `cargo test --workspace --locked`; `cargo run --locked -p janus-cli -- validate examples/assertion.json`; `cargo run --locked -p janus-cli -- run examples/assertion.json 10`.
 
