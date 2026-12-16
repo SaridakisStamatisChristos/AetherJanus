@@ -5,6 +5,7 @@ pub mod certificates;
 pub mod inverse;
 pub mod reuse;
 pub mod search;
+pub mod symbolic;
 use janus_ir::{exact, Instr, Value, VerifiedProgram, EXACT_LIMITS};
 use janus_ref::{
     Error, Event, Fault, Item, Location, Machine, State, Status, MAX_FUEL, MAX_OUTPUT,
