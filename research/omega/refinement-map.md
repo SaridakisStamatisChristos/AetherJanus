@@ -1,0 +1,16 @@
+# Initial refinement map
+
+| Production location | Boundary | Status |
+|---|---|---|
+| janus-ir src/lib.rs, assembly.rs, decode.rs | validation, typed IR, encoding | Open |
+| janus-ref src/lib.rs | checked operations, reference transition and resource guards | Open |
+| janus-exact src/lib.rs | BigInt, rational, work/bit limits | Open |
+| janus-store src/lib.rs | Arc persistent trie and materialization | Open |
+| janus-history src/lib.rs, persistent.rs, persistent/archive.rs | ancestry, edits, archives | Open |
+| janus-vm src/lib.rs, fixed_width.rs | independent VM, signed/unsigned ADD helper bodies | Proof submitted; callsite refinement open |
+| janus-vm src/reuse.rs, causality.rs | VFR and dependence | Open |
+| janus-vm src/inverse.rs, search.rs, certificates.rs, symbolic.rs | enumeration, search, SMT and certificates | Open |
+| janus-cert src/lib.rs, symbolic_proof.rs, symbolic_proof/bitvector.rs | independent verification, CNF and RUP | Open |
+| janus-cli, native Python and Python adapter | host/serialization boundary | Open |
+
+Initial inventory is not a full per-function audit. Existing historical formal models remain untouched.

@@ -1,0 +1,18 @@
+{
+  "verus": {
+    "tag": "release/0.2026.12.13.c2ee748",
+    "asset": "verus-0.2026.12.13.c2ee748-x86-linux.zip",
+    "sha256": "89abcab3d7c28414c3f6b8a438e67a5d1f45d4432e67a6f565130be60d76e865",
+    "url": "https://github.com/verus-lang/verus/releases/download/release/0.2026.12.13.c2ee748/verus-0.2026.12.13.c2ee748-x86-linux.zip",
+    "rust": "1.100.1"
+  },
+  "production_rust": "1.85.1",
+  "lean_existing": {
+    "version": "4.19.0",
+    "sha256": "6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe"
+  },
+  "actions": {
+    "checkout": "11d5960a326750d5838078e36cf38b85af677262",
+    "upload_artifact": "ea165f8d65b6e75b540449e92b4886f43607fa02"
+  }
+}

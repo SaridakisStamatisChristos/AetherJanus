@@ -1,0 +1,7 @@
+# Omega mechanical verification
+
+Branch research/omega-mechanical-verification. Base bf09182437fe3226a785ecbea724be876e3f258e. This initial increment introduces two actual production optimized VM ADD helpers, keeping reference checked arithmetic independent. It submits both source bodies to Verus through deterministic contract-only insertion, with complete input domains and exact overflow/value postconditions. This is not a manually rewritten mathematical interpreter. The CI requires two positive proof results and rejection of one body mutation per helper. The proof does not yet cover the caller, reference interpreter, other instructions, or compiler.
+
+The selected first route is direct Verus deductive verification, not Charon extraction. Upstream Verus supports only a subset of Rust; Charon/Aeneas produces LLBC/Lean and has external contracts and feature limits; Kani is bounded. These tools have not yet been compatibility-tested against the entire Janus codebase. Existing Lean proofs are preserved. See the draft TCB, ledger and checkpoint in research/omega.
+
+Run on Linux x86_64 with the archive and Rust toolchain pinned in research/omega/toolchain.json: `python3 research/omega/verify_production.py --verus /absolute/path/to/verus --out /tmp/omega-evidence`. Run existing locked formatting, Clippy, tests, differential and certificate qualification as in the workflows. The CI is the first execution environment; no local tool execution or new proof success is claimed.

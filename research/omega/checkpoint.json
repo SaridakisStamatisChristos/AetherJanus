@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "branch": "research/omega-mechanical-verification",
+  "base": "bf09182437fe3226a785ecbea724be876e3f258e",
+  "verified_revision": null,
+  "prior_strict_revision": "4b71e7f947d397d7c88b28316c39dd8ad956cb1c",
+  "prior_strict_run": 49788258386,
+  "prior_strict_jobs": "6/6 completed success",
+  "phase": "M1 initial infrastructure and scalar proof submission",
+  "next_action": "Inspect Omega scalar-proof and strict-regression CI at actual branch head; repair failures; complete full source/TCB audit, then expand M1/M2. Do not mark proof passed before observed logs.",
+  "merge_authorized": false,
+  "release_authorized": false
+}

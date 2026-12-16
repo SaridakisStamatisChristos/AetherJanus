@@ -1,0 +1,372 @@
+{
+  "schema": 1,
+  "base": "bf09182437fe3226a785ecbea724be876e3f258e",
+  "strict_run": 49788258386,
+  "subcampaigns": [
+    {
+      "id": "M1.1",
+      "title": "Audit Rust implementation and verification compatibility",
+      "status": "IMPLEMENTED",
+      "evidence": [],
+      "note": "Initial inventory only; full per-function audit open"
+    },
+    {
+      "id": "M1.2",
+      "title": "Define trusted computing base, assumptions and boundaries",
+      "status": "IMPLEMENTED",
+      "evidence": [],
+      "note": "Draft TCB; residual trust unresolved"
+    },
+    {
+      "id": "M1.3",
+      "title": "Reproducible Charon/Aeneas/Lean or equivalent extraction",
+      "status": "PROOF_PENDING",
+      "evidence": [],
+      "note": "Direct production body annotation route implemented; tool not run"
+    },
+    {
+      "id": "M1.4",
+      "title": "Verify representative production arithmetic end to end",
+      "status": "PROOF_PENDING",
+      "evidence": [],
+      "note": "Two optimized ADD primitive obligations submitted; no dispatch refinement yet"
+    },
+    {
+      "id": "M1.5",
+      "title": "Versioned verification CI, proof manifests and coverage",
+      "status": "IMPLEMENTED",
+      "evidence": [],
+      "note": "CI and manifests committed; qualification pending"
+    },
+    {
+      "id": "M2.1",
+      "title": "Complete typed value system",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M2.2",
+      "title": "Registers, heap, tape, output and execution state",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M2.3",
+      "title": "Every guest instruction",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M2.4",
+      "title": "Faults, fuel, resource limits and atomicity",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M2.5",
+      "title": "Determinism, type preservation and progress-or-fault",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M3.1",
+      "title": "Boolean operations and typed comparisons",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M3.2",
+      "title": "Signed and unsigned addition and subtraction",
+      "status": "PROOF_PENDING",
+      "evidence": []
+    },
+    {
+      "id": "M3.3",
+      "title": "Multiplication, division and remainder",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M3.4",
+      "title": "Shifts, bitwise operations and overflow handling",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M3.5",
+      "title": "Full fixed-width production/semantics correspondence",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M4.1",
+      "title": "Arbitrary-precision integer representation",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M4.2",
+      "title": "Integer arithmetic and resource bounds",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M4.3",
+      "title": "Rational normalization, GCD and canonical representation",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M4.4",
+      "title": "Rational arithmetic, comparisons and independent paths",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M4.5",
+      "title": "Third-party exact arithmetic verified replacements or justified contracts",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M5.1",
+      "title": "Extract or directly verify reference dispatch",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M5.2",
+      "title": "Register and control-flow refinement",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M5.3",
+      "title": "Memory, tape and output refinement",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M5.4",
+      "title": "Fault atomicity, fuel accounting and host limits",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M5.5",
+      "title": "Complete reference-interpreter refinement theorem",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M6.1",
+      "title": "Trie structure and representation invariants",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M6.2",
+      "title": "Lookup, insertion, deletion and path copying",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M6.3",
+      "title": "Immutable sharing, sparse defaults and accounting",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M6.4",
+      "title": "State patches and materialization correspondence",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M6.5",
+      "title": "Observational equivalence with reference snapshots",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M7.1",
+      "title": "History nodes and parent relationships",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M7.2",
+      "title": "Atomic interventions and typed edits",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M7.3",
+      "title": "Fork isolation, seek, undo and replay",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M7.4",
+      "title": "Reachability, garbage collection and collision handling",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M7.5",
+      "title": "History integrity and counterfactual branch correctness",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M8.1",
+      "title": "Production ordered-read and write-effect tracking",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M8.2",
+      "title": "Complete footprint construction",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M8.3",
+      "title": "Reuse admissibility, dynamic addresses and resource guards",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M8.4",
+      "title": "Segment expansion, relative patches and cache policies",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M8.5",
+      "title": "Optimized execution equivalence",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M9.1",
+      "title": "Finite domains, cost and canonical rank",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M9.2",
+      "title": "Mixed-radix enumeration and candidate reconstruction",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M9.3",
+      "title": "Branch-and-bound pruning and optimality",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M9.4",
+      "title": "Parallel partitioning, cancellation and deterministic reduction",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M9.5",
+      "title": "Soundness and completeness under explicit assumptions",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M10.1",
+      "title": "Boolean and fixed-width circuit semantics",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M10.2",
+      "title": "Tseitin CNF, gate sharing and finite-support synthesis",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M10.3",
+      "title": "Bounded symbolic transition equivalence for every supported instruction",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M10.4",
+      "title": "Rust RUP checker correspondence with formal calculus",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M10.5",
+      "title": "Full infeasibility and optimality certificate soundness; investigate exact-number symbolic proofs",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M11.1",
+      "title": "Typed canonical program and value encodings",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M11.2",
+      "title": "State, event and history serialization",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M11.3",
+      "title": "Parser safety, canonical decoding and hostile-input rejection",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M11.4",
+      "title": "Archive reconstruction, integrity and certificate binding",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M11.5",
+      "title": "Round-trip correctness and accepted-certificate semantic integrity",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M12.1",
+      "title": "Compose reference, storage and history",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M12.2",
+      "title": "Compose optimized execution and counterfactual correctness",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M12.3",
+      "title": "Compose symbolic compilation, search and certificate soundness",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M12.4",
+      "title": "Independent adversarial qualification and TCB audit",
+      "status": "NOT_STARTED",
+      "evidence": []
+    },
+    {
+      "id": "M12.5",
+      "title": "End-to-end correctness theorem and reproducible verified candidate",
+      "status": "NOT_STARTED",
+      "evidence": []
+    }
+  ]
+}

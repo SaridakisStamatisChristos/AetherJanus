@@ -1,0 +1,52 @@
+name: Omega mechanical verification
+on:
+  push:
+    branches: [research/omega-mechanical-verification]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  scalar-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install pinned Verus
+        run: |
+          set -euxo pipefail
+          mkdir -p omega-evidence
+          python3 -c 'import json; p=json.load(open("research/omega/toolchain.json"))["verus"]; print(p["url"]); print(p["sha256"]); print(p["rust"])' > omega-evidence/pin.txt
+          mapfile -t pin < omega-evidence/pin.txt
+          curl --fail --location --retry 3 "${pin[0]}" -o verus.zip
+          echo "${pin[1]}  verus.zip" | sha256sum --check
+          unzip -q verus.zip -d "$RUNNER_TEMP/omega-verus"
+          rustup toolchain install "${pin[2]}" --profile minimal --component rustc-dev --component llvm-tools
+          echo "RUSTUP_TOOLCHAIN=${pin[2]}" >> "$GITHUB_ENV"
+          v="$(find "$RUNNER_TEMP/omega-verus" -type f -name verus -print -quit)"
+          test -n "$v"
+          echo "OMEGA_VERUS=$v" >> "$GITHUB_ENV"
+      - name: Verify actual production scalar source and reject mutations
+        run: |
+          set -euxo pipefail
+          "$OMEGA_VERUS" --version | tee omega-evidence/verus-version.txt
+          rustc -Vv | tee omega-evidence/rustc-version.txt
+          python3 research/omega/verify_production.py --verus "$OMEGA_VERUS" --out omega-evidence
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: omega-scalar-proof
+          path: omega-evidence
+  strict-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: cargo test --release --locked -p janus-vm --test differential full_seeded_differential -- --ignored --nocapture
+      - run: cargo build --release --locked -p janus-cli -p janus-cert --bins
+      - run: python3 -m pip install z3-solver==4.13.3.0
+      - run: python3 research/certified_symbolic_qualification.py target/release/janus target/release/janus-verify
+      - run: python3 research/bitblast_qualification.py target/release/janus target/release/janus-verify

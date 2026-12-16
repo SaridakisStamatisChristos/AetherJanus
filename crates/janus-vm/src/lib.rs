@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 //! Independent dispatch and arithmetic; reference interpreter used only to validate initial snapshots.
 pub mod causality;
+mod fixed_width;
 pub mod certificates;
 pub mod inverse;
 pub mod reuse;
@@ -108,13 +109,16 @@ fn arithmetic(op: Arithmetic, a: Value, b: Value) -> Result<Result<Value, Fault>
             } else if matches!(op, Div | Rem) && a == i64::MIN && b == -1 {
                 Err(Fault::Overflow)
             } else {
-                let (a, b) = (i128::from(a), i128::from(b));
                 let v = match op {
-                    Add => a + b,
-                    Sub => a - b,
-                    Mul => a * b,
-                    Div => a / b,
-                    Rem => a % b,
+                    Add => {
+                        return Ok(fixed_width::checked_add_i64(a, b)
+                            .map(Value::I64)
+                            .ok_or(Fault::Overflow))
+                    }
+                    Sub => i128::from(a) - i128::from(b),
+                    Mul => i128::from(a) * i128::from(b),
+                    Div => i128::from(a) / i128::from(b),
+                    Rem => i128::from(a) % i128::from(b),
                 };
                 i64::try_from(v)
                     .map(Value::I64)
@@ -127,13 +131,16 @@ fn arithmetic(op: Arithmetic, a: Value, b: Value) -> Result<Result<Value, Fault>
             } else if matches!(op, Sub) && a < b {
                 Err(Fault::Overflow)
             } else {
-                let (a, b) = (u128::from(a), u128::from(b));
                 let v = match op {
-                    Add => a + b,
-                    Sub => a - b,
-                    Mul => a * b,
-                    Div => a / b,
-                    Rem => a % b,
+                    Add => {
+                        return Ok(fixed_width::checked_add_u64(a, b)
+                            .map(Value::U64)
+                            .ok_or(Fault::Overflow))
+                    }
+                    Sub => u128::from(a) - u128::from(b),
+                    Mul => u128::from(a) * u128::from(b),
+                    Div => u128::from(a) / u128::from(b),
+                    Rem => u128::from(a) % u128::from(b),
                 };
                 u64::try_from(v)
                     .map(Value::U64)
