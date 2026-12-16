@@ -74,8 +74,12 @@ impl Limits {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Int(Arc<BigInt>);
 impl Int {
-    pub fn zero() -> Self { Self(Arc::new(BigInt::zero())) }
-    pub fn one() -> Self { Self(Arc::new(BigInt::from(1u8))) }
+    pub fn zero() -> Self {
+        Self(Arc::new(BigInt::zero()))
+    }
+    pub fn one() -> Self {
+        Self(Arc::new(BigInt::from(1u8)))
+    }
     pub fn from_bigint(x: BigInt, limits: Limits) -> Result<Self> {
         limits.value(&x)?;
         Ok(Self(Arc::new(x)))
@@ -153,7 +157,12 @@ pub struct Rational {
     denominator: Int,
 }
 impl Rational {
-    pub fn zero() -> Self { Self { numerator: Int::zero(), denominator: Int::one() } }
+    pub fn zero() -> Self {
+        Self {
+            numerator: Int::zero(),
+            denominator: Int::one(),
+        }
+    }
     /// Normalize sign, reduce by gcd, and canonicalize zero to 0/1.
     pub fn new(n: Int, d: Int, limits: Limits) -> Result<Self> {
         limits.value(&n.0)?;
@@ -382,8 +391,10 @@ impl Scalar {
     }
     /// Decode exactly one canonical scalar; trailing bytes rejected.
     pub fn decode(mut b: &[u8], limits: Limits) -> Result<Self> {
-        let result=Self::decode_prefix(&mut b,limits)?;
-        if !b.is_empty() { return Err(Error::Invalid); }
+        let result = Self::decode_prefix(&mut b, limits)?;
+        if !b.is_empty() {
+            return Err(Error::Invalid);
+        }
         Ok(result)
     }
 }
