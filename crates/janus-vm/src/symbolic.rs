@@ -222,11 +222,7 @@ fn encode_inner(
                     reached.push(format!("(or (= c{i} 0) {running})"));
                     for (j, ch) in d.choices.iter().enumerate().skip(1) {
                         if let Choice::Set { value: v, .. } = ch {
-                            value = ite(
-                                &format!("(and {running} (= c{i} {j}))"),
-                                &val(v)?,
-                                &value,
-                            );
+                            value = ite(&format!("(and {running} (= c{i} {j}))"), &val(v)?, &value);
                         }
                     }
                 }
@@ -242,11 +238,7 @@ fn encode_inner(
                     let mut value = select(&edited_heap, &addr);
                     for (j, ch) in d.choices.iter().enumerate().skip(1) {
                         if let Choice::Set { value: v, .. } = ch {
-                            value = ite(
-                                &format!("(and {running} (= c{i} {j}))"),
-                                &val(v)?,
-                                &value,
-                            );
+                            value = ite(&format!("(and {running} (= c{i} {j}))"), &val(v)?, &value);
                         }
                     }
                     edited_heap = store(&edited_heap, &addr, &value);
@@ -542,12 +534,20 @@ fn encode_inner(
         .map(|x| eq(&format!("st{t}"), &status(*x).to_string()))
         .collect::<Vec<_>>()
         .join(" ");
-    define(&mut s, "eligible", "Bool", &format!("(and true {})", reached.join(" ")));
+    define(
+        &mut s,
+        "eligible",
+        "Bool",
+        &format!("(and true {})", reached.join(" ")),
+    );
     define(
         &mut s,
         "accepted",
         "Bool",
-        &format!("(and eligible (or {allowed}) {})", stack.pop().ok_or(Error::Unsupported)?),
+        &format!(
+            "(and eligible (or {allowed}) {})",
+            stack.pop().ok_or(Error::Unsupported)?
+        ),
     );
     if require_goal {
         writeln!(s, "(assert accepted)").unwrap();
