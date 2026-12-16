@@ -2,12 +2,12 @@
   "spec": "1.0",
   "branch": "feature/counterfactual-kernel",
   "main_anchor": "8d59711d2ed63accdf002c7797f9df9313117294",
-  "verified_code_commit": "8678e8b8e0a63a3e1d2cb70a3964c1395f5509c0",
-  "verified_ci_run": 49670475374,
-  "verified_tests": 68,
+  "verified_code_commit": "1190d094a3e6c060da4a500701750685d366863d",
+  "verified_ci_run": 49674314384,
+  "verified_tests": 87,
   "expanded_test_commit": "acca86b5fda22a23075e6b8d2eccaf9ff7a04e52",
   "expanded_test_ci": 49661621580,
-  "phase": "A–G qualified",
+  "phase": "A–H qualified; I implemented qualification pending",
   "gate_status": {
     "A1": "VERIFIED",
     "A2": "VERIFIED",
@@ -44,9 +44,15 @@
     "G3": "VERIFIED_TESTED_CONSERVATIVE_MODEL",
     "G4": "VERIFIED_TESTED_CONSERVATIVE_MODEL",
     "G5": "VERIFIED_TESTED_CONSERVATIVE_MODEL",
-    "H_to_L": "NOT_RUN"
+    "H1": "VERIFIED_TESTED_SCOPE",
+    "H2": "VERIFIED_TESTED_SCOPE",
+    "H3": "VERIFIED_TESTED_SCOPE",
+    "H4": "VERIFIED_TESTED_SCOPE",
+    "H5": "VERIFIED_TESTED_SCOPE",
+    "I": "IMPLEMENTED_QUALIFICATION_PENDING",
+    "J_to_L": "NOT_RUN"
   },
-  "next": "Reconcile queued matrix and final documentation CI, then H1–H5 exact inverse execution; no merge",
+  "next": "Complete I qualification and checkpoint, then J; no merge",
   "merge_authorized": false,
   "license_approved": false,
   "followup_code_commit": "e18294394ffd50d549165d3340d34abeef81f98e",
@@ -132,5 +138,17 @@
     "tamper_rejection": true,
     "necessity_scope": "explicit baseline/alternative only",
     "final_workflow_ci": 49670565077
+  },
+  "h_qualification": {
+    "ci_run": 49674314381,
+    "kernel_ci": 49674314384,
+    "quality_ci": 49674314389,
+    "f_regression_ci": 49674314509,
+    "g_regression_ci": 49674314382,
+    "new_tests": 19,
+    "seeded_problems": 384,
+    "reference_candidates": 6656,
+    "observed_disagreements": 0,
+    "portability": "success"
   }
 }
