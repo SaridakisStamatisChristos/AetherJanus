@@ -3,7 +3,9 @@ mod fixed_width;
 mod guest_ops;
 mod metadata;
 use fixed_width::Arithmetic;
-use guest_ops::{BinaryOp, UnaryOp};
+use guest_ops::{
+    binary_value, decode_binary, decode_unary, effect, unary_value, BinaryOp, UnaryOp,
+};
 use janus_ir::decode::{DecodeError, Reader};
 use janus_ir::{exact, sha256, Instr, Value, VerifiedProgram, EXACT_LIMITS, EXACT_VERSION};
 use metadata::finish;
@@ -208,6 +210,80 @@ fn execute_control(
         _ => return Err(Error::Invariant),
     };
     finish(pc, proposed, step, fuel, intrinsic)
+}
+
+type FixedPlan<V> = (u32, (u32, V), Option<(u32, V)>, Result<V, Fault>);
+
+fn scalar_copy(value: &Value) -> Option<Value> {
+    match value {
+        Value::Bool(v) => Some(Value::Bool(*v)),
+        Value::I64(v) => Some(Value::I64(*v)),
+        Value::U64(v) => Some(Value::U64(*v)),
+        _ => None,
+    }
+}
+
+fn scalar_plan(instr: &Instr, source: &[Value]) -> Result<Option<FixedPlan<Value>>, Error> {
+    if let Ok((op, dst, lhs, rhs)) = decode_binary(instr) {
+        if lhs as usize >= source.len() || rhs as usize >= source.len() {
+            return Err(Error::Invariant);
+        }
+        let Some(a) = scalar_copy(&source[lhs as usize]) else {
+            return Ok(None);
+        };
+        let Some(b) = scalar_copy(&source[rhs as usize]) else {
+            return Ok(None);
+        };
+        match binary_value(op, &a, &b) {
+            Some(result) => Ok(Some((dst, (lhs, a), Some((rhs, b)), result))),
+            None => Ok(None),
+        }
+    } else {
+        let (op, dst, src) = decode_unary(instr)?;
+        if src as usize >= source.len() {
+            return Err(Error::Invariant);
+        }
+        let Some(a) = scalar_copy(&source[src as usize]) else {
+            return Ok(None);
+        };
+        match unary_value(op, &a) {
+            Some(result) => Ok(Some((dst, (src, a), None, result))),
+            None => Ok(None),
+        }
+    }
+}
+
+fn execute_fixed(
+    instr: &Instr,
+    source: &[Value],
+    target: &mut [Value],
+    reads: &mut Vec<(Location, Value)>,
+    writes: &mut Vec<(Location, Value)>,
+) -> Result<Option<Status>, Error> {
+    let Some((dst, first, second, result)) = scalar_plan(instr, source)? else {
+        return Ok(None);
+    };
+    let (write, status) = effect(dst, result);
+    let pair = match write {
+        Some((r, v)) => {
+            if r as usize >= target.len() {
+                return Err(Error::Invariant);
+            }
+            let Some(logged) = scalar_copy(&v) else {
+                return Ok(None);
+            };
+            Some((r, v, logged))
+        }
+        None => None,
+    };
+    ordered_push(reads, (Location::Register(first.0), first.1));
+    if let Some((r, v)) = second {
+        ordered_push(reads, (Location::Register(r), v));
+    }
+    if let Some((r, v, logged)) = pair {
+        apply_register_write(target, writes, r, v, logged);
+    }
+    Ok(Some(status))
 }
 
 pub struct Machine {
@@ -521,23 +597,43 @@ impl Machine {
             | Le { .. }
             | Gt { .. }
             | Ge { .. } => {
-                let (op, dst, lhs, rhs) = guest_ops::decode_binary(i)?;
-                let x = read!(lhs);
-                let y = read!(rhs);
-                let (write, next_status) = guest_ops::effect(dst, binary(op, x, y)?);
-                if let Some((r, v)) = write {
-                    write!(r, v);
+                if let Some(next_status) = execute_fixed(
+                    i,
+                    &s.registers,
+                    &mut n.registers,
+                    &mut e.reads,
+                    &mut e.writes,
+                )? {
+                    status = next_status;
+                } else {
+                    let (op, dst, lhs, rhs) = guest_ops::decode_binary(i)?;
+                    let x = read!(lhs);
+                    let y = read!(rhs);
+                    let (write, next_status) = guest_ops::effect(dst, binary(op, x, y)?);
+                    if let Some((r, v)) = write {
+                        write!(r, v);
+                    }
+                    status = next_status;
                 }
-                status = next_status;
             }
             Neg { .. } | Not { .. } => {
-                let (op, dst, src) = guest_ops::decode_unary(i)?;
-                let value = read!(src);
-                let (write, next_status) = guest_ops::effect(dst, unary(op, value)?);
-                if let Some((r, v)) = write {
-                    write!(r, v);
+                if let Some(next_status) = execute_fixed(
+                    i,
+                    &s.registers,
+                    &mut n.registers,
+                    &mut e.reads,
+                    &mut e.writes,
+                )? {
+                    status = next_status;
+                } else {
+                    let (op, dst, src) = guest_ops::decode_unary(i)?;
+                    let value = read!(src);
+                    let (write, next_status) = guest_ops::effect(dst, unary(op, value)?);
+                    if let Some((r, v)) = write {
+                        write!(r, v);
+                    }
+                    status = next_status;
                 }
-                status = next_status;
             }
             Select { dst, cond, yes, no } => {
                 let Value::Bool(c) = read!(cond) else {

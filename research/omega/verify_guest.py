@@ -357,7 +357,7 @@ def strip_wrapper(s):
 STATE_NAMES = {
     "janus-ref": ["ordered_push", "select_operand", "checked_address", "assertion_status",
                   "apply_register_write", "apply_step_metadata", "consume_tape_cursor",
-                  "read_control_bool", "execute_control"],
+                  "read_control_bool", "execute_control", "scalar_copy", "scalar_plan", "execute_fixed"],
     "janus-vm": ["ordered_push", "select_operand", "checked_address", "assertion_status",
                  "record_tape_cursor"],
 }
@@ -387,6 +387,11 @@ STATE_CONTRACTS = {
     "execute_control": ("",
         "out == spec_control(instr, registers@, old(reads)@, origin).0,\n"
         "        final(reads)@ == spec_control(instr, registers@, old(reads)@, origin).1,"),
+    "scalar_copy": ("", "out == spec_scalar_copy(value),"),
+    "scalar_plan": ("", "out == spec_scalar_plan(instr, source@),"),
+    "execute_fixed": ("",
+        "(out, final(target)@, final(reads)@, final(writes)@) == "
+        "spec_execute_fixed(instr, source@, old(target)@, old(reads)@, old(writes)@),"),
 }
 STATE_MUTATIONS = {
     "ordered_push": ("log.push(entry);", "let _ = entry;"),
@@ -400,6 +405,9 @@ STATE_MUTATIONS = {
     "read_control_bool": ("Ok(c)", "Ok(!c)"),
     "execute_control": ("Instr::Jmp { target } => (*target, Status::Running),",
                         "Instr::Jmp { target } => (next, Status::Running),"),
+    "scalar_copy": ("Some(Value::Bool(*v))", "Some(Value::Bool(!*v))"),
+    "scalar_plan": ("(dst, (lhs, a), Some((rhs, b)), result)", "(dst, (rhs, a), Some((lhs, b)), result)"),
+    "execute_fixed": ("Ok(Some(status))", "Ok(Some(Status::Running))"),
 }
 STORE = "crates/janus-store/src/lib.rs"
 STORE_CONTRACTS = {
@@ -475,6 +483,91 @@ spec fn spec_control<I, R>(instr: &Instr<Value<I, R>>, registers: Seq<Value<I, R
 """
 
 
+
+FIXED_ALIAS = "type FixedPlan<V> = (u32, (u32, V), Option<(u32, V)>, Result<V, Fault>);"
+FIXED_SPECS = """
+spec fn spec_scalar_copy<I, R>(value: &Value<I, R>) -> Option<Value<I, R>> {
+    match value {
+        Value::Bool(_) | Value::I64(_) | Value::U64(_) => Some(*value),
+        _ => None,
+    }
+}
+
+spec fn spec_scalar_plan<I, R>(instr: &Instr<Value<I, R>>, source: Seq<Value<I, R>>)
+    -> Result<Option<FixedPlan<Value<I, R>>>, Error> {
+    match spec_decode_binary(instr) {
+        Ok((op, dst, lhs, rhs)) => {
+            if (lhs as int) >= source.len() || (rhs as int) >= source.len() {
+                Err(Error::Invariant)
+            } else {
+                match (spec_scalar_copy(&source[lhs as int]), spec_scalar_copy(&source[rhs as int])) {
+                    (Some(a), Some(b)) => match spec_binary_value(op, &a, &b) {
+                        Some(result) => Ok(Some((dst, (lhs, a), Some((rhs, b)), result))),
+                        None => Ok(None),
+                    },
+                    _ => Ok(None),
+                }
+            }
+        },
+        Err(_) => match spec_decode_unary(instr) {
+            Err(e) => Err(e),
+            Ok((op, dst, src)) => {
+                if (src as int) >= source.len() {
+                    Err(Error::Invariant)
+                } else {
+                    match spec_scalar_copy(&source[src as int]) {
+                        None => Ok(None),
+                        Some(a) => match spec_unary_value(op, &a) {
+                            None => Ok(None),
+                            Some(result) => Ok(Some((dst, (src, a), None, result))),
+                        },
+                    }
+                }
+            },
+        },
+    }
+}
+
+spec fn spec_execute_fixed<I, R>(instr: &Instr<Value<I, R>>, source: Seq<Value<I, R>>,
+    target: Seq<Value<I, R>>, reads: Seq<(Location, Value<I, R>)>,
+    writes: Seq<(Location, Value<I, R>)>)
+    -> (Result<Option<Status>, Error>, Seq<Value<I, R>>, Seq<(Location, Value<I, R>)>,
+        Seq<(Location, Value<I, R>)>) {
+    match spec_scalar_plan(instr, source) {
+        Err(e) => (Err(e), target, reads, writes),
+        Ok(None) => (Ok(None), target, reads, writes),
+        Ok(Some((dst, first, second, result))) => {
+            let first_log = reads.push((Location::Register(first.0), first.1));
+            let full_log = match second {
+                Some((r, v)) => first_log.push((Location::Register(r), v)),
+                None => first_log,
+            };
+            match result {
+                Err(f) => (Ok(Some(Status::Fault(f))), target, full_log, writes),
+                Ok(v) => {
+                    if (dst as int) >= target.len() {
+                        (Err(Error::Invariant), target, reads, writes)
+                    } else {
+                        match spec_scalar_copy(&v) {
+                            None => (Ok(None), target, reads, writes),
+                            Some(logged) => (Ok(Some(Status::Running)), target.update(dst as int, v),
+                                full_log, writes.push((Location::Register(dst), logged))),
+                        }
+                    }
+                },
+            }
+        },
+    }
+}
+"""
+
+def fixed_specs(source):
+    if source.count(FIXED_ALIAS) != 1:
+        raise ValueError("fixed plan alias drift")
+    return FIXED_ALIAS + "\n" + FIXED_SPECS
+
+
+
 def extract_effects(source, names, contracts):
     out = []
     for name in names:
@@ -496,6 +589,10 @@ def extract_effects(source, names, contracts):
                 raise ValueError("control signature drift")
             generic = "<I, R>"
             args = args.replace("Value", "Value<I, R>").replace("&Instr", "&Instr<Value<I, R>>")
+        if name in ("scalar_copy", "scalar_plan", "execute_fixed"):
+            generic = "<I, R>"
+            args = args.replace("Value", "Value<I, R>").replace("&Instr", "&Instr<Value<I, R>>")
+            result = result.replace("Value", "Value<I, R>")
         pre, post = contracts[name]
         signature = f"pub(crate) fn {name}{generic}({args})"
         if result is not None:
@@ -669,7 +766,7 @@ def main():
                      "use vstd::arithmetic::mul::*;\nverus! {\n"
                      + old_arithmetic + "\n" + old_metadata + "\n" + projected + "\n\n"
                      + extract_guest(guest, crate) + "\n\n" + location_decl(ref) + "\n\n"
-                     + (CONTROL_SPECS if crate == "janus-ref" else "") + "\n"
+                     + (CONTROL_SPECS + fixed_specs(lib) if crate == "janus-ref" else "") + "\n"
                      + extract_effects(lib, STATE_NAMES[crate], STATE_CONTRACTS) + "\n}\n")
         # Verus's generated enum projection functions require public symbols.
         # This widens visibility in the verification translation only.

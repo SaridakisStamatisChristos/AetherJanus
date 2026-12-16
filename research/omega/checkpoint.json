@@ -2,34 +2,27 @@
   "schema": 1,
   "branch": "research/omega-mechanical-verification",
   "base": "bf09182437fe3226a785ecbea724be876e3f258e",
-  "verified_revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+  "verified_revision": "f5307f8e027a869ef2a184a5ad3cc6c376e97e74",
   "prior_strict_revision": "4b71e7f947d397d7c88b28316c39dd8ad956cb1c",
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
-  "phase": "59 production bodies in composed deductive verification; 59 mutations rejected; strict and Lean green",
-  "next_action": "Qualify reference control transition and exact-limit mutation suite in the parallel harness, then complete scalar caller and persistent-storage refinement.",
+  "phase": "77 production bodies verified and 77 mutations rejected; strict and Lean green",
+  "next_action": "Qualify composed reference fixed scalar plan and execution (actual source reads, ordered events, real register mutation, fault atomicity). Continue reference non-scalar instruction and persistent storage refinement.",
   "merge_authorized": false,
   "release_authorized": false,
   "verified_scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
-  "latest_source_revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+  "latest_source_revision": "f5307f8e027a869ef2a184a5ad3cc6c376e97e74",
   "proof_evidence": {
-    "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
-    "run": 49811522388,
-    "proof_job": 153469545134,
-    "strict_job": 153469545121,
-    "lean_job": 153469544436,
-    "artifact": 17004844106,
-    "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
-    "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
-    "mutations": "59/59 rejected by postcondition",
+    "revision": "f5307f8e027a869ef2a184a5ad3cc6c376e97e74",
+    "run": 49821357266,
+    "proof_job": 153504318383,
+    "strict_job": 153504319190,
+    "lean_job": 153504318917,
+    "positive": "optimized 43, reference 45, storage 3, exact limits 3; zero errors",
+    "mutations": "77/77 rejected",
     "strict": "success",
     "lean": "success",
-    "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
-    "regression_metrics": [
-      "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
-      "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
-      "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
-    ],
+    "scope": "Previous scalar operations plus actual state mutation helpers, reference control transition and ordered reads, trie bit routing, exact resource limit preflight; complete caller, exact numerical operations and structural storage open",
     "platform": "8/9 workflows passed; J archive queued at inspection",
     "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
   },
@@ -157,34 +150,8 @@
     ]
   },
   "pending_candidate": {
-    "base": "4a0088510cc4f0457baec2a2b0f77531ba564d28",
-    "first_run": 49819207190,
-    "artifact": 17011045035,
-    "status": "UNQUALIFIED; exact positive count corrected; two production reference control transition bodies added",
-    "submitted_production_targets": 77,
-    "archive_previous": {
-      "run": 49811522658,
-      "linux": "success",
-      "windows": "success",
-      "macos": "cancelled"
-    },
-    "second_run": 49819706117,
-    "second_run_results": {
-      "optimized": "43 verified, 0 errors; mutations passed",
-      "reference": "43 verified, 0 errors; mutations passed",
-      "storage": "3 verified, 0 errors; mutation generator rejected ambiguous match",
-      "exact": "not reached",
-      "strict": "success",
-      "lean": "success"
-    },
-    "third_run": 49820707442,
-    "third_run_results": {
-      "optimized": "43 verified; full mutations passed",
-      "reference": "43 verified; full mutations passed",
-      "storage": "3 verified; both mutations passed",
-      "exact": "3 verified, zero errors; expected count incorrectly 2; mutations not reached",
-      "lean": "success",
-      "strict": "in progress when inspected"
-    }
+    "base": "f5307f8e027a869ef2a184a5ad3cc6c376e97e74",
+    "submitted_production_targets": 80,
+    "status": "UNQUALIFIED; three additional production reference scalar-plan/execution functions"
   }
 }
