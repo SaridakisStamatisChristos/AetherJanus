@@ -524,3 +524,76 @@ fn streamed_large_partition_and_standalone_binary() {
     assert!(String::from_utf8_lossy(&output.stdout).contains("verified Infeasible"));
     println!("I5 records=4096 bytes={bytes} generation_ns={generation_ns} verification_ns={verification_ns}");
 }
+
+#[test]
+fn enormous_product_has_compact_exact_partition() {
+    let mut src = String::new();
+    for i in 0..80 {
+        src.push_str(&format!(".reg r{i} i64\n"));
+    }
+    src.push_str(".heap i64 0 0\nhalt");
+    let m = Machine::new(assembly::compile(&src).unwrap(), vec![]).unwrap();
+    let root = m.initial(None, BTreeMap::new(), 1).unwrap();
+    let end = m.step(&root).unwrap().0;
+    let b = Binding {
+        program: m.program().canonical_bytes(),
+        tape: encode_tape(m.tape()),
+        initial: root.canonical_bytes(),
+        anchor: root.canonical_bytes(),
+        manifest: Manifest {
+            prefix: vec![],
+            domains: (0..80)
+                .map(|i| Domain {
+                    step: 0,
+                    target: L::Register(i),
+                    choices: vec![
+                        Choice::NoChange,
+                        Choice::Set {
+                            value: V::I64(1),
+                            cost: 1,
+                        },
+                    ],
+                })
+                .collect(),
+            allowed: vec![Status::Halted],
+            goal: vec![Expr::Bool(true)],
+        },
+    };
+    let key = Key { cost: 0, rank: 0 };
+    let h = Header {
+        claim: Claim::Optimal,
+        witness: Some(Witness {
+            choices: vec![0; 80],
+            key,
+            edits: vec![],
+            outcome_digest: end.digest(),
+        }),
+    };
+    let mut records = vec![Record {
+        prefix: vec![0; 80],
+        bound: key,
+        leaf: Leaf::Evaluated(Outcome::Goal(end.digest())),
+    }];
+    for depth in (0..80).rev() {
+        let mut prefix = vec![0; depth];
+        prefix.push(1);
+        records.push(Record {
+            prefix,
+            bound: Key {
+                cost: 1,
+                rank: 1u128 << (79 - depth),
+            },
+            leaf: Leaf::CostPruned,
+        });
+    }
+    let bytes = wire(&b, &h, &records);
+    let Verdict::Verified(v) = verify(bytes.as_slice(), Limits::default(), Some(&b)) else {
+        panic!("compact enormous-domain proof rejected");
+    };
+    assert_eq!(v.cardinality, 1u128 << 80);
+    assert_eq!(v.records, 81);
+    assert_eq!(v.evaluated, 1);
+    assert_eq!(v.pruned, (1u128 << 80) - 1);
+    assert_eq!(v.guest_steps, 2);
+    println!("I5 compact_cardinality={} records=81 bytes={}", v.cardinality, bytes.len());
+}
