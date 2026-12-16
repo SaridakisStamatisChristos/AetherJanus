@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 pub mod assembly;
 pub mod decode;
+pub use janus_exact as exact;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
@@ -9,6 +10,9 @@ pub fn sha256(bytes: &[u8]) -> [u8; 32] {
 }
 
 pub const VERSION: &str = "janus-program-v1";
+pub const EXACT_VERSION: &str = "janus-program-v2";
+/// Fixed exact-guest policy; changing it requires a new semantic version.
+pub const EXACT_LIMITS: exact::Limits = exact::Limits { max_bits: 65_536, max_work: 1 << 34 };
 pub const MAX_JSON: usize = 16 * 1024 * 1024;
 pub const MAX_REGISTERS: usize = 65536;
 pub const MAX_INSTRUCTIONS: usize = 1_000_000;
@@ -21,6 +25,8 @@ pub enum Ty {
     Bool,
     I64,
     U64,
+    Bigint,
+    Rational,
 }
 impl Ty {
     pub fn zero(self) -> Value {
@@ -28,6 +34,8 @@ impl Ty {
             Self::Bool => Value::Bool(false),
             Self::I64 => Value::I64(0),
             Self::U64 => Value::U64(0),
+            Self::Bigint => Value::Bigint(exact::Int::zero()),
+            Self::Rational => Value::Rational(exact::Rational::zero()),
         }
     }
     fn tag(self) -> u8 {
@@ -35,13 +43,15 @@ impl Ty {
             Self::Bool => 0,
             Self::I64 => 1,
             Self::U64 => 2,
+            Self::Bigint => 3,
+            Self::Rational => 4,
         }
     }
-    fn numeric(self) -> bool {
-        self != Self::Bool
-    }
+    fn numeric(self) -> bool { self != Self::Bool }
+    pub fn is_exact(self) -> bool { matches!(self, Self::Bigint | Self::Rational) }
+    fn bitwise(self) -> bool { matches!(self, Self::Bool | Self::I64 | Self::U64) }
 }
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Value {
     Bool(bool),
@@ -49,6 +59,8 @@ pub enum Value {
     I64(i64),
     #[serde(with = "unsigned")]
     U64(u64),
+    Bigint(exact::Int),
+    Rational(exact::Rational),
 }
 macro_rules! decimal {
     ($module:ident, $ty:ty) => {
@@ -71,20 +83,54 @@ macro_rules! decimal {
 decimal!(signed, i64);
 decimal!(unsigned, u64);
 impl Value {
-    pub fn ty(self) -> Ty {
+    pub fn ty(&self) -> Ty {
         match self {
             Self::Bool(_) => Ty::Bool,
             Self::I64(_) => Ty::I64,
             Self::U64(_) => Ty::U64,
+            Self::Bigint(_) => Ty::Bigint,
+            Self::Rational(_) => Ty::Rational,
         }
     }
-    pub fn encode(self, b: &mut Vec<u8>) {
-        b.push(self.ty().tag());
+    pub fn encode(&self, b: &mut Vec<u8>) {
         match self {
-            Self::Bool(x) => b.push(u8::from(x)),
-            Self::I64(x) => b.extend(x.to_be_bytes()),
-            Self::U64(x) => b.extend(x.to_be_bytes()),
+            Self::Bigint(x) => exact::Scalar::Bigint(x.clone()).encode(b),
+            Self::Rational(x) => exact::Scalar::Rational(x.clone()).encode(b),
+            _ => {
+                b.push(self.ty().tag());
+                match self {
+                    Self::Bool(x) => b.push(u8::from(*x)),
+                    Self::I64(x) => b.extend(x.to_be_bytes()),
+                    Self::U64(x) => b.extend(x.to_be_bytes()),
+                    _ => unreachable!(),
+                }
+            }
         }
+    }
+    /// Conservative payload charge, deliberately counts shared magnitudes repeatedly.
+    pub fn dynamic_bytes(&self) -> usize {
+        match self {
+            Self::Bigint(x) => 64 + x.bits().div_ceil(8) as usize,
+            Self::Rational(x) => 128 + (x.numerator().bits().div_ceil(8) + x.denominator().bits().div_ceil(8)) as usize,
+            _ => 0,
+        }
+    }
+    pub fn within_guest_limits(&self) -> bool {
+        match self {
+            Self::Bigint(x) => x.bits() <= EXACT_LIMITS.max_bits,
+            Self::Rational(x) => x.numerator().bits() <= EXACT_LIMITS.max_bits && x.denominator().bits() <= EXACT_LIMITS.max_bits,
+            _ => true,
+        }
+    }
+    pub fn compare(&self, rhs: &Self) -> Result<std::cmp::Ordering, exact::Error> {
+        Ok(match (self, rhs) {
+            (Self::Bool(a), Self::Bool(b)) => a.cmp(b),
+            (Self::I64(a), Self::I64(b)) => a.cmp(b),
+            (Self::U64(a), Self::U64(b)) => a.cmp(b),
+            (Self::Bigint(a), Self::Bigint(b)) => a.compare(b),
+            (Self::Rational(a), Self::Rational(b)) => a.compare(b, EXACT_LIMITS)?,
+            _ => return Err(exact::Error::Type),
+        })
     }
 }
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -102,7 +148,7 @@ pub struct Channel {
     #[serde(rename = "type")]
     pub ty: Ty,
 }
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields, tag = "op", rename_all = "UPPERCASE")]
 pub enum Instr {
     Nop {},
@@ -264,7 +310,9 @@ impl VerifiedProgram {
         Self::verify(p)
     }
     pub fn verify(p: Program) -> Result<Self, String> {
-        if p.format != VERSION
+        if !matches!(p.format.as_str(), VERSION | EXACT_VERSION)
+            || (p.format == VERSION && (p.registers.iter().any(|t|t.is_exact()) || p.heap.ty.is_exact() || p.channels.iter().any(|c|c.ty.is_exact())))
+            || !p.heap.default.within_guest_limits()
             || p.registers.len() > MAX_REGISTERS
             || p.instructions.is_empty()
             || p.instructions.len() > MAX_INSTRUCTIONS
@@ -328,21 +376,22 @@ fn check(p: &Program, i: &Instr) -> Result<(), String> {
     };
     let target = |n: u32| (n as usize) < p.instructions.len();
     let same3 = |a, b, d| -> Result<bool, String> { Ok(r(a)? == r(b)? && r(b)? == r(d)?) };
-    let valid = match *i {
+    let valid = match i.clone() {
         Nop { .. } | Halt { .. } => true,
-        Const { dst, value } => r(dst)? == value.ty(),
-        Mov { dst, src } | Not { dst, src } => r(dst)? == r(src)?,
-        Neg { dst, src } => r(dst)? == Ty::I64 && r(src)? == Ty::I64,
+        Const { dst, value } => r(dst)? == value.ty() && value.within_guest_limits(),
+        Mov { dst, src } => r(dst)? == r(src)?,
+        Not { dst, src } => r(dst)? == r(src)? && r(dst)?.bitwise(),
+        Neg { dst, src } => r(dst)? == r(src)? && matches!(r(dst)?, Ty::I64 | Ty::Bigint | Ty::Rational),
         Add { dst, lhs, rhs }
         | Sub { dst, lhs, rhs }
         | Mul { dst, lhs, rhs }
-        | Div { dst, lhs, rhs }
-        | Rem { dst, lhs, rhs } => same3(dst, lhs, rhs)? && r(dst)?.numeric(),
+        | Div { dst, lhs, rhs } => same3(dst, lhs, rhs)? && r(dst)?.numeric(),
+        Rem { dst, lhs, rhs } => same3(dst,lhs,rhs)? && matches!(r(dst)?, Ty::I64 | Ty::U64 | Ty::Bigint),
         And { dst, lhs, rhs } | Or { dst, lhs, rhs } | Xor { dst, lhs, rhs } => {
-            same3(dst, lhs, rhs)?
+            same3(dst, lhs, rhs)? && r(dst)?.bitwise()
         }
         Shl { dst, value, count } | Shr { dst, value, count } => {
-            r(dst)? == r(value)? && r(dst)?.numeric() && r(count)? == Ty::U64
+            r(dst)? == r(value)? && matches!(r(dst)?, Ty::I64 | Ty::U64) && r(count)? == Ty::U64
         }
         Eq { dst, lhs, rhs } | Ne { dst, lhs, rhs } => r(dst)? == Ty::Bool && r(lhs)? == r(rhs)?,
         Lt { dst, lhs, rhs }
@@ -370,7 +419,7 @@ fn word(b: &mut Vec<u8>, x: u32) {
 impl Program {
     // Call only on verified/bounded program data when computing semantic identity.
     fn canonical_bytes(&self) -> Vec<u8> {
-        let mut b = b"janus:program:v1\0".to_vec();
+        let mut b = if self.format == EXACT_VERSION { b"janus:program:v2\0".to_vec() } else { b"janus:program:v1\0".to_vec() };
         word(&mut b, self.registers.len() as u32);
         b.extend(self.registers.iter().map(|t| t.tag()));
         b.push(self.heap.ty.tag());
