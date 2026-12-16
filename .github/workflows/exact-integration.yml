@@ -25,4 +25,12 @@ jobs:
           PY
       - run: cargo test --locked -p janus-ir -p janus-ref
       - run: cargo clippy --locked -p janus-ir -p janus-ref --all-targets -- -D warnings
-      - run: cargo check --workspace --all-targets --locked
+      - name: Workspace library check
+        if: always()
+        run: cargo check --workspace --locked
+      - name: Workspace test targets
+        if: always()
+        run: cargo check --workspace --all-targets --locked
+      - name: Exact end-to-end pipeline
+        if: always()
+        run: cargo test --locked -p janus-vm --test exact_pipeline -- --nocapture
