@@ -210,7 +210,8 @@ verus! {
 broadcast use vstd::std_specs::btree::group_btree_axioms;
 """ + RECORDER_SPECS + pred + emit(sig, body, contract) + "\n}\n"
     qualify(args, out, manifest, save, "replay-recorder", generated,
-            ["replay_record_effects"], 3,
+            # Two recursive spec checks, predicate, and two loop proof queries.
+            ["replay_record_effects"], 5,
             {"replay_record_effects": ("writes.insert(*key, copied);", "let _ = copied;")})
 
 
@@ -237,8 +238,8 @@ proof fn trie_suffix_split(a: u32, b: u32, depth: u32)
         assert((((a << depth) as u32) == ((b << depth) as u32)) ==
             (((((a >> ((31u32-depth) as u32)) as u32) & 1u32) ==
               (((b >> ((31u32-depth) as u32)) as u32) & 1u32)) &&
-             (((a << ((((depth as int + 1) as u32)u32) as u32)) as u32) ==
-              ((b << ((((depth as int + 1) as u32)u32) as u32)) as u32))))
+             (((a << ((depth+1u32) as u32)) as u32) ==
+              ((b << ((depth+1u32) as u32)) as u32))))
             by(bit_vector) requires depth < 31 {}
     }
 }

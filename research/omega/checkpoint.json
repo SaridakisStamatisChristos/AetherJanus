@@ -150,16 +150,17 @@
     ]
   },
   "pending_candidate": {
-    "base": "2a1929605b7e068606bd2931af005410a9feb752",
+    "base": "38a1ed28425474d5317859680c97364580cf274e",
     "submitted_production_targets": 96,
-    "status": "UNQUALIFIED; repairs recorder loop induction, trie spec casts, Clippy, adds three recorder-to-trace bridge theorems",
+    "status": "UNQUALIFIED; recorder verified zero errors but count gate failed, corrected explicit count; trie malformed cast repaired",
     "prior_failure": {
-      "run": 49832272377,
-      "strict": "manual Option::map clippy",
-      "recorder": "two loop invariant failures",
-      "trie": "spec int/u32 casts",
-      "prior_groups": "all passed",
-      "lean": "success"
+      "run": 49832986999,
+      "recorder": "6 verified, 0 errors; expected 4; mutation not yet run",
+      "recorder_bridge": "6 verified, 0 errors",
+      "trie": "malformed bitvector cast from replacement",
+      "strict": "success",
+      "lean": "success",
+      "platform": "Linux, Windows and configured ARM jobs passed; macOS jobs cancelled"
     }
   },
   "active_objective": "Omega Core — three consolidated batches, no isolated-helper campaigns"
