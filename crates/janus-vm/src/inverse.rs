@@ -459,6 +459,7 @@ pub struct Stats {
     pub unresolved: u64,
     pub guest_steps: u64,
     pub reference_replay_steps: u64,
+    pub cancelled: bool,
     pub elapsed_ns: u128,
     pub reuse: reuse::Stats,
 }
@@ -507,12 +508,28 @@ fn reference_eval(
     choices: &[usize],
     max_steps: u64,
 ) -> Result<Evaluation, SchemaError> {
+    reference_eval_cancellable(p, m, choices, max_steps, None)
+}
+fn cancelled(flag: Option<&std::sync::atomic::AtomicBool>) -> bool {
+    flag.is_some_and(|f| f.load(std::sync::atomic::Ordering::Acquire))
+}
+fn reference_eval_cancellable(
+    p: &Problem,
+    m: &Machine,
+    choices: &[usize],
+    max_steps: u64,
+    cancel: Option<&std::sync::atomic::AtomicBool>,
+) -> Result<Evaluation, SchemaError> {
     let schedule = p.schedule(choices)?;
     let mut pending = schedule.iter().peekable();
     let mut s = p.root.clone();
     let mut reached = Vec::new();
     let mut error = None;
     while s.status == Status::Running {
+        if cancelled(cancel) {
+            error = Some(Error::Limit);
+            break;
+        }
         if let Some((&k, e)) = pending.peek().copied() {
             if k == s.step {
                 match m.intervene(&s, e) {
@@ -565,12 +582,26 @@ fn optimized_eval(
     choices: &[usize],
     max_steps: u64,
 ) -> Result<Evaluation, SchemaError> {
+    optimized_eval_cancellable(p, e, root, choices, max_steps, None)
+}
+fn optimized_eval_cancellable(
+    p: &Problem,
+    e: &mut Engine,
+    root: &super::Root,
+    choices: &[usize],
+    max_steps: u64,
+    cancel: Option<&std::sync::atomic::AtomicBool>,
+) -> Result<Evaluation, SchemaError> {
     let schedule = p.schedule(choices)?;
     let mut pending = schedule.iter().peekable();
     let mut s = root.clone();
     let mut reached = Vec::new();
     let mut error = None;
     while s.status() == Status::Running {
+        if cancelled(cancel) {
+            error = Some(Error::Limit);
+            break;
+        }
         if let Some((&k, edits)) = pending.peek().copied() {
             if k == s.step() {
                 match e.vm().intervene(&s, edits) {
@@ -784,8 +815,8 @@ pub fn solve(p: &Problem, cfg: reuse::Config, limits: SearchLimits) -> Result<Re
 }
 
 /// Parallel reference enumeration with deterministic rank batches and independent worker
-/// machines. The coordinator alone commits evidence. Cancellation is observed between batches;
-/// completed batches remain valid and the unevaluated rank suffix remains explicit.
+/// machines. The coordinator alone commits evidence. Cancellation is observed between batches and at guest/segment boundaries;
+/// completed evidence remains valid and the unevaluated rank suffix remains explicit.
 /// Resource limits are global except max_guest_steps, which is per candidate.
 pub fn solve_parallel(
     p: &Problem,
@@ -848,14 +879,14 @@ pub fn solve_parallel(
                                 &mut opt
                             {
                                 let result =
-                                    optimized_eval(p, e, root, &choices, limits.max_guest_steps)?;
+                                    optimized_eval_cancellable(p, e, root, &choices, limits.max_guest_steps, Some(cancel))?;
                                 (result, 0)
                             } else {
-                                (reference_eval(p, &m, &choices, limits.max_guest_steps)?, 0)
+                                (reference_eval_cancellable(p, &m, &choices, limits.max_guest_steps, Some(cancel))?, 0)
                             };
                             if opt.is_some() && matches!(evaluation.outcome, Outcome::Goal { .. }) {
                                 let checked =
-                                    reference_eval(p, &m, &choices, limits.max_guest_steps)?;
+                                    reference_eval_cancellable(p, &m, &choices, limits.max_guest_steps, Some(cancel))?;
                                 replay_steps = checked.guest_steps;
                                 if checked != evaluation {
                                     evaluation.outcome = Outcome::Unknown(Error::Invariant);
@@ -921,6 +952,7 @@ pub fn solve_parallel(
         None
     };
     classify(&mut report, remaining);
+    report.stats.cancelled = cancel.load(Ordering::Acquire);
     report.stats.elapsed_ns = start.elapsed().as_nanos();
     Ok(report)
 }
