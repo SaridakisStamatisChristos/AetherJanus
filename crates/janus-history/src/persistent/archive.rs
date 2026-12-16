@@ -472,7 +472,7 @@ impl Archive {
                                             Target::Register(i) => Location::Register(i),
                                             Target::Heap(i) => Location::Heap(i),
                                         },
-                                        e.value,
+                                        e.value.clone(),
                                     )
                                 })
                                 .collect();
