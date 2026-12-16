@@ -443,6 +443,20 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
     let cmd=raw.first().ok_or_else(||err(2,"usage: janus validate|run|inspect|fork|edit|resume|compare|explain|solve|verify|archive|bench"))?;
     let args = Args::new(&raw[1..])?;
     match cmd.as_str() {
+        "symbolic-cnf" => {
+            args.check(1, &[])?;
+            let (m, initial, manifest) = load_problem(&args.pos[0])?;
+            let p = make_problem(&m, &initial, &manifest)?;
+            let b = certificates::inverse_binding(&p, &initial, manifest.prefix);
+            let (variables, clauses) = cert::symbolic_proof::export_cnf(&b, cert::Limits::default()).map_err(|e|err(3,e))?;
+            let mut first=2;
+            let choices: Vec<Vec<i32>>=p.manifest().domains.iter().map(|d|{
+                let row=(first..first+d.choices.len() as i32).collect();
+                first+=d.choices.len() as i32;
+                row
+            }).collect();
+            print(out,json!({"variables":variables,"clauses":clauses,"choices":choices}))?;
+        }
         "symbolic-prove" => {
             args.check(1, &["choices", "certificate"])?;
             let (m, initial, manifest) = load_problem(&args.pos[0])?;
