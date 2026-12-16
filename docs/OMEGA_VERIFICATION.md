@@ -5,3 +5,7 @@ Branch research/omega-mechanical-verification. Base bf09182437fe3226a785ecbea724
 The selected first route is direct Verus deductive verification, not Charon extraction. Upstream Verus supports only a subset of Rust; Charon/Aeneas produces LLBC/Lean and has external contracts and feature limits; Kani is bounded. These tools have not yet been compatibility-tested against the entire Janus codebase. Existing Lean proofs are preserved. See the draft TCB, ledger and checkpoint in research/omega.
 
 Run on Linux x86_64 with the archive and Rust toolchain pinned in research/omega/toolchain.json: `python3 research/omega/verify_production.py --verus /absolute/path/to/verus --out /tmp/omega-evidence`. Run existing locked formatting, Clippy, tests, differential and certificate qualification as in the workflows. The CI is the first execution environment; no local tool execution or new proof success is claimed.
+
+## First observed proof evidence
+
+Run 49797511566, job 153420741185: 2 verified, 0 errors; each semantic mutation failed its postcondition (1 verified, 1 errors). Artifact 16999550656. Strict regression initially failed rustfmt module ordering; correction a294404ede8671db239ebb3ec6d67a1696f82aca. Proof credit is scoped to the exact source bodies at bacd8ced39d71005dace5920120a1c0007fe1774. No full interpreter theorem.

@@ -1,0 +1,14 @@
+{
+  "revision": "bacd8ced39d71005dace5920120a1c0007fe1774",
+  "run": 49797511566,
+  "job": 153420741185,
+  "artifact": 16999550656,
+  "artifact_sha256": "b745714fd8522db524bacbfe7919f0760148b3fd0065fa5200c6266ff000e4a4",
+  "positive": "2 verified, 0 errors",
+  "mutations": {
+    "u64": "postcondition not satisfied; 1 verified, 1 errors",
+    "i64": "postcondition not satisfied; 1 verified, 1 errors"
+  },
+  "scope": "exact signed and unsigned 64-bit addition function bodies; no callsite refinement or whole-VM theorem",
+  "regression": "first run failed rustfmt only; correction a294404ede8671db239ebb3ec6d67a1696f82aca; subsequent run not yet credited"
+}
