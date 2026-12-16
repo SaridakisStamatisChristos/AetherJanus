@@ -665,39 +665,31 @@ fn exact_result<T>(
         Err(e) => Err(exact_error(e)),
     }
 }
-fn arithmetic(i: &Instr, a: Value, b: Value) -> Result<Result<Value, Fault>, Error> {
-    macro_rules! checked {
-        ($a:expr,$b:expr,$variant:path,$add:path,$sub:path) => {{
-            if matches!(i, Instr::Div { .. } | Instr::Rem { .. }) && $b == 0 {
-                Err(Fault::DivideByZero)
-            } else {
-                let x = match i {
-                    Instr::Add { .. } => $add($a, $b),
-                    Instr::Sub { .. } => $sub($a, $b),
-                    Instr::Mul { .. } => $a.checked_mul($b),
-                    Instr::Div { .. } => $a.checked_div($b),
-                    Instr::Rem { .. } => $a.checked_rem($b),
-                    _ => return Err(Error::Invariant),
-                };
-                x.map($variant).ok_or(Fault::Overflow)
-            }
-        }};
+fn fixed_fault(e: fixed_width::ArithmeticFault) -> Fault {
+    match e {
+        fixed_width::ArithmeticFault::DivideByZero => Fault::DivideByZero,
+        fixed_width::ArithmeticFault::Overflow => Fault::Overflow,
     }
+}
+fn fixed_op(i: &Instr) -> Result<fixed_width::Arithmetic, Error> {
+    use fixed_width::Arithmetic;
+    Ok(match i {
+        Instr::Add { .. } => Arithmetic::Add,
+        Instr::Sub { .. } => Arithmetic::Sub,
+        Instr::Mul { .. } => Arithmetic::Mul,
+        Instr::Div { .. } => Arithmetic::Div,
+        Instr::Rem { .. } => Arithmetic::Rem,
+        _ => return Err(Error::Invariant),
+    })
+}
+fn arithmetic(i: &Instr, a: Value, b: Value) -> Result<Result<Value, Fault>, Error> {
     Ok(match (a, b) {
-        (Value::I64(a), Value::I64(b)) => checked!(
-            a,
-            b,
-            Value::I64,
-            fixed_width::checked_add_i64,
-            fixed_width::checked_sub_i64
-        ),
-        (Value::U64(a), Value::U64(b)) => checked!(
-            a,
-            b,
-            Value::U64,
-            fixed_width::checked_add_u64,
-            fixed_width::checked_sub_u64
-        ),
+        (Value::I64(a), Value::I64(b)) => fixed_width::arithmetic_i64(fixed_op(i)?, a, b)
+            .map(Value::I64)
+            .map_err(fixed_fault),
+        (Value::U64(a), Value::U64(b)) => fixed_width::arithmetic_u64(fixed_op(i)?, a, b)
+            .map(Value::U64)
+            .map_err(fixed_fault),
         (Value::Bigint(a), Value::Bigint(b)) => {
             return exact_result(a.binary(&b, exact_op(i)?, EXACT_LIMITS), Value::Bigint)
         }

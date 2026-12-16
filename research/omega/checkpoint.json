@@ -6,8 +6,8 @@
   "prior_strict_revision": "4b71e7f947d397d7c88b28316c39dd8ad956cb1c",
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
-  "phase": "M1 representative production scalar proofs and strict CI passed; M1 completeness and central refinement open",
-  "next_action": "Complete M1 dependency/TCB and tool compatibility audit; establish checked Lean linkage or justified alternative; prove actual dispatch/state/event refinement. Preserve platform and scientific gates.",
+  "phase": "M1/M3 arithmetic dispatch and MUL/DIV/REM proof submission",
+  "next_action": "Inspect actual latest CI for 12+12 proof results and 24 mutations; repair without weakening contracts. Complete M1 and compose with typed guest semantics.",
   "merge_authorized": false,
   "release_authorized": false,
   "verified_scope": "eight production reference and optimized signed/unsigned ADD/SUB helper bodies, no preconditions; dispatch/state/event refinement open",
@@ -27,5 +27,12 @@
       "2026-12-16T12:38:40.3623919Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
       "2026-12-16T12:38:46.4536136Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
     ]
+  },
+  "prior_platform_regression": {
+    "revision": "acacbae3867a5e6bd4d44637d53d5be0455f19a3",
+    "kernel": 49798230907,
+    "archive": 49798230840,
+    "native": 49798231091,
+    "all": "success, including macOS, Windows, Linux x64 and Linux arm64 where configured"
   }
 }

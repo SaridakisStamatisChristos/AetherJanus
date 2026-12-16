@@ -7,6 +7,7 @@ pub mod inverse;
 pub mod reuse;
 pub mod search;
 pub mod symbolic;
+use fixed_width::Arithmetic;
 use janus_ir::{exact, Instr, Value, VerifiedProgram, EXACT_LIMITS};
 use janus_ref::{
     Error, Event, Fault, Item, Location, Machine, State, Status, MAX_FUEL, MAX_OUTPUT,
@@ -65,14 +66,6 @@ fn boolv(v: Value) -> Result<bool, Error> {
         Err(Error::Invariant)
     }
 }
-#[derive(Clone, Copy)]
-enum Arithmetic {
-    Add,
-    Sub,
-    Mul,
-    Div,
-    Rem,
-}
 fn exact_error(e: exact::Error) -> Error {
     if e == exact::Error::Limit {
         Error::Limit
@@ -99,60 +92,20 @@ fn exact_result<T>(
         Err(e) => Err(exact_error(e)),
     }
 }
+fn fixed_fault(e: fixed_width::ArithmeticFault) -> Fault {
+    match e {
+        fixed_width::ArithmeticFault::DivideByZero => Fault::DivideByZero,
+        fixed_width::ArithmeticFault::Overflow => Fault::Overflow,
+    }
+}
 fn arithmetic(op: Arithmetic, a: Value, b: Value) -> Result<Result<Value, Fault>, Error> {
-    // Widened arithmetic, rather than the reference checked-op dispatch.
-    use Arithmetic::*;
     Ok(match (a, b) {
-        (Value::I64(a), Value::I64(b)) => {
-            if matches!(op, Div | Rem) && b == 0 {
-                Err(Fault::DivideByZero)
-            } else if matches!(op, Div | Rem) && a == i64::MIN && b == -1 {
-                Err(Fault::Overflow)
-            } else {
-                let v = match op {
-                    Add => {
-                        return Ok(fixed_width::checked_add_i64(a, b)
-                            .map(Value::I64)
-                            .ok_or(Fault::Overflow))
-                    }
-                    Sub => {
-                        return Ok(fixed_width::checked_sub_i64(a, b)
-                            .map(Value::I64)
-                            .ok_or(Fault::Overflow))
-                    }
-                    Mul => i128::from(a) * i128::from(b),
-                    Div => i128::from(a) / i128::from(b),
-                    Rem => i128::from(a) % i128::from(b),
-                };
-                i64::try_from(v)
-                    .map(Value::I64)
-                    .map_err(|_| Fault::Overflow)
-            }
-        }
-        (Value::U64(a), Value::U64(b)) => {
-            if matches!(op, Div | Rem) && b == 0 {
-                Err(Fault::DivideByZero)
-            } else {
-                let v = match op {
-                    Add => {
-                        return Ok(fixed_width::checked_add_u64(a, b)
-                            .map(Value::U64)
-                            .ok_or(Fault::Overflow))
-                    }
-                    Sub => {
-                        return Ok(fixed_width::checked_sub_u64(a, b)
-                            .map(Value::U64)
-                            .ok_or(Fault::Overflow))
-                    }
-                    Mul => u128::from(a) * u128::from(b),
-                    Div => u128::from(a) / u128::from(b),
-                    Rem => u128::from(a) % u128::from(b),
-                };
-                u64::try_from(v)
-                    .map(Value::U64)
-                    .map_err(|_| Fault::Overflow)
-            }
-        }
+        (Value::I64(a), Value::I64(b)) => fixed_width::arithmetic_i64(op, a, b)
+            .map(Value::I64)
+            .map_err(fixed_fault),
+        (Value::U64(a), Value::U64(b)) => fixed_width::arithmetic_u64(op, a, b)
+            .map(Value::U64)
+            .map_err(fixed_fault),
         (Value::Bigint(a), Value::Bigint(b)) => {
             return exact_result(a.binary(&b, exact_op(op), EXACT_LIMITS), Value::Bigint)
         }

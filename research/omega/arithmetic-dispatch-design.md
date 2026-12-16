@@ -1,0 +1,7 @@
+# M3 arithmetic dispatch increment
+
+Both actual Rust engines now execute their local typed fixed-width dispatch, with a five-case operation enum and explicit divide-by-zero/overflow distinction. The reference keeps checked primitives; optimized ADD/SUB/MUL use widened or guarded operations. Optimized DIV/REM use native-width arithmetic after explicit zero and signed MIN/-1 guards (equivalent to previous widened arithmetic on valid operands; regression and proof pending). Exact-number paths and public formats are unchanged.
+
+The harness copies the production enums and bodies verbatim and inserts a total result contract for each function, including the dispatcher. The proof specification uses mathematical add/sub/mul with explicit representable ranges, unsigned division/remainder and the pinned Verus rust_div/rust_rem truncating arithmetic specification for signed operands. For quotient/remainder, explicit value conversion into the guest type is part of the current contract; unbounded mathematical quotient/remainder range lemmas and connection to Lean are separate obligations. Existing Rust checked primitive contracts are residual vstd trust, not proofs of the standard library. The typed Value/Instr wrapper and state/event application are still unproved. Each of the 24 function bodies is subject to a wrong-result mutation.
+
+Historical Lean proof jobs and executable Rust-generated RUP cross-check now run in Omega CI. A separate verified linkage between Lean and Verus is not established by running both. No scope or CI credit before actual execution.

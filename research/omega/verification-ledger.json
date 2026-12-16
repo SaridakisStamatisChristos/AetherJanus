@@ -165,7 +165,7 @@
           ]
         }
       ],
-      "note": "Pinned Verus, manifest/artifact, source checks and strict regressions passed. Full proof coverage and platform evidence remain open."
+      "note": "Pinned Verus, manifest/artifact, source checks and strict regressions passed. Full proof coverage and platform evidence remain open. Prior source 9/9 workflows including platform matrices now passed."
     },
     {
       "id": "M2.1",
@@ -251,13 +251,14 @@
           ]
         }
       ],
-      "note": "All eight scalar helper contracts proved. Full instruction dispatch, state transition and event refinement not proved; status remains PROOF_PENDING."
+      "note": "Prior 8 scalar proofs retained; new typed production dispatch submitted; instruction/state adapter refinement open."
     },
     {
       "id": "M3.3",
       "title": "Multiplication, division and remainder",
-      "status": "NOT_STARTED",
-      "evidence": []
+      "status": "PROOF_PENDING",
+      "evidence": [],
+      "note": "Production MUL/DIV/REM and arithmetic dispatch submitted for proof; full instruction transition open."
     },
     {
       "id": "M3.4",
