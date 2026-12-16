@@ -10,17 +10,17 @@ use std::{
 };
 
 pub const MAGIC: &[u8] = b"janus:certificate:v1\0";
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Choice {
     NoChange,
     Set { value: Value, cost: u128 },
 }
 impl Choice {
-    fn cost(self) -> u128 {
+    fn cost(&self) -> u128 {
         match self {
             Self::NoChange => 0,
-            Self::Set { cost, .. } => cost,
+            Self::Set { cost, .. } => *cost,
         }
     }
 }
@@ -52,15 +52,12 @@ impl Cmp {
         }
     }
     fn value(self, a: Value, b: Value) -> bool {
-        match (a, b) {
-            (Value::Bool(a), Value::Bool(b)) => self.test(a, b),
-            (Value::I64(a), Value::I64(b)) => self.test(a, b),
-            (Value::U64(a), Value::U64(b)) => self.test(a, b),
-            _ => false,
-        }
+        // Schema validation guarantees same type and the fixed guest width.
+        // Comparison work (2*65536^2) fits the declared exact comparison budget.
+        a.compare(&b).is_ok_and(|o| self.test(o, std::cmp::Ordering::Equal))
     }
 }
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Expr {
     Bool(bool),
@@ -342,7 +339,7 @@ fn validate_goal(m: &Machine, f: &Manifest, limits: Limits) -> Result<()> {
     }
     let mut depth = 0usize;
     for e in &f.goal {
-        match *e {
+        match e.clone() {
             Expr::Not => {
                 if depth == 0 {
                     return Err(bad("postfix stack"));
@@ -359,7 +356,7 @@ fn validate_goal(m: &Machine, f: &Manifest, limits: Limits) -> Result<()> {
                 value,
                 cmp,
             } => {
-                if ty(m, location) != Some(value.ty())
+                if ty(m, location) != Some(value.ty()) || !value.within_guest_limits()
                     || (value.ty() == Ty::Bool && !matches!(cmp, Cmp::Eq | Cmp::Ne))
                 {
                     return Err(bad("goal cell"));
@@ -372,7 +369,7 @@ fn validate_goal(m: &Machine, f: &Manifest, limits: Limits) -> Result<()> {
                     .channels
                     .get(i.channel as usize)
                     .map(|c| c.ty)
-                    != Some(i.value.ty())
+                    != Some(i.value.ty()) || !i.value.within_guest_limits()
                 {
                     return Err(bad("goal output"));
                 }
@@ -392,7 +389,7 @@ fn goal(m: &Machine, f: &Manifest, s: &State) -> bool {
     }
     let mut stack: Vec<bool> = Vec::new();
     for e in &f.goal {
-        let v = match *e {
+        let v = match e.clone() {
             Expr::Bool(v) => v,
             Expr::Status(v) => s.status == v,
             Expr::Step(c, v) => c.test(s.step, v),
@@ -403,7 +400,7 @@ fn goal(m: &Machine, f: &Manifest, s: &State) -> bool {
                 usize::try_from(index)
                     .ok()
                     .and_then(|i| s.output.get(i))
-                    .copied()
+                    .cloned()
                     == item
             }
             Expr::Cell {
@@ -412,12 +409,12 @@ fn goal(m: &Machine, f: &Manifest, s: &State) -> bool {
                 value,
             } => {
                 let actual = match location {
-                    Location::Register(i) => s.registers[i as usize],
+                    Location::Register(i) => s.registers[i as usize].clone(),
                     Location::Heap(i) => s
                         .heap
                         .get(&i)
-                        .copied()
-                        .unwrap_or(m.program().program().heap.default),
+                        .cloned()
+                        .unwrap_or_else(||m.program().program().heap.default.clone()),
                     Location::Cursor => Value::U64(s.cursor),
                 };
                 cmp.value(actual, value)
@@ -518,8 +515,8 @@ impl Model {
             let mut seen = BTreeSet::new();
             let mut max = 0u128;
             for c in &d.choices[1..] {
-                match *c {
-                    Choice::Set { value, cost } if value.ty() == ty => {
+                match c.clone() {
+                    Choice::Set { value, cost } if value.ty() == ty && value.within_guest_limits() => {
                         let mut encoded = Vec::new();
                         value.encode(&mut encoded);
                         if !seen.insert(encoded) {
@@ -574,8 +571,8 @@ impl Model {
         self.bound(p)?;
         let mut map: BTreeMap<u64, Vec<(Location, Value)>> = BTreeMap::new();
         for (d, &i) in self.manifest.domains.iter().zip(p) {
-            if let Choice::Set { value, .. } = d.choices[i as usize] {
-                map.entry(d.step).or_default().push((d.target, value));
+            if let Choice::Set { value, .. } = &d.choices[i as usize] {
+                map.entry(d.step).or_default().push((d.target, value.clone()));
             }
         }
         Ok(map
