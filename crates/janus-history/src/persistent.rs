@@ -394,30 +394,41 @@ impl PersistentHistory {
             // reconstructed snapshot, including untouched cells and all metadata, before
             // admitting a new object; this preserves the original exact collision contract.
             let (writes, emitted): (Vec<_>, Vec<_>) = match &event {
-                Some(HistoryEvent::Guest(e)) => (
-                    e.writes.clone(),
-                    e.emitted.iter().cloned().collect(),
-                ),
+                Some(HistoryEvent::Guest(e)) => {
+                    (e.writes.clone(), e.emitted.iter().cloned().collect())
+                }
                 Some(HistoryEvent::Intervention(edits)) => (
-                    edits.iter().map(|e| (
-                        match e.target {
-                            Target::Register(i) => Location::Register(i),
-                            Target::Heap(i) => Location::Heap(i),
-                        },
-                        e.value.clone(),
-                    )).collect(),
+                    edits
+                        .iter()
+                        .map(|e| {
+                            (
+                                match e.target {
+                                    Target::Register(i) => Location::Register(i),
+                                    Target::Heap(i) => Location::Heap(i),
+                                },
+                                e.value.clone(),
+                            )
+                        })
+                        .collect(),
                     Vec::new(),
                 ),
                 None => return Err(Error::Integrity),
             };
             let heap = &self.machine.program().program().heap;
-            let (state, cost) = previous.patch(
-                &writes,
-                &emitted,
-                heap.default.clone(),
-                heap.capacity,
-                PatchMeta { pc: next.pc, step: next.step, fuel: next.fuel, status: next.status },
-            ).map_err(|_| Error::Integrity)?;
+            let (state, cost) = previous
+                .patch(
+                    &writes,
+                    &emitted,
+                    heap.default.clone(),
+                    heap.capacity,
+                    PatchMeta {
+                        pc: next.pc,
+                        step: next.step,
+                        fuel: next.fuel,
+                        status: next.status,
+                    },
+                )
+                .map_err(|_| Error::Integrity)?;
             if state.materialize() != next {
                 return Err(Error::Integrity);
             }
