@@ -356,7 +356,11 @@ impl VerifiedProgram {
             }
             check(&p, ins).map_err(|e| format!("pc {pc}: {e}"))?;
         }
-        let digest = Sha256::digest(p.canonical_bytes()).into();
+        let dynamic = p.instructions.iter().filter_map(|i|if let Instr::Const{value,..}=i{Some(value.dynamic_bytes())}else{None}).try_fold(p.heap.default.dynamic_bytes(),usize::checked_add).ok_or("exact program payload overflow")?;
+        if dynamic > 16*1024*1024 {return Err("exact program payload limit".into());}
+        let canonical=p.canonical_bytes();
+        if canonical.len()>decode::MAX_BINARY{return Err("canonical program limit".into());}
+        let digest = Sha256::digest(canonical).into();
         Ok(Self { program: p, digest })
     }
     pub fn program(&self) -> &Program {
