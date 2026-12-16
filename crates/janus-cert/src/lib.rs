@@ -54,7 +54,8 @@ impl Cmp {
     fn value(self, a: Value, b: Value) -> bool {
         // Schema validation guarantees same type and the fixed guest width.
         // Comparison work (2*65536^2) fits the declared exact comparison budget.
-        a.compare(&b).is_ok_and(|o| self.test(o, std::cmp::Ordering::Equal))
+        a.compare(&b)
+            .is_ok_and(|o| self.test(o, std::cmp::Ordering::Equal))
     }
 }
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -356,7 +357,8 @@ fn validate_goal(m: &Machine, f: &Manifest, limits: Limits) -> Result<()> {
                 value,
                 cmp,
             } => {
-                if ty(m, location) != Some(value.ty()) || !value.within_guest_limits()
+                if ty(m, location) != Some(value.ty())
+                    || !value.within_guest_limits()
                     || (value.ty() == Ty::Bool && !matches!(cmp, Cmp::Eq | Cmp::Ne))
                 {
                     return Err(bad("goal cell"));
@@ -369,7 +371,8 @@ fn validate_goal(m: &Machine, f: &Manifest, limits: Limits) -> Result<()> {
                     .channels
                     .get(i.channel as usize)
                     .map(|c| c.ty)
-                    != Some(i.value.ty()) || !i.value.within_guest_limits()
+                    != Some(i.value.ty())
+                    || !i.value.within_guest_limits()
                 {
                     return Err(bad("goal output"));
                 }
@@ -414,7 +417,7 @@ fn goal(m: &Machine, f: &Manifest, s: &State) -> bool {
                         .heap
                         .get(&i)
                         .cloned()
-                        .unwrap_or_else(||m.program().program().heap.default.clone()),
+                        .unwrap_or_else(|| m.program().program().heap.default.clone()),
                     Location::Cursor => Value::U64(s.cursor),
                 };
                 cmp.value(actual, value)
@@ -516,7 +519,9 @@ impl Model {
             let mut max = 0u128;
             for c in &d.choices[1..] {
                 match c.clone() {
-                    Choice::Set { value, cost } if value.ty() == ty && value.within_guest_limits() => {
+                    Choice::Set { value, cost }
+                        if value.ty() == ty && value.within_guest_limits() =>
+                    {
                         let mut encoded = Vec::new();
                         value.encode(&mut encoded);
                         if !seen.insert(encoded) {
@@ -572,7 +577,9 @@ impl Model {
         let mut map: BTreeMap<u64, Vec<(Location, Value)>> = BTreeMap::new();
         for (d, &i) in self.manifest.domains.iter().zip(p) {
             if let Choice::Set { value, .. } = &d.choices[i as usize] {
-                map.entry(d.step).or_default().push((d.target, value.clone()));
+                map.entry(d.step)
+                    .or_default()
+                    .push((d.target, value.clone()));
             }
         }
         Ok(map
