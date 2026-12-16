@@ -53,7 +53,12 @@ impl Timeline {
         machine.validate(initial)?;
         let bytes = 512
             + 2 * state_bytes(initial)
-            + machine.tape().len() * 32 + machine.tape().iter().map(|i|i.value.dynamic_bytes()).sum::<usize>()
+            + machine.tape().len() * 32
+            + machine
+                .tape()
+                .iter()
+                .map(|i| i.value.dynamic_bytes())
+                .sum::<usize>()
             + machine.program().canonical_bytes().len() * 4;
         if bytes > limits.max_bytes {
             return Err(Error::Limit);
@@ -84,8 +89,19 @@ impl Timeline {
     }
     fn push(&mut self, action: Action, next: State, limits: Limits) -> Result<(), Error> {
         let payload = match &action {
-            Action::Guest(e) => (e.reads.len() + e.writes.len()) * 32 + 128 + e.reads.iter().chain(&e.writes).map(|(_,v)|v.dynamic_bytes()).sum::<usize>() + e.emitted.as_ref().map_or(0,|i|i.value.dynamic_bytes()),
-            Action::Edit(e) => e.len() * 32 + 128 + e.iter().map(|(_,v)|v.dynamic_bytes()).sum::<usize>(),
+            Action::Guest(e) => {
+                (e.reads.len() + e.writes.len()) * 32
+                    + 128
+                    + e.reads
+                        .iter()
+                        .chain(&e.writes)
+                        .map(|(_, v)| v.dynamic_bytes())
+                        .sum::<usize>()
+                    + e.emitted.as_ref().map_or(0, |i| i.value.dynamic_bytes())
+            }
+            Action::Edit(e) => {
+                e.len() * 32 + 128 + e.iter().map(|(_, v)| v.dynamic_bytes()).sum::<usize>()
+            }
         };
         let charge = payload + 2 * state_bytes(&next);
         if self.entries.len() >= limits.max_events
@@ -286,8 +302,9 @@ fn valid_edits(machine: &Machine, edits: &[(Location, Value)]) -> bool {
     !edits.is_empty()
         && edits.len() <= 65536
         && edits.iter().all(|(l, v)| {
-            let l=*l;
-            v.within_guest_limits() && seen.insert(l)
+            let l = *l;
+            v.within_guest_limits()
+                && seen.insert(l)
                 && match l {
                     Location::Register(i) => p.registers.get(i as usize).copied() == Some(v.ty()),
                     Location::Heap(i) => i < p.heap.capacity && v.ty() == p.heap.ty,
@@ -432,9 +449,13 @@ impl Graph {
         dependencies.sort_unstable();
         dependencies.dedup();
         let payload = match &kind {
-            Kind::Initial(_,v)|Kind::Version(_,v)|Kind::EditVersion(_,v)=>v.dynamic_bytes(),
-            Kind::InitialOutput(_,i)|Kind::Output(_,i)|Kind::Tape(_,Some(i))=>i.value.dynamic_bytes(),
-            _=>0,
+            Kind::Initial(_, v) | Kind::Version(_, v) | Kind::EditVersion(_, v) => {
+                v.dynamic_bytes()
+            }
+            Kind::InitialOutput(_, i) | Kind::Output(_, i) | Kind::Tape(_, Some(i)) => {
+                i.value.dynamic_bytes()
+            }
+            _ => 0,
         };
         let edges = self
             .edges
@@ -473,13 +494,14 @@ impl Graph {
                 .initial
                 .registers
                 .get(i as usize)
-                .ok_or(Error::Invariant)?.clone(),
+                .ok_or(Error::Invariant)?
+                .clone(),
             Location::Heap(i) if i < self.heap_capacity => self
                 .initial
                 .heap
                 .get(&i)
                 .cloned()
-                .unwrap_or_else(||self.heap_default.clone()),
+                .unwrap_or_else(|| self.heap_default.clone()),
             Location::Heap(_) => return Err(Error::Invariant),
             Location::Cursor => Value::U64(self.initial.cursor),
         };
@@ -539,10 +561,13 @@ impl Graph {
                         vec![(EdgeKind::Control, control)],
                     )?;
                     g.events.push(id);
-                    for (l,v) in edits {
-                        let l=*l;
-                        let w =
-                            g.add(Kind::EditVersion(l, v.clone()), src, vec![(EdgeKind::Origin, id)])?;
+                    for (l, v) in edits {
+                        let l = *l;
+                        let w = g.add(
+                            Kind::EditVersion(l, v.clone()),
+                            src,
+                            vec![(EdgeKind::Origin, id)],
+                        )?;
                         g.latest.insert(l, w);
                     }
                     last = id;
@@ -582,9 +607,10 @@ impl Graph {
                     let id = g.add(Kind::Event(i), src, deps)?;
                     g.events.push(id);
                     last = id;
-                    for (l,v) in &event.writes {
-                        let l=*l;
-                        let w = g.add(Kind::Version(l, v.clone()), src, vec![(EdgeKind::Data, id)])?;
+                    for (l, v) in &event.writes {
+                        let l = *l;
+                        let w =
+                            g.add(Kind::Version(l, v.clone()), src, vec![(EdgeKind::Data, id)])?;
                         g.latest.insert(l, w);
                     }
                     if let Some(item) = &event.emitted {
@@ -592,7 +618,11 @@ impl Graph {
                         if let Some(&prior) = g.outputs.last() {
                             deps.push((EdgeKind::Ordering, prior));
                         }
-                        let out = g.add(Kind::Output(g.outputs.len() as u64, item.clone()), src, deps)?;
+                        let out = g.add(
+                            Kind::Output(g.outputs.len() as u64, item.clone()),
+                            src,
+                            deps,
+                        )?;
                         g.outputs.push(out);
                     }
                     // Every potential guest trap is a conservative continuation-control guard.
@@ -705,9 +735,11 @@ pub fn observe(t: &Timeline, o: Observation) -> Result<Observed, Error> {
         ),
         Observation::Cell(l) => Observed::Value(match l {
             Location::Register(i) => s.registers.get(i as usize).ok_or(Error::Invariant)?.clone(),
-            Location::Heap(i) if i < p.heap.capacity => {
-                s.heap.get(&i).cloned().unwrap_or_else(||p.heap.default.clone())
-            }
+            Location::Heap(i) if i < p.heap.capacity => s
+                .heap
+                .get(&i)
+                .cloned()
+                .unwrap_or_else(|| p.heap.default.clone()),
             Location::Heap(_) => return Err(Error::Invariant),
             Location::Cursor => Value::U64(s.cursor),
         }),
