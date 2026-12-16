@@ -619,7 +619,11 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
                     cert::Verdict::Rejected(e) => return Err(err(4, e)),
                 }
             } else {
-                let workers: usize = args.get("workers").unwrap_or("1").parse().map_err(|e|err(2,e))?;
+                let workers: usize = args
+                    .get("workers")
+                    .unwrap_or("1")
+                    .parse()
+                    .map_err(|e| err(2, e))?;
                 if !(1..=64).contains(&workers) {
                     return Err(err(2, "workers must be between 1 and 64"));
                 }
@@ -629,10 +633,21 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
                     limits.max_candidates = args.num("max-candidates")?;
                 }
                 let r = if workers > 1 {
-                    let cfg = if eng == "reference" { None } else {
-                        Some(reuse::Config { policy: policy(&eng)?, ..reuse::Config::default() })
+                    let cfg = if eng == "reference" {
+                        None
+                    } else {
+                        Some(reuse::Config {
+                            policy: policy(&eng)?,
+                            ..reuse::Config::default()
+                        })
                     };
-                    inv::solve_parallel(&p, cfg, limits, workers, &std::sync::atomic::AtomicBool::new(false))
+                    inv::solve_parallel(
+                        &p,
+                        cfg,
+                        limits,
+                        workers,
+                        &std::sync::atomic::AtomicBool::new(false),
+                    )
                 } else if eng == "reference" {
                     inv::solve_reference(&p, limits)
                 } else {
