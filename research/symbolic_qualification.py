@@ -57,7 +57,7 @@ def fixtures():
     for fuel in (1,2,3,4,5):
         yield problem(["bool","i64"],ops,[domain({"Register":0},"bool",[True]),
                       domain({"Register":1},"i64",[11],step=3)],allowed=["Halted","FuelExhausted"],fuel=fuel,
-                      goal=[cell(1,"i64",7),cell(1,"i64",9),{"Or":None}] if False else [cell(1,"i64",7),cell(1,"i64",9),"Or"])
+                      goal=[cell(1,"i64",7),cell(1,"i64",9),"Or"])
     ops=[dict(op="STORE",index=0,src=1),dict(op="LOAD",dst=2,index=0),dict(op="HALT")]
     yield problem(["u64","i64","i64"],ops,[domain({"Register":0},"u64",[1,3,4,2**64-1]),
                 domain({"Register":1},"i64",[-3,7]),domain({"Heap":1},"i64",[9],step=1)],
