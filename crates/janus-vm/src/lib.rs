@@ -768,6 +768,36 @@ impl Vm {
             owner: self.context.clone(),
         })
     }
+    /// Independently audit an admitted segment against fresh reference execution.
+    /// This is a diagnostic oracle, not the optimized replay path or a formal proof.
+    pub fn audit_replay(&self, r: &Root, s: &Segment, distance: usize) -> Result<(), Error> {
+        let entry = r.snapshot();
+        let final_root = self.apply_final(r, s, distance)?;
+        let expanded = self.expand(r, s, distance)?;
+        if expanded.len() != s.len() {
+            return Err(Error::Invariant);
+        }
+        let mut reference = entry.clone();
+        let mut fresh = r.clone();
+        for (root, event) in &expanded {
+            let (next_reference, reference_event) = self.context.step(&reference)?;
+            let (next_fresh, fresh_event) = self.step(&fresh)?;
+            if root.snapshot() != next_reference
+                || next_fresh.snapshot() != next_reference
+                || *event != reference_event
+                || fresh_event != reference_event
+            {
+                return Err(Error::Invariant);
+            }
+            reference = next_reference;
+            fresh = next_fresh;
+        }
+        if final_root.snapshot() != reference || r.snapshot() != entry {
+            return Err(Error::Invariant);
+        }
+        Ok(())
+    }
+
     /// Expand a trusted in-memory template using relative effects, without evaluating opcodes.
     /// No source-branch old values or absolute output indices are retained.
     pub fn expand(

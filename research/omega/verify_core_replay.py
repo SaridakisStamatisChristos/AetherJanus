@@ -138,6 +138,46 @@ proof fn expansion_failure_sticky<S,T,E,X>(
 
 
 CORE_THEOREMS = """
+ // Ordered transition refinement: a local correspondence on each reached
+ // prefix implies equality of the complete traces, including first errors.
+proof fn replay_transition_refinement<S,T,E,X>(
+    entry:S, templates:Seq<T>,
+    recorded:spec_fn(S,T)->Result<(S,E),X>,
+    fresh:spec_fn(S,T)->Result<(S,E),X>,
+)
+    requires forall |i:int, prior:Seq<(S,E)>|
+        0 <= i < templates.len()
+        && #[trigger] expand_prefix(entry,templates.take(i),recorded) == Ok(prior)
+        ==> recorded(if prior.len()==0 { entry } else { prior.last().0 },templates[i])
+            == fresh(if prior.len()==0 { entry } else { prior.last().0 },templates[i]),
+    ensures expand_prefix(entry,templates,recorded) == expand_prefix(entry,templates,fresh),
+    decreases templates.len(),
+{
+    if templates.len()>0 {
+        let shorter=templates.drop_last();
+        assert forall |i:int, prior:Seq<(S,E)>|
+            0 <= i < shorter.len()
+            && #[trigger] expand_prefix(entry,shorter.take(i),recorded) == Ok(prior)
+            implies recorded(if prior.len()==0 { entry } else { prior.last().0 },shorter[i])
+                == fresh(if prior.len()==0 { entry } else { prior.last().0 },shorter[i]) by {
+            assert(shorter.take(i) =~= templates.take(i));
+            assert(shorter[i]==templates[i]);
+        }
+        replay_transition_refinement(entry,shorter,recorded,fresh);
+        match expand_prefix(entry,shorter,recorded) {
+            Err(_) => {},
+            Ok(prior) => {
+                let i=templates.len() as int-1;
+                assert(templates.take(i) =~= shorter);
+                assert(templates[i]==templates.last());
+                assert(recorded(if prior.len()==0 { entry } else { prior.last().0 },templates[i])
+                    == fresh(if prior.len()==0 { entry } else { prior.last().0 },templates[i]));
+            },
+        }
+        reveal_with_fuel(expand_prefix,2);
+    }
+}
+
 
 spec fn register_entry<T>(before:Seq<T>, after:Seq<T>, forward:bool) -> Seq<T> {
     if forward { before } else { after }
@@ -367,17 +407,17 @@ def verify_composition(args,out,manifest,save,replay_lemmas,replay_composition,r
     # adapter contracts. Proof inventory and recursive termination counts are
     # fixed before execution.
     generated = ("use vstd::prelude::*;\nverus! {\n"+replay_lemmas+replay_composition
-                 +reg_specs+heap_specs+CORE_THEOREMS+"\n}\n")
+                 +reg_specs+heap_specs+EXPANSION_SPEC+CORE_THEOREMS+"\n}\n")
     target=out/"core_composition.rs"
     target.write_text(generated)
     proofs=re.findall(r"(?m)^proof fn (\w+)", generated)
     recursive_specs=["replay_last_write","replay_sequential_cell","replay_summary","replay_fresh_map",
-                     "replay_valid_trace","reg_fold","reg_diff","heap_fold","prefix_added"]
-    if len(proofs)!=26 or len(set(proofs))!=26:
+                     "replay_valid_trace","reg_fold","reg_diff","heap_fold","prefix_added","expand_prefix"]
+    if len(proofs)!=27 or len(set(proofs))!=27:
         raise ValueError("core theorem inventory drift")
     ev={"generated_sha256":arithmetic.digest(target.read_bytes()),"functions":[],
         "positive":"NOT_RUN","mutations":{},"proofs":proofs,"recursive_specifications":recursive_specs,
-        "scope":"conditional history, resource, and counterfactual map-level composition"}
+        "scope":"conditional history, resource, counterfactual map-level and ordered transition composition"}
     manifest["engines"]["core-composition"]=ev
     save()
     expected=len(proofs)+len(recursive_specs)

@@ -150,18 +150,15 @@
     ]
   },
   "pending_candidate": {
-    "base": "9b105386c7dfd3d69e0fea0b57fd15a20e54186e",
+    "base": "ee99f3f66c3204e5fda7ed748d7c74a61bea2e59",
+    "status": "UNQUALIFIED end-to-end transition bridge and concrete diagnostic oracle",
     "submitted_production_targets": 111,
-    "status": "UNQUALIFIED; loop entry-state invariants repaired, explicit expansion error branch retained with localized Clippy allowance, register diff roundtrip bridge submitted",
-    "prior_failure": {
-      "run": 49868395174,
-      "core_composition": "33 verified, 0 errors",
-      "remaining": [
-        "history-register-fold",
-        "history-heap-fold",
-        "replay-expansion",
-        "Clippy question_mark"
-      ]
+    "submitted_composition_obligations": 37,
+    "verified_baseline": {
+      "run": 49888547999,
+      "production": 111,
+      "mutations": 111,
+      "composition": 35
     }
   },
   "active_objective": "Omega Core — consolidated three-batch candidate"
