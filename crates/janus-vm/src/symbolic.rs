@@ -42,17 +42,34 @@ fn define(s: &mut String, name: &str, sort: &str, expr: &str) {
     writeln!(s,"(declare-const {name} {sort})\n(assert (= {name} {expr}))").unwrap();
 }
 const BV: &str = "(_ BitVec 64)";
-/// Exact bounded unrolling for the supported register-only v1 subset.
-/// Unsupported memory/tape/output instructions fail closed, never become unconstrained.
+const HEAP: &str = "(Array (_ BitVec 64) (_ BitVec 64))";
+const OUT: &str = "(Array Int (_ BitVec 64))";
+const TAGS: &str = "(Array Int Int)";
+fn constant_array(sort: &str, value: &str) -> String {
+    format!("((as const {sort}) {value})")
+}
+fn store(a: &str, i: &str, v: &str) -> String {
+    format!("(store {a} {i} {v})")
+}
+fn select(a: &str, i: &str) -> String {
+    format!("(select {a} {i})")
+}
+fn tag(t: Ty) -> u8 {
+    match t { Ty::Bool=>0, Ty::I64=>1, Ty::U64=>2, Ty::Bigint=>3, Ty::Rational=>4 }
+}
+/// Bounded unrolling for the fixed-width v1 core.
+/// Exact-number v2 programs and excessive resources fail closed.
 pub fn encode(p: &Problem, limits: Limits, upper: Option<inverse::Key>) -> Result<String, Error> {
     let code = p.program().program();
     let root = p.root();
     if code.format != VERSION || code.registers.iter().any(|t| t.is_exact())
-        || code.instructions.iter().any(|i| matches!(i,Instr::Load{..}|Instr::Store{..}|Instr::Read{..}|Instr::Emit{..}))
-        || p.manifest().domains.iter().any(|d| !matches!(d.target,Location::Register(_))) {
+        || code.heap.ty.is_exact() || code.channels.iter().any(|c|c.ty.is_exact())
+        || p.tape().iter().any(|i|i.value.ty().is_exact()) {
         return Err(Error::Unsupported);
     }
     if root.fuel > limits.max_fuel.min(256) || code.instructions.len()>256 || code.registers.len()>128
+        || root.heap.len()>4096 || p.tape().len()>256 || root.output.len()>256
+        || root.output.len() as u64 + root.fuel > janus_ref::MAX_OUTPUT as u64
         || p.manifest().domains.len()>128 || p.manifest().domains.iter().any(|d| d.choices.len()>32) || root.step.checked_add(root.fuel).is_none() || limits.max_bytes>64*1024*1024 {
         return Err(Error::Limit);
     }
@@ -76,6 +93,31 @@ pub fn encode(p: &Problem, limits: Limits, upper: Option<inverse::Key>) -> Resul
     define(&mut s,"st0","Int",&status(root.status).to_string());
     define(&mut s,"n0","Int","0");
     for (r,v) in root.registers.iter().enumerate() { define(&mut s,&format!("r0_{r}"),BV,&val(v)?); }
+    let mut heap=constant_array(HEAP,&val(&code.heap.default)?);
+    for (i,v) in &root.heap { heap=store(&heap,&bv(u64::from(*i)),&val(v)?); }
+    define(&mut s,"h0",HEAP,&heap);
+    define(&mut s,"cur0",BV,&bv(root.cursor));
+    define(&mut s,"len0","Int",&root.output.len().to_string());
+    let mut out=constant_array(OUT,&bv(0));
+    let mut channels=constant_array(TAGS,"0");
+    for (i,v) in root.output.iter().enumerate() {
+        out=store(&out,&i.to_string(),&val(&v.value)?);
+        channels=store(&channels,&i.to_string(),&v.channel.to_string());
+    }
+    define(&mut s,"o0",OUT,&out);
+    define(&mut s,"ch0",TAGS,&channels);
+    let mut tape=constant_array(HEAP,&bv(0));
+    let mut tape_ch=constant_array(HEAP,&bv(0));
+    let mut tape_ty=constant_array(HEAP,&bv(0));
+    for (i,v) in p.tape().iter().enumerate() {
+        let idx=bv(i as u64);
+        tape=store(&tape,&idx,&val(&v.value)?);
+        tape_ch=store(&tape_ch,&idx,&bv(u64::from(v.channel)));
+        tape_ty=store(&tape_ty,&idx,&bv(u64::from(tag(v.value.ty()))));
+    }
+    define(&mut s,"tape",HEAP,&tape);
+    define(&mut s,"tape_ch",HEAP,&tape_ch);
+    define(&mut s,"tape_ty",HEAP,&tape_ty);
     for t in 0..root.fuel {
         let running=eq(&format!("st{t}"),"0");
         for (r,_) in code.registers.iter().enumerate() {
@@ -90,7 +132,32 @@ pub fn encode(p: &Problem, limits: Limits, upper: Option<inverse::Key>) -> Resul
             }
             define(&mut s,&format!("e{t}_{r}"),BV,&value);
         }
+        let mut edited_heap=format!("h{t}");
+        for (i,d) in p.manifest().domains.iter().enumerate() {
+            if d.step==root.step+t {
+                if let Location::Heap(idx)=d.target {
+                    writeln!(s,"(assert (or (= c{i} 0) {running}))").unwrap();
+                    let addr=bv(u64::from(idx));
+                    let mut value=select(&edited_heap,&addr);
+                    for (j,ch) in d.choices.iter().enumerate().skip(1) {
+                        if let Choice::Set{value:v,..}=ch {
+                            value=ite(&eq(&format!("c{i}"),&j.to_string()),&val(v)?,&value);
+                        }
+                    }
+                    edited_heap=store(&edited_heap,&addr,&value);
+                    // Share each edited heap in SSA rather than duplicate nested terms.
+                    let name=format!("eh{t}_{i}");
+                    define(&mut s,&name,HEAP,&edited_heap);
+                    edited_heap=name;
+                }
+            }
+        }
         let read=|r:u32|format!("e{t}_{r}");
+        let mut heap=edited_heap.clone();
+        let mut cursor=format!("cur{t}");
+        let mut olen=format!("len{t}");
+        let mut output=format!("o{t}");
+        let mut och=format!("ch{t}");
         let mut pc=format!("pc{t}");
         let mut st=format!("st{t}");
         let mut regs:Vec<_>=(0..code.registers.len()).map(|r|format!("e{t}_{r}")).collect();
@@ -100,6 +167,9 @@ pub fn encode(p: &Problem, limits: Limits, upper: Option<inverse::Key>) -> Resul
             let mut next=(i+1).to_string();
             let mut fault="0".to_string();
             let mut write=None;
+            let mut heap_write=None;
+            let mut next_cursor=None;
+            let mut emit=None;
             match instr {
                 Nop{}=>{},
                 Const{dst,value}=>write=Some((*dst,val(value)?)),
@@ -142,13 +212,39 @@ pub fn encode(p: &Problem, limits: Limits, upper: Option<inverse::Key>) -> Resul
                 Br{cond,yes,no}=>next=ite(&eq(&read(*cond),&bv(1)),&yes.to_string(),&no.to_string()),
                 Assert{cond}=>fault=ite(&eq(&read(*cond),&bv(1)),"0","2"),
                 Halt{}=>fault="1".to_string(),
-                _=>return Err(Error::Unsupported),
+                Load{dst,index}=>{
+                    let addr=read(*index);
+                    fault=ite(&format!("(bvult {addr} {})",bv(u64::from(code.heap.capacity))),"0","7");
+                    write=Some((*dst,select(&edited_heap,&addr)));
+                }
+                Store{index,src}=>{
+                    let addr=read(*index);
+                    fault=ite(&format!("(bvult {addr} {})",bv(u64::from(code.heap.capacity))),"0","7");
+                    heap_write=Some(store(&edited_heap,&addr,&read(*src)));
+                }
+                Read{dst,channel}=>{
+                    let cur=format!("cur{t}");
+                    let valid=format!("(and (= {} {}) (= {} {}))",select("tape_ch",&cur),bv(u64::from(*channel)),select("tape_ty",&cur),bv(u64::from(tag(code.channels[*channel as usize].ty))));
+                    fault=ite(&format!("(bvult {cur} {})",bv(p.tape().len() as u64)),&ite(&valid,"0","9"),"8");
+                    write=Some((*dst,select("tape",&cur)));
+                    next_cursor=Some(format!("(bvadd {cur} {})",bv(1)));
+                }
+                Emit{channel,src}=>emit=Some((*channel,read(*src))),
             }
             // Named terms prevent repeated expression expansion. Every operation reads the pre-step registers.
             let f=format!("f{t}_{i}");define(&mut s,&f,"Int",&fault);
+            let success=format!("(and {active} (= {f} 0))");
             if let Some((dst,v))=write {
                 let r=dst as usize;
-                regs[r]=ite(&format!("(and {active} (= {f} 0))"),&v,&regs[r]);
+                regs[r]=ite(&success,&v,&regs[r]);
+            }
+            if let Some(v)=heap_write { heap=ite(&success,&v,&heap); }
+            if let Some(v)=next_cursor {cursor=ite(&success,&v,&cursor);}
+            if let Some((channel,v))=emit {
+                let len=format!("len{t}");
+                output=ite(&success,&store(&format!("o{t}"),&len,&v),&output);
+                och=ite(&success,&store(&format!("ch{t}"),&len,&channel.to_string()),&och);
+                olen=ite(&success,&format!("(+ {len} 1)"),&olen);
             }
             pc=ite(&format!("(and {active} (= {f} 0))"),&next,&pc);
             let final_status=if t+1==root.fuel {ite(&eq(&f,"0"),"3",&f)}else{f};
@@ -159,6 +255,11 @@ pub fn encode(p: &Problem, limits: Limits, upper: Option<inverse::Key>) -> Resul
         define(&mut s,&format!("st{n}"),"Int",&st);
         define(&mut s,&format!("n{n}"),"Int",&format!("(+ n{t} (ite {running} 1 0))"));
         for (r,v) in regs.iter().enumerate(){define(&mut s,&format!("r{n}_{r}"),BV,v);}
+        define(&mut s,&format!("h{n}"),HEAP,&heap);
+        define(&mut s,&format!("cur{n}"),BV,&cursor);
+        define(&mut s,&format!("len{n}"),"Int",&olen);
+        define(&mut s,&format!("o{n}"),OUT,&output);
+        define(&mut s,&format!("ch{n}"),TAGS,&och);
         if s.len()>limits.max_bytes{return Err(Error::Limit);}
     }
     let t=root.fuel;
@@ -170,10 +271,16 @@ pub fn encode(p: &Problem, limits: Limits, upper: Option<inverse::Key>) -> Resul
             Expr::Step(c,x)=>cmp(*c,&format!("(+ {} n{t})",root.step),&x.to_string(),None),
             Expr::Fuel(c,x)=>cmp(*c,&format!("(- {} n{t})",root.fuel),&x.to_string(),None),
             Expr::Pc(c,x)=>cmp(*c,&format!("pc{t}"),&x.to_string(),None),
-            Expr::OutputLen(c,x)=>cmp(*c,&root.output.len().to_string(),&x.to_string(),None),
-            Expr::Output{index,item}=> (usize::try_from(*index).ok().and_then(|i|root.output.get(i))==item.as_ref()).to_string(),
+            Expr::OutputLen(c,x)=>cmp(*c,&format!("len{t}"),&x.to_string(),None),
+            Expr::Output{index,item}=> {
+                let idx=index.to_string();
+                let present=format!("(< {idx} len{t})");
+                if let Some(item)=item {
+                    format!("(and {present} (= {} {}) (= {} {}))",select(&format!("o{t}"),&idx),val(&item.value)?,select(&format!("ch{t}"),&idx),item.channel)
+                } else {format!("(not {present})")}
+            },
             Expr::Cell{location,cmp:c,value}=>{
-                let a=match location{Location::Register(r)=>format!("r{t}_{r}"),Location::Cursor=>bv(root.cursor),Location::Heap(r)=>val(root.heap.get(r).unwrap_or(&code.heap.default))?};
+                let a=match location{Location::Register(r)=>format!("r{t}_{r}"),Location::Cursor=>format!("cur{t}"),Location::Heap(r)=>select(&format!("h{t}"),&bv(u64::from(*r)))};
                 cmp(*c,&a,&val(value)?,Some(value.ty()))
             }
             Expr::Not=>format!("(not {})",stack.pop().ok_or(Error::Unsupported)?),
