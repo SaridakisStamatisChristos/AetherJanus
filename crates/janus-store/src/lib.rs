@@ -297,7 +297,7 @@ impl PersistentState {
         let mut r = self.clone();
         let mut bytes = size_of::<Self>();
         for (i, v) in next.registers.iter().enumerate() {
-            bytes += r.registers.set(i as u32, Some(v));
+            bytes += r.registers.set(i as u32, Some(v.clone()));
         }
         self.heap.each(|i, _| {
             if !next.heap.contains_key(&i) {
@@ -305,7 +305,7 @@ impl PersistentState {
             }
         });
         for (&i, v) in &next.heap {
-            bytes += r.heap.set(i, Some(v));
+            bytes += r.heap.set(i, Some(v.clone()));
         }
         for i in self.output_len..output_len {
             bytes += r.output.set(i, Some(next.output[i as usize].clone()));
