@@ -1,4 +1,4 @@
-# AetherJanus continuation — A–J qualified; K in progress
+# AetherJanus continuation — experimental exact guest integration
 
 Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711d2ed63accdf002c7797f9df9313117294` (README only). No merge or release authorization. License remains pending owner approval.
 
@@ -134,3 +134,16 @@ No formal implementation-refinement proof or full release claim; development mea
 Commands: `cargo test --workspace --locked`; `cargo run --locked -p janus-cli -- validate examples/assertion.json`; `cargo run --locked -p janus-cli -- run examples/assertion.json 10`.
 
 No local rustc/cargo available in kickoff sandbox; CI provides observed native execution. No GPU, cloud runtime requirement, external LLM, service or GUI.
+
+
+## Exact value integration continuation
+
+Experimental branch `feature/exact-value-integration` forks the preserved kernel at `afb0e8438dd99b993cde8172af4a087628ea5aa8`. Do not replace `feature/counterfactual-kernel` until exact integration is fully qualified. Main unchanged. Prior K3 and scalar qualification remains valid on the baseline, not evidence for this migration.
+
+Migration source checkpoint `ac006ac4322a2d902db9622b083fb199977ca5b6`. Implemented first-pass changes in IR, canonical binary/assembly, reference evaluation, persistent trie ownership, delta/persistent histories, archive event replay, optimized execution, VFR templates and dynamic resource guards, causal graph/observations, both inverse-search APIs, certificate verifier/adapters, CLI exact edit parsing, and separate native dependency lock. Exact guest types use immutable owned Arc-backed numbers. `janus-program-v2` is required for exact guest types; fixed-width v1 program encodings unchanged by design (must confirm goldens). Type tags 3 and 4 encode self-delimiting canonical integer/rational values. Old state/tape/certificate namespace retained, program identity binds exact semantic version. Exact arithmetic uses a fixed v2 width policy of 65,536 bits and work proxy 2^34 per operation; state dynamic payload cap 32 MiB, program dynamic payload cap 16 MiB. No implicit conversions; rational remainder and exact bitwise/shift operations rejected. Resource exhaustion is host Error::Limit, not a guest mathematical fault. VFR guards worst-case target intermediate payload via initial bytes plus all recorded write and output payloads, with fallback on a failed guard. This is intentionally conservative and may reduce reuse.
+
+New tests `crates/janus-ref/tests/exact_guest.rs` (4) and `crates/janus-vm/tests/exact_pipeline.rs` (2) cover 2^256 arithmetic, typed tape/memory, normalized rational operations, atomic divide-by-zero and resource limit, exact edits and version rejection, full ref/optimized boundary equality, exact VFR hits, independent inverse certificate, embedded archive proof and causal explanation. **Not yet observed passing.** Legacy literal witness and arithmetic oracle tests adapted for non-Copy values, not removed or weakened.
+
+First CI `49761996074`: ref comparison type error fixed. `49762362282`: IR and ref library compilation succeeded; legacy qualification test ownership errors (94) addressed with literal constants and explicit cloning. `49762448164`: additional six semantics test ownership errors addressed. Kernel ARM64 `49763000682` job 153302341644: two persistent derive ownership errors corrected in latest source. Other downstream errors may remain. Current source [migration run 49763465367](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49763465367), [kernel 49763465352](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49763465352), queued when inspected. Temporary workflow emits rustfmt chunks and runs library and all-target checks even after test failure. Do not copy stale formatter output over newer source. No local Rust compiler in sandbox.
+
+Next: inspect current branch head and run logs; fix remaining compile/lint/ownership errors (especially legacy tests), apply exact latest rustfmt output, run full cross-platform locked workspace and Python/native tests, strengthen exact differential and adversarial budget tests, verify v1 goldens and archive/proof replay, make permanent non-mutating workflow. Check dynamic accounting across all paths and compare branch memory/performance to baseline. K1/K2 remain open until all integrated paths pass. K3 baseline qualified, regression rerun required. K4 optional not shipped; K5 bounded model only. L not started. No merge or release authorization.
