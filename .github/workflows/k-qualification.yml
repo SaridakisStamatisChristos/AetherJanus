@@ -10,16 +10,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
-      - run: cargo generate-lockfile
-      - name: Export dependency lock
-        run: |
-          python3 - <<'PY'
-          import json, pathlib
-          raw=pathlib.Path('Cargo.lock').read_text()
-          for i in range(0,len(raw),1000):
-              print('JANUS_LOCK '+json.dumps([i//1000,raw[i:i+1000]]))
-          print('JANUS_LOCK_END '+str(len(raw)))
-          PY
       - run: cargo fmt --all
       - name: Formatter diagnostics
         run: |
@@ -37,4 +27,5 @@ jobs:
       - run: cargo build --locked -p janus-exact --example oracle
       - run: python3 research/exact_oracle.py target/debug/examples/oracle
       - run: cargo test --locked -p janus-vm --test parallel -- --nocapture
+      - run: python3 research/model_checks.py
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
