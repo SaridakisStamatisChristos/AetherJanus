@@ -7,7 +7,7 @@
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
   "phase": "92 production bodies, 92 mutations and 17 replay composition obligations qualified",
-  "next_action": "Batch 1 remains active: qualify recorder, trie and exact trace bridge; close concrete key/payload law and full materialization/patch adapters without claiming unproved premises.",
+  "next_action": "Batch 1: qualify actual root update and trie suffix bridge; close snapshot traversal/materialization, concrete caller ordering/clone premises and patch correspondence.",
   "merge_authorized": false,
   "release_authorized": false,
   "verified_scope": "92 production bodies; 12 mathematical replay proof functions and 5 recursive termination obligations. Actual recorder and trie correspondence newly submitted.",
@@ -150,17 +150,17 @@
     ]
   },
   "pending_candidate": {
-    "base": "38a1ed28425474d5317859680c97364580cf274e",
-    "submitted_production_targets": 96,
-    "status": "UNQUALIFIED; recorder verified zero errors but count gate failed, corrected explicit count; trie malformed cast repaired",
+    "base": "3d45d492c2cc03e8de69fa175d029f10ee634d1a",
+    "submitted_production_targets": 97,
+    "status": "UNQUALIFIED; recorder and bridge passed, trie suffix bridge repaired, actual root publication contract added",
     "prior_failure": {
-      "run": 49832986999,
-      "recorder": "6 verified, 0 errors; expected 4; mutation not yet run",
+      "run": 49839842585,
+      "recorder": "6 verified, 0 errors; mutation rejected",
       "recorder_bridge": "6 verified, 0 errors",
-      "trie": "malformed bitvector cast from replacement",
+      "trie": "9 verified, 1 error: trie_suffix_split postcondition",
       "strict": "success",
       "lean": "success",
-      "platform": "Linux, Windows and configured ARM jobs passed; macOS jobs cancelled"
+      "platform": "macOS excluded from research milestone at user direction, platform workflows retained"
     }
   },
   "active_objective": "Omega Core — three consolidated batches, no isolated-helper campaigns"

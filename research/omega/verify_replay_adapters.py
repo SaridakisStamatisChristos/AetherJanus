@@ -229,18 +229,31 @@ proof fn trie_suffix_split(a: u32, b: u32, depth: u32)
     ensures trie_same_suffix(a,b,depth) ==
         (trie_route(a,depth) == trie_route(b,depth) && trie_same_suffix(a,b,((depth as int + 1) as u32))),
 {
+    let bit = (31 - depth) as u32;
+    let next = (depth as int + 1) as u32;
+    assert(bit == (31u32-depth) as u32);
+    assert(next == (depth+1u32) as u32);
+    assert(trie_route(a,depth) == ((((a >> bit) as u32) & 1u32) == 1u32));
+    assert(trie_route(b,depth) == ((((b >> bit) as u32) & 1u32) == 1u32));
+    assert(trie_same_suffix(a,b,depth) == (((a << depth) as u32) == ((b << depth) as u32)));
     if depth == 31 {
+        assert(bit == 0);
+        assert(next == 32);
+        assert(trie_same_suffix(a,b,next));
         assert((((a << depth) as u32) == ((b << depth) as u32)) ==
-            ((((a >> ((31u32-depth) as u32)) as u32) & 1u32) ==
-             (((b >> ((31u32-depth) as u32)) as u32) & 1u32)))
+            (((a & 1u32) == 1u32) == ((b & 1u32) == 1u32)))
             by(bit_vector) requires depth == 31 {}
+        assert(trie_route(a,depth) == ((a & 1u32) == 1u32));
+        assert(trie_route(b,depth) == ((b & 1u32) == 1u32));
     } else {
+        assert(next < 32);
+        assert(trie_same_suffix(a,b,next) == (((a << next) as u32) == ((b << next) as u32)));
         assert((((a << depth) as u32) == ((b << depth) as u32)) ==
-            (((((a >> ((31u32-depth) as u32)) as u32) & 1u32) ==
-              (((b >> ((31u32-depth) as u32)) as u32) & 1u32)) &&
-             (((a << ((depth+1u32) as u32)) as u32) ==
-              ((b << ((depth+1u32) as u32)) as u32))))
-            by(bit_vector) requires depth < 31 {}
+            ((((((a >> bit) as u32) & 1u32) == 1u32) ==
+              ((((b >> bit) as u32) & 1u32) == 1u32)) &&
+             (((a << next) as u32) == ((b << next) as u32))))
+            by(bit_vector) requires depth < 31, bit == (31u32-depth) as u32,
+                next == (depth+1u32) as u32 {}
     }
 }
 
@@ -283,7 +296,7 @@ spec fn borrowed_payload<T>(value: Option<&T>) -> Option<T> {
 def verify_trie(args, out, manifest, save):
     source = (ROOT / STORE).read_text()
     for token in ("trie_lookup(&self.root, key, 0).cloned()",
-                  "trie_change(&self.root, key, value, 0)"):
+                  "trie_replace_root(&mut self.root, key, value)"):
         if source.count(token) != 1:
             raise ValueError(f"actual trie caller drift: {token}")
     start = source.index("type Link<T> =")
@@ -374,13 +387,31 @@ def verify_trie(args, out, manifest, save):
             (if trie_same_suffix(key,query,depth) { value } else { trie_read(*root,query,depth) }),
     decreases 32int - depth as int,
 """)
+    sig, body = split_function(source, "trie_replace_root")
+    sig = sig.replace(" -> usize", " -> (out: usize)")
+    body = replace_once(body, "    let (next, allocated) = trie_change(root, key, value, 0);", """
+    let ghost original = *root;
+    let (next, allocated) = trie_change(root, key, value, 0);
+    proof {
+        assert forall |query: u32| #[trigger] trie_read(next,query,0) ==
+            (if key == query { value } else { trie_read(original,query,0) }) by {
+            assert(trie_same_suffix(key,query,0) == (key == query));
+        }
+    }""")
+    publish = emit(sig, body, """
+    requires trie_wf(*old(root),0),
+    ensures trie_wf(*final(root),0), out <= 33,
+        forall |query: u32| #[trigger] trie_read(*final(root),query,0) ==
+            (if query == key { value } else { trie_read(*old(root),query,0) }),
+""")
     generated = ("use std::sync::Arc;\nuse vstd::prelude::*;\nverus! {\n"
-                 + declaration + TRIE_SPECS + branch + lookup + clone_link + change + "\n}\n")
+                 + declaration + TRIE_SPECS + branch + lookup + clone_link + change + publish + "\n}\n")
     qualify(args, out, manifest, save, "trie-structural", generated,
-            ["trie_lookup", "trie_clone_link", "trie_change"], 7,
+            ["trie_lookup", "trie_clone_link", "trie_change", "trie_replace_root"], 7,
             {"trie_lookup": ("trie_lookup(left, key, depth + 1)", "trie_lookup(right, key, depth + 1)"),
              "trie_clone_link": ("Some(Arc::clone(node))", "None"),
-             "trie_change": ("if !right {", "if right {")})
+             "trie_change": ("if !right {", "if right {"),
+             "trie_replace_root": ("*root = next;", "let _ = next;")})
 
 
 RECORDER_BRIDGE = """

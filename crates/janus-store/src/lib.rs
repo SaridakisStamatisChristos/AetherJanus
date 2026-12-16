@@ -116,6 +116,12 @@ fn trie_change<T>(root: &Link<T>, key: u32, value: Option<T>, depth: u32) -> (Li
     }
 }
 
+fn trie_replace_root<T>(root: &mut Link<T>, key: u32, value: Option<T>) -> usize {
+    let (next, allocated) = trie_change(root, key, value, 0);
+    *root = next;
+    allocated
+}
+
 impl<T: Clone + Eq + Payload> Trie<T> {
     fn get(&self, key: u32) -> Option<T> {
         trie_lookup(&self.root, key, 0).cloned()
@@ -125,8 +131,7 @@ impl<T: Clone + Eq + Payload> Trie<T> {
             return 0;
         }
         let payload = value.as_ref().map_or(0, Payload::payload_bytes);
-        let (root, allocated) = trie_change(&self.root, key, value, 0);
-        self.root = root;
+        let allocated = trie_replace_root(&mut self.root, key, value);
         allocated * node_bytes::<T>() + payload
     }
     fn each(&self, mut f: impl FnMut(u32, T)) {
