@@ -314,9 +314,30 @@
               "def_id": 41
             }
           ]
+        },
+        {
+          "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+          "run": 49811522388,
+          "proof_job": 153469545134,
+          "strict_job": 153469545121,
+          "lean_job": 153469544436,
+          "artifact": 17004844106,
+          "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+          "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+          "mutations": "59/59 rejected by postcondition",
+          "strict": "success",
+          "lean": "success",
+          "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+          "regression_metrics": [
+            "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+            "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ],
+          "platform": "8/9 workflows passed; J archive queued at inspection",
+          "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
         }
       ],
-      "note": "Verus exact-body verification reproducible; Charon reference extraction audit performed; exact upstream-matched Aeneas translation experiment submitted. Proof linkage remains open."
+      "note": "Verus exact-body verification reproducible; Charon reference extraction audit performed; exact upstream-matched Aeneas translation experiment submitted. Proof linkage remains open. Composed 59-function proof passed at 774110f7d5816933ebd2ca134da366c8e503c5af; only the scalar/metadata/effect decision boundary is credited, not complete subcampaign qualification."
     },
     {
       "id": "M1.4",
@@ -401,9 +422,30 @@
             "2026-12-16T13:33:11.4142332Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
             "2026-12-16T13:33:17.4762756Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
           ]
+        },
+        {
+          "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+          "run": 49811522388,
+          "proof_job": 153469545134,
+          "strict_job": 153469545121,
+          "lean_job": 153469544436,
+          "artifact": 17004844106,
+          "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+          "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+          "mutations": "59/59 rejected by postcondition",
+          "strict": "success",
+          "lean": "success",
+          "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+          "regression_metrics": [
+            "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+            "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ],
+          "platform": "8/9 workflows passed; J archive queued at inspection",
+          "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
         }
       ],
-      "note": "29 actual scalar/dispatch/metadata/fault bodies verified; all 29 mutations rejected; strict/Lean regressions passed. Representative boundary only."
+      "note": "29 actual scalar/dispatch/metadata/fault bodies verified; all 29 mutations rejected; strict/Lean regressions passed. Representative boundary only. Composed 59-function proof passed at 774110f7d5816933ebd2ca134da366c8e503c5af; only the scalar/metadata/effect decision boundary is credited, not complete subcampaign qualification."
     },
     {
       "id": "M1.5",
@@ -558,15 +600,59 @@
       "id": "M2.2",
       "title": "Registers, heap, tape, output and execution state",
       "status": "PROOF_PENDING",
-      "evidence": [],
-      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open."
+      "evidence": [
+        {
+          "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+          "run": 49811522388,
+          "proof_job": 153469545134,
+          "strict_job": 153469545121,
+          "lean_job": 153469544436,
+          "artifact": 17004844106,
+          "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+          "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+          "mutations": "59/59 rejected by postcondition",
+          "strict": "success",
+          "lean": "success",
+          "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+          "regression_metrics": [
+            "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+            "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ],
+          "platform": "8/9 workflows passed; J archive queued at inspection",
+          "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
+        }
+      ],
+      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open. Composed 59-function proof passed at 774110f7d5816933ebd2ca134da366c8e503c5af; only the scalar/metadata/effect decision boundary is credited, not complete subcampaign qualification."
     },
     {
       "id": "M2.3",
       "title": "Every guest instruction",
       "status": "PROOF_PENDING",
-      "evidence": [],
-      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open."
+      "evidence": [
+        {
+          "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+          "run": 49811522388,
+          "proof_job": 153469545134,
+          "strict_job": 153469545121,
+          "lean_job": 153469544436,
+          "artifact": 17004844106,
+          "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+          "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+          "mutations": "59/59 rejected by postcondition",
+          "strict": "success",
+          "lean": "success",
+          "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+          "regression_metrics": [
+            "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+            "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ],
+          "platform": "8/9 workflows passed; J archive queued at inspection",
+          "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
+        }
+      ],
+      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open. Composed 59-function proof passed at 774110f7d5816933ebd2ca134da366c8e503c5af; only the scalar/metadata/effect decision boundary is credited, not complete subcampaign qualification."
     },
     {
       "id": "M2.4",
@@ -591,9 +677,30 @@
             "2026-12-16T13:33:11.4142332Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
             "2026-12-16T13:33:17.4762756Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
           ]
+        },
+        {
+          "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+          "run": 49811522388,
+          "proof_job": 153469545134,
+          "strict_job": 153469545121,
+          "lean_job": 153469544436,
+          "artifact": 17004844106,
+          "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+          "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+          "mutations": "59/59 rejected by postcondition",
+          "strict": "success",
+          "lean": "success",
+          "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+          "regression_metrics": [
+            "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+            "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ],
+          "platform": "8/9 workflows passed; J archive queued at inspection",
+          "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
         }
       ],
-      "note": "Reference and optimized metadata/fault bodies verified; full guest fault, fuel/resource, atomicity semantics remain open."
+      "note": "Reference and optimized metadata/fault bodies verified; full guest fault, fuel/resource, atomicity semantics remain open. Composed 59-function proof passed at 774110f7d5816933ebd2ca134da366c8e503c5af; only the scalar/metadata/effect decision boundary is credited, not complete subcampaign qualification."
     },
     {
       "id": "M2.5",
@@ -605,8 +712,30 @@
       "id": "M3.1",
       "title": "Boolean operations and typed comparisons",
       "status": "PROOF_PENDING",
-      "evidence": [],
-      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open."
+      "evidence": [
+        {
+          "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+          "run": 49811522388,
+          "proof_job": 153469545134,
+          "strict_job": 153469545121,
+          "lean_job": 153469544436,
+          "artifact": 17004844106,
+          "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+          "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+          "mutations": "59/59 rejected by postcondition",
+          "strict": "success",
+          "lean": "success",
+          "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+          "regression_metrics": [
+            "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+            "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ],
+          "platform": "8/9 workflows passed; J archive queued at inspection",
+          "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
+        }
+      ],
+      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open. Composed 59-function proof passed at 774110f7d5816933ebd2ca134da366c8e503c5af; only the scalar/metadata/effect decision boundary is credited, not complete subcampaign qualification."
     },
     {
       "id": "M3.2",
@@ -672,9 +801,30 @@
             "2026-12-16T13:18:40.9405164Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
             "2026-12-16T13:18:46.8222865Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
           ]
+        },
+        {
+          "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+          "run": 49811522388,
+          "proof_job": 153469545134,
+          "strict_job": 153469545121,
+          "lean_job": 153469544436,
+          "artifact": 17004844106,
+          "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+          "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+          "mutations": "59/59 rejected by postcondition",
+          "strict": "success",
+          "lean": "success",
+          "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+          "regression_metrics": [
+            "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+            "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ],
+          "platform": "8/9 workflows passed; J archive queued at inspection",
+          "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
         }
       ],
-      "note": "Signed/unsigned ADD/SUB leaf and typed dispatch proofs passed for both engines. Instr/Value and state/event adapter refinement still open."
+      "note": "Signed/unsigned ADD/SUB leaf and typed dispatch proofs passed for both engines. Instr/Value and state/event adapter refinement still open. Composed 59-function proof passed at 774110f7d5816933ebd2ca134da366c8e503c5af; only the scalar/metadata/effect decision boundary is credited, not complete subcampaign qualification."
     },
     {
       "id": "M3.3",
@@ -698,23 +848,88 @@
             "2026-12-16T13:18:40.9405164Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
             "2026-12-16T13:18:46.8222865Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
           ]
+        },
+        {
+          "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+          "run": 49811522388,
+          "proof_job": 153469545134,
+          "strict_job": 153469545121,
+          "lean_job": 153469544436,
+          "artifact": 17004844106,
+          "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+          "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+          "mutations": "59/59 rejected by postcondition",
+          "strict": "success",
+          "lean": "success",
+          "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+          "regression_metrics": [
+            "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+            "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ],
+          "platform": "8/9 workflows passed; J archive queued at inspection",
+          "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
         }
       ],
-      "note": "Signed/unsigned MUL/DIV/REM and typed dispatch proved for both engines. Division/remainder contracts use pinned vstd truncating semantics and typed casts; mathematical range/Lean bridge and guest state refinement open."
+      "note": "Signed/unsigned MUL/DIV/REM and typed dispatch proved for both engines. Division/remainder contracts use pinned vstd truncating semantics and typed casts; mathematical range/Lean bridge and guest state refinement open. Composed 59-function proof passed at 774110f7d5816933ebd2ca134da366c8e503c5af; only the scalar/metadata/effect decision boundary is credited, not complete subcampaign qualification."
     },
     {
       "id": "M3.4",
       "title": "Shifts, bitwise operations and overflow handling",
       "status": "PROOF_PENDING",
-      "evidence": [],
-      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open."
+      "evidence": [
+        {
+          "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+          "run": 49811522388,
+          "proof_job": 153469545134,
+          "strict_job": 153469545121,
+          "lean_job": 153469544436,
+          "artifact": 17004844106,
+          "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+          "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+          "mutations": "59/59 rejected by postcondition",
+          "strict": "success",
+          "lean": "success",
+          "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+          "regression_metrics": [
+            "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+            "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ],
+          "platform": "8/9 workflows passed; J archive queued at inspection",
+          "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
+        }
+      ],
+      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open. Composed 59-function proof passed at 774110f7d5816933ebd2ca134da366c8e503c5af; only the scalar/metadata/effect decision boundary is credited, not complete subcampaign qualification."
     },
     {
       "id": "M3.5",
       "title": "Full fixed-width production/semantics correspondence",
       "status": "PROOF_PENDING",
-      "evidence": [],
-      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open."
+      "evidence": [
+        {
+          "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+          "run": 49811522388,
+          "proof_job": 153469545134,
+          "strict_job": 153469545121,
+          "lean_job": 153469544436,
+          "artifact": 17004844106,
+          "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+          "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+          "mutations": "59/59 rejected by postcondition",
+          "strict": "success",
+          "lean": "success",
+          "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+          "regression_metrics": [
+            "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+            "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ],
+          "platform": "8/9 workflows passed; J archive queued at inspection",
+          "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
+        }
+      ],
+      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open. Composed 59-function proof passed at 774110f7d5816933ebd2ca134da366c8e503c5af; only the scalar/metadata/effect decision boundary is credited, not complete subcampaign qualification."
     },
     {
       "id": "M4.1",
@@ -750,15 +965,59 @@
       "id": "M5.1",
       "title": "Extract or directly verify reference dispatch",
       "status": "PROOF_PENDING",
-      "evidence": [],
-      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open."
+      "evidence": [
+        {
+          "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+          "run": 49811522388,
+          "proof_job": 153469545134,
+          "strict_job": 153469545121,
+          "lean_job": 153469544436,
+          "artifact": 17004844106,
+          "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+          "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+          "mutations": "59/59 rejected by postcondition",
+          "strict": "success",
+          "lean": "success",
+          "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+          "regression_metrics": [
+            "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+            "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ],
+          "platform": "8/9 workflows passed; J archive queued at inspection",
+          "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
+        }
+      ],
+      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open. Composed 59-function proof passed at 774110f7d5816933ebd2ca134da366c8e503c5af; only the scalar/metadata/effect decision boundary is credited, not complete subcampaign qualification."
     },
     {
       "id": "M5.2",
       "title": "Register and control-flow refinement",
       "status": "PROOF_PENDING",
-      "evidence": [],
-      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open."
+      "evidence": [
+        {
+          "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+          "run": 49811522388,
+          "proof_job": 153469545134,
+          "strict_job": 153469545121,
+          "lean_job": 153469544436,
+          "artifact": 17004844106,
+          "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+          "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+          "mutations": "59/59 rejected by postcondition",
+          "strict": "success",
+          "lean": "success",
+          "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+          "regression_metrics": [
+            "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+            "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ],
+          "platform": "8/9 workflows passed; J archive queued at inspection",
+          "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
+        }
+      ],
+      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open. Composed 59-function proof passed at 774110f7d5816933ebd2ca134da366c8e503c5af; only the scalar/metadata/effect decision boundary is credited, not complete subcampaign qualification."
     },
     {
       "id": "M5.3",
@@ -789,9 +1048,30 @@
             "2026-12-16T13:33:11.4142332Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
             "2026-12-16T13:33:17.4762756Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
           ]
+        },
+        {
+          "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+          "run": 49811522388,
+          "proof_job": 153469545134,
+          "strict_job": 153469545121,
+          "lean_job": 153469544436,
+          "artifact": 17004844106,
+          "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+          "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+          "mutations": "59/59 rejected by postcondition",
+          "strict": "success",
+          "lean": "success",
+          "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+          "regression_metrics": [
+            "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+            "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ],
+          "platform": "8/9 workflows passed; J archive queued at inspection",
+          "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
         }
       ],
-      "note": "Reference finish metadata and fault adapter verified. Caller invariants, state writes, atomicity and host limit refinement remain open."
+      "note": "Reference finish metadata and fault adapter verified. Caller invariants, state writes, atomicity and host limit refinement remain open. Composed 59-function proof passed at 774110f7d5816933ebd2ca134da366c8e503c5af; only the scalar/metadata/effect decision boundary is credited, not complete subcampaign qualification."
     },
     {
       "id": "M5.5",
@@ -906,9 +1186,30 @@
             "2026-12-16T13:33:11.4142332Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
             "2026-12-16T13:33:17.4762756Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
           ]
+        },
+        {
+          "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+          "run": 49811522388,
+          "proof_job": 153469545134,
+          "strict_job": 153469545121,
+          "lean_job": 153469544436,
+          "artifact": 17004844106,
+          "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+          "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+          "mutations": "59/59 rejected by postcondition",
+          "strict": "success",
+          "lean": "success",
+          "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+          "regression_metrics": [
+            "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+            "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ],
+          "platform": "8/9 workflows passed; J archive queued at inspection",
+          "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
         }
       ],
-      "note": "Optimized select_pc/advance and arithmetic fault mapping verified under total contracts; full state and ordered events, VFR and equivalence remain open."
+      "note": "Optimized select_pc/advance and arithmetic fault mapping verified under total contracts; full state and ordered events, VFR and equivalence remain open. Composed 59-function proof passed at 774110f7d5816933ebd2ca134da366c8e503c5af; only the scalar/metadata/effect decision boundary is credited, not complete subcampaign qualification."
     },
     {
       "id": "M9.1",

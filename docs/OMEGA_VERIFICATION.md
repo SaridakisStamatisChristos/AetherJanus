@@ -21,3 +21,8 @@ Source dfed7674d3cfb06100383dd08489fbfee72a257e passed Omega run 49805674330: 24
 ## Execution metadata increment
 
 Five actual reference/optimized metadata and fault-adapter bodies are deductively verified; all 29 cumulative mutations rejected. Run 49808479085 passed proof, strict regression, Lean regression. Initial mutation harness fail-closed result preserved; corrected mutation only touches body, not contract. Reference LLBC downloaded and checked against artifact and internal file hashes; 205 local structured bodies and 270 opaque foreign declarations. Exact matched Aeneas experiment is diagnostic only.
+
+## Composed scalar increment
+
+18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.
+Run 49811522388 at 774110f7d5816933ebd2ca134da366c8e503c5af: optimized 38 and reference 36 verified, zero errors (59 actual bodies, 14 derived Clone obligations, one bit-vector query); 59/59 body mutations rejected; strict and Lean regression green. Proof translation parameterizes actual Instr/Value declarations over opaque payloads and widens generated enum visibility only; executable source bodies unchanged. No whole-state or exact-number refinement claim. Matched Aeneas early-return blocker preserved in evidence. Remaining full instruction effects and caller invariants open.

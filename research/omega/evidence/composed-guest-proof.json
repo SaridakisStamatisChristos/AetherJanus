@@ -1,0 +1,21 @@
+{
+  "revision": "774110f7d5816933ebd2ca134da366c8e503c5af",
+  "run": 49811522388,
+  "proof_job": 153469545134,
+  "strict_job": 153469545121,
+  "lean_job": 153469544436,
+  "artifact": 17004844106,
+  "artifact_sha256": "c844616d979b3a998eb4caf2b91929cb63dd9305be8d3a2174a3937089c5a837",
+  "positive": "optimized 38 and reference 36 verified, zero errors; 59 actual executable function bodies plus 14 derived Clone obligations and one checked bit-vector query",
+  "mutations": "59/59 rejected by postcondition",
+  "strict": "success",
+  "lean": "success",
+  "scope": "18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.",
+  "regression_metrics": [
+    "2026-12-16T13:48:39.7904217Z test full_seeded_differential ... ok",
+    "2026-12-16T13:48:48.1394557Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+    "2026-12-16T13:48:54.1868303Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+  ],
+  "platform": "8/9 workflows passed; J archive queued at inspection",
+  "charon": "both actual crate extractions passed on prior revision; matched Aeneas translation blocked by unsupported loop early return"
+}

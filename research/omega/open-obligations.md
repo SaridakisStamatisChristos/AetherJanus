@@ -12,3 +12,8 @@ Typed scalar dispatch and all ADD/SUB/MUL/DIV/REM contracts now passed. Remainin
 Latest observed Charon probe: Actual crate extraction (janus-vm): in_progress; Actual crate extraction (janus-ref): success. Inspect LLBC body inventory, external declaration models, Miri sysroot and exact matching upstream versions before any Aeneas proof claim.
 
 Metadata and arithmetic fault adapter proof passed (29 total functions; run 49808479085). Actual instruction selection, Value wrapping/unwrapping and result application into state/events remain open. Matched Aeneas translation experiment explicitly uses required Charon source commit and Miri, not the mismatched prebuilt nightly. Generated Lean source alone is not proof; inspect errors, placeholders, and external contracts.
+
+## Composed scalar increment
+
+18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.
+Run 49811522388 at 774110f7d5816933ebd2ca134da366c8e503c5af: optimized 38 and reference 36 verified, zero errors (59 actual bodies, 14 derived Clone obligations, one bit-vector query); 59/59 body mutations rejected; strict and Lean regression green. Proof translation parameterizes actual Instr/Value declarations over opaque payloads and widens generated enum visibility only; executable source bodies unchanged. No whole-state or exact-number refinement claim. Matched Aeneas early-return blocker preserved in evidence. Remaining full instruction effects and caller invariants open.

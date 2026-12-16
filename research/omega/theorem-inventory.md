@@ -23,3 +23,8 @@ At dfed7674d3cfb06100383dd08489fbfee72a257e, each engine verified ten scalar fun
 ## Production execution metadata and fault adapters
 
 At bf641bf2510ea5f3aca3f3874ebddfa1d81955d9 (run 49808479085) the reference finish/fixed_fault and optimized select_pc/advance/fixed_fault functions passed deductive contracts and five independent wrong-body mutations. Positive counts 4 and 5 including two derived Clone functions each; 5 new production bodies. Total production functions verified 29, mutations rejected 29. Total helpers reject zero fuel and step overflow; preserve intrinsic fault/halt/assertion precedence, terminal PC, and exact step/fuel update. Actual state/ordered event application and caller invariants are not proved. Strict and Lean regression passed.
+
+## Composed scalar increment
+
+18 scalar instruction forms across both production engines; instruction decoder, scalar typed evaluation, arithmetic, metadata and register-write decision. Parametric datatype projection, actual state and ordered event application, validation and exact-number fallbacks remain open.
+Run 49811522388 at 774110f7d5816933ebd2ca134da366c8e503c5af: optimized 38 and reference 36 verified, zero errors (59 actual bodies, 14 derived Clone obligations, one bit-vector query); 59/59 body mutations rejected; strict and Lean regression green. Proof translation parameterizes actual Instr/Value declarations over opaque payloads and widens generated enum visibility only; executable source bodies unchanged. No whole-state or exact-number refinement claim. Matched Aeneas early-return blocker preserved in evidence. Remaining full instruction effects and caller invariants open.
