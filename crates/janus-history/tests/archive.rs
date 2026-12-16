@@ -176,3 +176,66 @@ fn failed_edit_is_atomic_and_resume_after_import() {
         x
     );
 }
+
+#[test]
+fn forged_transition_with_valid_checksum_and_content_id_is_rejected() {
+    // A one-step history lets us replace the child state and recompute every
+    // relevant cryptographic identifier. Only semantic replay detects the lie.
+    let m = Machine::new(
+        assembly::compile(".reg a i64\n.heap i64 0 0\nconst a, 7\nhalt").unwrap(),
+        vec![],
+    )
+    .unwrap();
+    let mut a = Archive::single(
+        PersistentHistory::new(m, None, BTreeMap::new(), 2, Limits::default()).unwrap(),
+    )
+    .unwrap();
+    let child = a.step("main").unwrap();
+    let mut bytes = a.encode(ArchiveLimits::default()).unwrap();
+    fn length(bytes: &[u8], at: &mut usize) -> usize {
+        let n = u64::from_be_bytes(bytes[*at..*at + 8].try_into().unwrap()) as usize;
+        *at += 8;
+        n
+    }
+    let mut at = b"janus:archive:v1\0".len();
+    for _ in 0..2 {
+        let n = length(&bytes, &mut at);
+        at += n;
+    }
+    assert_eq!(length(&bytes, &mut at), 2);
+    let root_len = length(&bytes, &mut at);
+    at += root_len;
+    let _child_len = length(&bytes, &mut at);
+    let id_at = at;
+    assert_eq!(&bytes[at..at + 32], &child.0);
+    at += 32;
+    assert_eq!(bytes[at], 1);
+    let parent = bytes[at + 1..at + 33].to_vec();
+    at += 33;
+    let state_len = length(&bytes, &mut at);
+    let mut forged = a.history().state(child).unwrap();
+    forged.registers[0] = Value::I64(999);
+    let state = forged.canonical_bytes();
+    assert_eq!(state.len(), state_len);
+    bytes[at..at + state_len].copy_from_slice(&state);
+    at += state_len;
+    let event_len = length(&bytes, &mut at);
+    let mut id_payload = b"janus:history:v1\0".to_vec();
+    id_payload.push(1);
+    id_payload.extend(parent);
+    id_payload.extend(forged.digest());
+    id_payload.extend(&bytes[at..at + event_len]);
+    let forged_id = sha256(&id_payload);
+    bytes[id_at..id_at + 32].copy_from_slice(&forged_id);
+    at += event_len;
+    assert_eq!(length(&bytes, &mut at), 1);
+    let name_len = length(&bytes, &mut at);
+    at += name_len;
+    assert_eq!(&bytes[at..at + 32], &child.0);
+    bytes[at..at + 32].copy_from_slice(&forged_id);
+    rehash(&mut bytes);
+    assert!(matches!(
+        Archive::decode(&bytes, ArchiveLimits::default(), Limits::default()),
+        Err(ArchiveError::Invalid)
+    ));
+}
