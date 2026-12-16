@@ -105,6 +105,7 @@ fn global_budget_and_cancellation_keep_partial_evidence() {
         .unwrap();
         assert_eq!(x.verdict, Verdict::Unknown);
         assert_eq!(x.remaining_from_rank, Some(0));
+        assert!(x.stats.cancelled);
         assert!(x.ledger.is_empty());
     }
     assert!(solve_parallel(
