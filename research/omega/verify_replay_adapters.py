@@ -592,6 +592,11 @@ def verify_trie(args, out, manifest, save):
         }""")
     body = replace_once(body, "        index += 1;", """
         proof {
+            // Check the concrete publication relation at the caller before
+            // invoking the abstract map refinement. Deleting the executable
+            // update must violate this assertion, not only a callee premise.
+            assert forall |q:u32| #[trigger] trie_read(root,q,0)==
+                (if q==key { Some(copied) } else { trie_read(prior,q,0) }) by {};
             trie_root_map_update(prior,root,key,Some(copied));
             reveal_with_fuel(sparse_entry_fold,2);
             assert(trie_root_map(root)==sparse_entry_fold(extended));
@@ -1136,7 +1141,9 @@ def verify_materialization(args, out, manifest, save):
     sig=replace_once(sig,"length: u32)","length: u32, Ghost(entry): Ghost<Seq<T>>)")
     body=replace_once(body,"    trie_append_dense(root, 0, &mut out);","""
     proof {
-        assert((u32::MAX >> 0u32) as u32==u32::MAX) by(bit_vector);
+        assert((u32::MAX >> 0u32) as u32==u32::MAX
+            && (0u32 & u32::MAX) as u32==0u32
+            && (0u32 & !u32::MAX) as u32==0u32) by(bit_vector);
         assert(remaining_mask(0)==u32::MAX);
         assert forall |q:u32| has_prefix(0,q,0) implies
             #[trigger] trie_read(*root,q,0).is_some()==(dense_index(q,0)<entry.len()) by {
