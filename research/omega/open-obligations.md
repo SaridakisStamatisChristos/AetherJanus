@@ -1,8 +1,8 @@
 # Open obligations
 
-1. First pinned Verus run succeeded for both source bodies and rejected both mutations. Observe corrected revision run 49797618575 and strict regressions; preserve first-run rustfmt failure and repair evidence.
+1. First pinned Verus run succeeded for both source bodies and rejected both mutations. Corrected run 49797618575 and expanded run 49798230883 both passed proof and strict regression; raw first-run rustfmt failure and repair evidence preserved.
 2. Full repository source/test/workflow audit; complete source-level refinement map and TCB. Investigate Charon/Aeneas compatibility, including external dependencies, and decide if a checked bridge to Lean is feasible. Kani remains supplementary bounded counterexample discovery.
 3. Prove real dispatch link, reference arithmetic and all other fixed-width operations. Then formalize complete guest semantics, exact arithmetic and remaining campaigns. Preserve scientific evidence and full platform qualification.
 4. Independent qualification and whole-system proof composition remain open. No official release.
 
-Expanded ADD/SUB proofs and mutation qualification pending on the next source commit. M3.2 remains incomplete until application dispatch correspondence, not merely leaf results, is verified.
+Expanded ADD/SUB scalar proofs and mutation qualification passed on acacbae3867a5e6bd4d44637d53d5be0455f19a3. M3.2 remains incomplete until application dispatch correspondence, not merely leaf results, is verified.

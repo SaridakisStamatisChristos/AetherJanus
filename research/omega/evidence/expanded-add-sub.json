@@ -1,0 +1,16 @@
+{
+  "revision": "acacbae3867a5e6bd4d44637d53d5be0455f19a3",
+  "run": 49798230883,
+  "job": 153423246210,
+  "regression_job": 153423246770,
+  "artifact": 16997569714,
+  "artifact_sha256": "e89de2865b571e6f9220165a8010e2bd2dab2955f17e5d523916080d9387af45",
+  "positive": "4+4 verified, 0 errors in each positive run",
+  "mutations": "8/8 rejected by postcondition",
+  "strict_regression": "success",
+  "scope": "eight production reference and optimized signed/unsigned ADD/SUB helper bodies, no preconditions; dispatch/state/event refinement open",
+  "regression_metrics": [
+    "2026-12-16T12:38:40.3623919Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+    "2026-12-16T12:38:46.4536136Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+  ]
+}

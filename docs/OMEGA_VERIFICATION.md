@@ -12,4 +12,4 @@ Run 49797511566, job 153420741185: 2 verified, 0 errors; each semantic mutation 
 
 ## Second increment
 
-The corrected ADD-only source passed both Omega jobs in run 49797618575. The next revision routes signed and unsigned ADD/SUB through independently implemented reference and optimized helpers. Both sets are extracted verbatim and independently verified against mathematical contracts; each function is mutation-tested. New results pending. The reference uses standard checked arithmetic; the optimized implementation retains widening/guarded subtraction.
+The corrected ADD-only source passed both Omega jobs in run 49797618575. The next revision routes signed and unsigned ADD/SUB through independently implemented reference and optimized helpers. Both sets are extracted verbatim and independently verified against mathematical contracts; each function is mutation-tested. Run 49798230883 passed both jobs: 4+4 positive proofs, eight rejected mutations and strict regression. Source acacbae3867a5e6bd4d44637d53d5be0455f19a3. The reference uses standard checked arithmetic; the optimized implementation retains widening/guarded subtraction.

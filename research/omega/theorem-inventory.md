@@ -12,4 +12,4 @@ Actual logs from job 153420741185 show 2 verified, 0 errors and both deliberate 
 
 ## Expanded proof submission
 
-Four optimized and four reference production helpers (signed/unsigned ADD and SUB) submitted with identical mathematical result/overflow contracts, no preconditions. Results pending. Reference primitive checked-operation contracts are residual vstd trust.
+Four optimized and four reference production helpers (signed/unsigned ADD and SUB) submitted with identical mathematical result/overflow contracts, no preconditions. Run 49798230883, job 153423246210: 4+4 verified, zero errors; all eight mutated bodies rejected by postcondition. Strict regression job 153423246770 succeeded. Source acacbae3867a5e6bd4d44637d53d5be0455f19a3. Reference primitive checked-operation contracts are residual vstd trust.

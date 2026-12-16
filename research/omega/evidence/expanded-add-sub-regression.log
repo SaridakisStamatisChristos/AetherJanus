@@ -1,0 +1,665 @@
+﻿2026-12-16T12:37:08.7268422Z Current runner version: '2.338.2'
+2026-12-16T12:37:08.7288115Z ##[group]Runner Image Provisioner
+2026-12-16T12:37:08.7288826Z Hosted Compute Agent
+2026-12-16T12:37:08.7289265Z Version: 20261111.635
+2026-12-16T12:37:08.7289716Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-16T12:37:08.7290260Z Build Date: 2026-11-11T01:49:01Z
+2026-12-16T12:37:08.7290793Z Worker ID: {bc7e4524-3657-448a-838a-c1cba37b2baa}
+2026-12-16T12:37:08.7291301Z Region: us-west-2
+2026-12-16T12:37:08.7291709Z Cloud: AWS
+2026-12-16T12:37:08.7292088Z ##[endgroup]
+2026-12-16T12:37:08.7293055Z ##[group]Operating System
+2026-12-16T12:37:08.7293727Z Ubuntu
+2026-12-16T12:37:08.7294094Z 24.04.5
+2026-12-16T12:37:08.7294489Z LTS
+2026-12-16T12:37:08.7294854Z ##[endgroup]
+2026-12-16T12:37:08.7295246Z ##[group]Runner Image
+2026-12-16T12:37:08.7295732Z Image: ubuntu-24.04
+2026-12-16T12:37:08.7296123Z Version: 20261129.29.1
+2026-12-16T12:37:08.7297065Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-16T12:37:08.7298224Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-16T12:37:08.7298920Z ##[endgroup]
+2026-12-16T12:37:08.7299686Z ##[group]GITHUB_TOKEN Permissions
+2026-12-16T12:37:08.7301409Z Contents: read
+2026-12-16T12:37:08.7301790Z Metadata: read
+2026-12-16T12:37:08.7302433Z ##[endgroup]
+2026-12-16T12:37:08.7304248Z Secret source: Actions
+2026-12-16T12:37:08.7304941Z Cache mode: write
+2026-12-16T12:37:08.7305429Z Prepare workflow directory
+2026-12-16T12:37:08.7536232Z Prepare all required actions
+2026-12-16T12:37:08.7589386Z Getting action download info
+2026-12-16T12:37:09.2018817Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-16T12:37:10.7009496Z Complete job name: strict-regression
+2026-12-16T12:37:10.7656047Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-16T12:37:10.7656924Z with:
+2026-12-16T12:37:10.7657467Z   repository: SaridakisStamatisChristos/AetherJanus
+2026-12-16T12:37:10.7660873Z   token: ***
+2026-12-16T12:37:10.7661280Z   ssh-strict: true
+2026-12-16T12:37:10.7661705Z   ssh-user: git
+2026-12-16T12:37:10.7662124Z   persist-credentials: true
+2026-12-16T12:37:10.7662604Z   clean: true
+2026-12-16T12:37:10.7663233Z   sparse-checkout-cone-mode: true
+2026-12-16T12:37:10.7663965Z   fetch-depth: 1
+2026-12-16T12:37:10.7664382Z   fetch-tags: false
+2026-12-16T12:37:10.7664797Z   show-progress: true
+2026-12-16T12:37:10.7665249Z   lfs: false
+2026-12-16T12:37:10.7665657Z   submodules: false
+2026-12-16T12:37:10.7666078Z   set-safe-directory: true
+2026-12-16T12:37:10.7666610Z   allow-unsafe-pr-checkout: false
+2026-12-16T12:37:10.7667245Z ##[endgroup]
+2026-12-16T12:37:13.0686833Z Syncing repository: SaridakisStamatisChristos/AetherJanus
+2026-12-16T12:37:13.0688347Z ##[group]Getting Git version info
+2026-12-16T12:37:13.0688737Z Working directory is '/home/runner/work/AetherJanus/AetherJanus'
+2026-12-16T12:37:13.0689374Z [command]/usr/bin/git version
+2026-12-16T12:37:13.1793781Z git version 2.56.1
+2026-12-16T12:37:13.1808042Z ##[endgroup]
+2026-12-16T12:37:13.1819160Z Temporarily overriding HOME='/home/runner/work/_temp/ecacc384-13c8-4094-8686-d0467d6b3738' before making global git config changes
+2026-12-16T12:37:13.1820031Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T12:37:13.1823215Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T12:37:13.1883567Z Deleting the contents of '/home/runner/work/AetherJanus/AetherJanus'
+2026-12-16T12:37:13.1886168Z ##[group]Initializing the repository
+2026-12-16T12:37:13.1889282Z [command]/usr/bin/git init /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T12:37:13.2408558Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-16T12:37:13.2409318Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-16T12:37:13.2410379Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-16T12:37:13.2410812Z hint: call:
+2026-12-16T12:37:13.2411052Z hint:
+2026-12-16T12:37:13.2411417Z hint: 	git config --global init.defaultBranch <name>
+2026-12-16T12:37:13.2411740Z hint:
+2026-12-16T12:37:13.2412083Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-16T12:37:13.2412560Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-16T12:37:13.2412955Z hint:
+2026-12-16T12:37:13.2413249Z hint: 	git branch -m <name>
+2026-12-16T12:37:13.2413851Z hint:
+2026-12-16T12:37:13.2414230Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-16T12:37:13.2425344Z Initialized empty Git repository in /home/runner/work/AetherJanus/AetherJanus/.git/
+2026-12-16T12:37:13.2434897Z [command]/usr/bin/git remote add origin https://github.com/SaridakisStamatisChristos/AetherJanus
+2026-12-16T12:37:13.2496156Z ##[endgroup]
+2026-12-16T12:37:13.2496897Z ##[group]Disabling automatic garbage collection
+2026-12-16T12:37:13.2499399Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-16T12:37:13.2524597Z ##[endgroup]
+2026-12-16T12:37:13.2525152Z ##[group]Setting up auth
+2026-12-16T12:37:13.2529720Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T12:37:13.2558412Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T12:37:13.4859637Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T12:37:13.4885841Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T12:37:13.5039002Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T12:37:13.5068183Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T12:37:13.5218950Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-16T12:37:13.5245852Z ##[endgroup]
+2026-12-16T12:37:13.5246388Z ##[group]Fetching the repository
+2026-12-16T12:37:13.5258696Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +acacbae3867a5e6bd4d44637d53d5be0455f19a3:refs/remotes/origin/research/omega-mechanical-verification
+2026-12-16T12:37:14.0507296Z From https://github.com/SaridakisStamatisChristos/AetherJanus
+2026-12-16T12:37:14.0508275Z  * [new ref]         acacbae3867a5e6bd4d44637d53d5be0455f19a3 -> origin/research/omega-mechanical-verification
+2026-12-16T12:37:14.0510064Z ##[endgroup]
+2026-12-16T12:37:14.0510519Z ##[group]Determining the checkout info
+2026-12-16T12:37:14.0512066Z ##[endgroup]
+2026-12-16T12:37:14.0518843Z [command]/usr/bin/git sparse-checkout disable
+2026-12-16T12:37:14.0586602Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-16T12:37:14.0608442Z ##[group]Checking out the ref
+2026-12-16T12:37:14.0612299Z [command]/usr/bin/git checkout --progress --force -B research/omega-mechanical-verification refs/remotes/origin/research/omega-mechanical-verification
+2026-12-16T12:37:14.0727832Z Switched to a new branch 'research/omega-mechanical-verification'
+2026-12-16T12:37:14.0738337Z branch 'research/omega-mechanical-verification' set up to track 'origin/research/omega-mechanical-verification'.
+2026-12-16T12:37:14.0742259Z ##[endgroup]
+2026-12-16T12:37:14.0774336Z [command]/usr/bin/git log -1 --format=%H
+2026-12-16T12:37:14.0792468Z acacbae3867a5e6bd4d44637d53d5be0455f19a3
+2026-12-16T12:37:14.0963836Z ##[group]Run rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+2026-12-16T12:37:14.0964688Z [36;1mrustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy[0m
+2026-12-16T12:37:14.5013118Z shell: /usr/bin/bash -e {0}
+2026-12-16T12:37:14.5013858Z ##[endgroup]
+2026-12-16T12:37:15.3566877Z info: syncing channel updates for 1.85.1-x86_64-unknown-linux-gnu
+2026-12-16T12:37:15.6429360Z info: latest update on 2025-03-18 for version 1.85.1 (4eb161250 2025-03-15)
+2026-12-16T12:37:15.6429906Z info: downloading 5 components
+2026-12-16T12:37:22.5196214Z 
+2026-12-16T12:37:22.5257455Z   1.85.1-x86_64-unknown-linux-gnu installed - rustc 1.85.1 (4eb161250 2025-03-15)
+2026-12-16T12:37:22.5257930Z 
+2026-12-16T12:37:22.5370343Z ##[group]Run cargo fmt --all -- --check
+2026-12-16T12:37:22.5370749Z [36;1mcargo fmt --all -- --check[0m
+2026-12-16T12:37:22.5399035Z shell: /usr/bin/bash -e {0}
+2026-12-16T12:37:22.5399457Z ##[endgroup]
+2026-12-16T12:37:22.7661144Z ##[group]Run cargo clippy --workspace --all-targets --locked -- -D warnings
+2026-12-16T12:37:22.7661649Z [36;1mcargo clippy --workspace --all-targets --locked -- -D warnings[0m
+2026-12-16T12:37:22.7689866Z shell: /usr/bin/bash -e {0}
+2026-12-16T12:37:22.7690286Z ##[endgroup]
+2026-12-16T12:37:22.8261234Z     Updating crates.io index
+2026-12-16T12:37:22.9490654Z  Downloading crates ...
+2026-12-16T12:37:22.9940084Z   Downloaded memchr v2.8.4
+2026-12-16T12:37:22.9974176Z   Downloaded cpufeatures v0.2.17
+2026-12-16T12:37:22.9998956Z   Downloaded block-buffer v0.10.4
+2026-12-16T12:37:23.0047364Z   Downloaded generic-array v0.14.7
+2026-12-16T12:37:23.0082282Z   Downloaded cfg-if v1.0.5
+2026-12-16T12:37:23.0114373Z   Downloaded itoa v1.0.19
+2026-12-16T12:37:23.0122460Z   Downloaded crypto-common v0.1.7
+2026-12-16T12:37:23.0130848Z   Downloaded version_check v0.9.5
+2026-12-16T12:37:23.0149096Z   Downloaded num-integer v0.1.46
+2026-12-16T12:37:23.0174028Z   Downloaded quote v1.0.47
+2026-12-16T12:37:23.0188572Z   Downloaded autocfg v1.5.2
+2026-12-16T12:37:23.0199634Z   Downloaded sha2 v0.10.8
+2026-12-16T12:37:23.0212574Z   Downloaded unicode-ident v1.0.27
+2026-12-16T12:37:23.0229221Z   Downloaded serde v1.0.219
+2026-12-16T12:37:23.0251806Z   Downloaded ryu v1.0.23
+2026-12-16T12:37:23.0269702Z   Downloaded typenum v1.20.1
+2026-12-16T12:37:23.0294294Z   Downloaded serde_json v1.0.140
+2026-12-16T12:37:23.0336416Z   Downloaded num-bigint v0.4.6
+2026-12-16T12:37:23.0363002Z   Downloaded proc-macro2 v1.0.107
+2026-12-16T12:37:23.0380254Z   Downloaded serde_derive v1.0.219
+2026-12-16T12:37:23.0395808Z   Downloaded num-traits v0.2.19
+2026-12-16T12:37:23.0410836Z   Downloaded digest v0.10.7
+2026-12-16T12:37:23.0420843Z   Downloaded syn v2.0.119
+2026-12-16T12:37:23.0625432Z    Compiling proc-macro2 v1.0.107
+2026-12-16T12:37:23.0626105Z    Compiling quote v1.0.47
+2026-12-16T12:37:23.0626606Z    Compiling unicode-ident v1.0.27
+2026-12-16T12:37:23.0627077Z    Compiling autocfg v1.5.2
+2026-12-16T12:37:23.1111304Z    Compiling serde v1.0.219
+2026-12-16T12:37:23.2789878Z    Compiling num-traits v0.2.19
+2026-12-16T12:37:23.5179587Z    Compiling version_check v0.9.5
+2026-12-16T12:37:23.5435030Z    Compiling serde_json v1.0.140
+2026-12-16T12:37:23.6439972Z     Checking typenum v1.20.1
+2026-12-16T12:37:23.7244510Z    Compiling generic-array v0.14.7
+2026-12-16T12:37:23.9880524Z    Compiling syn v2.0.119
+2026-12-16T12:37:24.0055605Z     Checking num-integer v0.1.46
+2026-12-16T12:37:24.0306680Z     Checking memchr v2.8.4
+2026-12-16T12:37:24.1519914Z     Checking num-bigint v0.4.6
+2026-12-16T12:37:24.3135411Z     Checking itoa v1.0.19
+2026-12-16T12:37:24.3855152Z     Checking ryu v1.0.23
+2026-12-16T12:37:24.4474616Z     Checking cfg-if v1.0.5
+2026-12-16T12:37:24.4654609Z     Checking cpufeatures v0.2.17
+2026-12-16T12:37:24.4738309Z     Checking crypto-common v0.1.7
+2026-12-16T12:37:24.4857830Z     Checking block-buffer v0.10.4
+2026-12-16T12:37:24.5367358Z     Checking digest v0.10.7
+2026-12-16T12:37:24.6206593Z     Checking sha2 v0.10.8
+2026-12-16T12:37:25.2706638Z    Compiling serde_derive v1.0.219
+2026-12-16T12:37:27.7343765Z     Checking janus-exact v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-exact)
+2026-12-16T12:37:28.0780194Z     Checking janus-ir v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-ir)
+2026-12-16T12:37:28.8473472Z     Checking janus-ref v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-ref)
+2026-12-16T12:37:29.0805492Z     Checking janus-cert v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-cert)
+2026-12-16T12:37:29.0806525Z     Checking janus-store v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-store)
+2026-12-16T12:37:29.8510227Z     Checking janus-history v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-history)
+2026-12-16T12:37:30.1988941Z     Checking janus-vm v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-vm)
+2026-12-16T12:37:31.0429221Z     Checking janus-cli v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-cli)
+2026-12-16T12:37:31.6793008Z     Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.87s
+2026-12-16T12:37:31.6928923Z ##[group]Run cargo test --workspace --locked
+2026-12-16T12:37:31.6929282Z [36;1mcargo test --workspace --locked[0m
+2026-12-16T12:37:31.6958005Z shell: /usr/bin/bash -e {0}
+2026-12-16T12:37:31.6958332Z ##[endgroup]
+2026-12-16T12:37:31.7599317Z    Compiling num-traits v0.2.19
+2026-12-16T12:37:31.7599934Z    Compiling memchr v2.8.4
+2026-12-16T12:37:31.7600356Z    Compiling typenum v1.20.1
+2026-12-16T12:37:31.7600690Z    Compiling serde v1.0.219
+2026-12-16T12:37:32.2725117Z    Compiling num-integer v0.1.46
+2026-12-16T12:37:32.2839293Z    Compiling ryu v1.0.23
+2026-12-16T12:37:32.3755712Z    Compiling itoa v1.0.19
+2026-12-16T12:37:32.3912119Z    Compiling generic-array v0.14.7
+2026-12-16T12:37:32.4815310Z    Compiling num-bigint v0.4.6
+2026-12-16T12:37:32.5154915Z    Compiling cpufeatures v0.2.17
+2026-12-16T12:37:32.5364574Z    Compiling cfg-if v1.0.5
+2026-12-16T12:37:32.6923969Z    Compiling crypto-common v0.1.7
+2026-12-16T12:37:32.7079150Z    Compiling block-buffer v0.10.4
+2026-12-16T12:37:32.7624799Z    Compiling digest v0.10.7
+2026-12-16T12:37:32.8537553Z    Compiling sha2 v0.10.8
+2026-12-16T12:37:33.4973808Z    Compiling serde_json v1.0.140
+2026-12-16T12:37:33.4974894Z    Compiling janus-exact v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-exact)
+2026-12-16T12:37:33.9504217Z    Compiling janus-ir v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-ir)
+2026-12-16T12:37:34.7439440Z    Compiling janus-ref v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-ref)
+2026-12-16T12:37:35.0605482Z    Compiling janus-cert v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-cert)
+2026-12-16T12:37:35.4865382Z    Compiling janus-store v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-store)
+2026-12-16T12:37:36.4125412Z    Compiling janus-history v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-history)
+2026-12-16T12:37:37.2380386Z    Compiling janus-vm v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-vm)
+2026-12-16T12:37:39.2698079Z    Compiling janus-cli v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-cli)
+2026-12-16T12:37:45.3136397Z     Finished `test` profile [unoptimized + debuginfo] target(s) in 13.59s
+2026-12-16T12:37:45.3163927Z      Running unittests src/lib.rs (target/debug/deps/janus_cert-dced3db73156930c)
+2026-12-16T12:37:45.3173754Z 
+2026-12-16T12:37:45.3174486Z running 1 test
+2026-12-16T12:37:45.3180523Z test symbolic_proof::tests::rup_conflict_and_invalid_addition ... ok
+2026-12-16T12:37:45.3181550Z      Running unittests src/bin/janus-verify.rs (target/debug/deps/janus_verify-d58634d4f133e05f)
+2026-12-16T12:37:45.3181987Z 
+2026-12-16T12:37:45.3182504Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:45.3182855Z 
+2026-12-16T12:37:45.3184489Z 
+2026-12-16T12:37:45.3184677Z running 0 tests
+2026-12-16T12:37:45.3184899Z 
+2026-12-16T12:37:45.3185206Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:45.3185837Z 
+2026-12-16T12:37:45.3186094Z      Running tests/verification.rs (target/debug/deps/verification-125f9768e7f8d07a)
+2026-12-16T12:37:45.3193227Z 
+2026-12-16T12:37:45.3193701Z running 9 tests
+2026-12-16T12:37:45.3244223Z test all_claimed_fields_are_recomputed ... ok
+2026-12-16T12:37:45.3251543Z test infeasible_requires_full_negative_evidence ... ok
+2026-12-16T12:37:45.3252293Z test enormous_product_has_compact_exact_partition ... ok
+2026-12-16T12:37:45.3258863Z test prefix_intervention_and_large_exact_cost ... ok
+2026-12-16T12:37:45.3304097Z test missing_duplicate_reordered_and_falsified_partitions ... ok
+2026-12-16T12:37:45.3304967Z test witness_optimal_partial_and_expected_binding ... ok
+2026-12-16T12:37:45.4392770Z test incremental_stream_and_resource_exhaustion ... ok
+2026-12-16T12:37:45.7018620Z test deterministic_mutation_smoke_never_accepts_wrong_problem ... ok
+2026-12-16T12:37:45.7642336Z test streamed_large_partition_and_standalone_binary ... ok
+2026-12-16T12:37:45.7643221Z 
+2026-12-16T12:37:45.7643738Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.44s
+2026-12-16T12:37:45.7644442Z 
+2026-12-16T12:37:45.7650490Z      Running unittests src/lib.rs (target/debug/deps/janus_cli-d8c2e9624f66fa7b)
+2026-12-16T12:37:45.7662353Z 
+2026-12-16T12:37:45.7662968Z running 0 tests
+2026-12-16T12:37:45.7663224Z 
+2026-12-16T12:37:45.7663779Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:45.7664147Z 
+2026-12-16T12:37:45.7664408Z      Running unittests src/main.rs (target/debug/deps/janus-08f75b41d6a7c9b6)
+2026-12-16T12:37:45.7672727Z 
+2026-12-16T12:37:45.7673304Z running 0 tests
+2026-12-16T12:37:45.7673910Z 
+2026-12-16T12:37:45.7674262Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:45.7674700Z 
+2026-12-16T12:37:45.7675022Z      Running unittests src/lib.rs (target/debug/deps/janus_exact-8f62b72607a711a4)
+2026-12-16T12:37:45.7681665Z 
+2026-12-16T12:37:45.7681895Z running 0 tests
+2026-12-16T12:37:45.7682076Z 
+2026-12-16T12:37:45.7682425Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:45.7682858Z 
+2026-12-16T12:37:45.7683243Z      Running tests/scalars.rs (target/debug/deps/scalars-f5ce5629056afc5b)
+2026-12-16T12:37:45.7690481Z 
+2026-12-16T12:37:45.7690872Z running 5 tests
+2026-12-16T12:37:45.7693956Z test checked_work_and_width_budgets_are_host_errors ... ok
+2026-12-16T12:37:45.7694502Z test canonical_codec_rejects_noncanonical_values ... ok
+2026-12-16T12:37:45.7734855Z test integer_signed_division_and_arbitrary_precision ... ok
+2026-12-16T12:37:45.7735628Z test rational_normalization_and_faults ... ok
+2026-12-16T12:37:46.1774381Z test direct_and_cross_cancelled_paths_agree ... ok
+2026-12-16T12:37:46.1774722Z 
+2026-12-16T12:37:46.1775111Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+2026-12-16T12:37:46.1775462Z 
+2026-12-16T12:37:46.1778052Z      Running unittests src/lib.rs (target/debug/deps/janus_history-41790f91c2e79914)
+2026-12-16T12:37:46.1788481Z 
+2026-12-16T12:37:46.1789086Z running 1 test
+2026-12-16T12:37:46.1792388Z test persistent::tests::collision_never_aliases ... ok
+2026-12-16T12:37:46.1792756Z 
+2026-12-16T12:37:46.1793102Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:46.1793556Z 
+2026-12-16T12:37:46.1795475Z      Running tests/archive.rs (target/debug/deps/archive-d45d2a73170eb534)
+2026-12-16T12:37:46.1804679Z 
+2026-12-16T12:37:46.1805237Z running 4 tests
+2026-12-16T12:37:46.1815025Z test forged_transition_with_valid_checksum_and_content_id_is_rejected ... ok
+2026-12-16T12:37:46.1848834Z test roundtrip_and_branch_identity ... ok
+2026-12-16T12:37:46.1850948Z test failed_edit_is_atomic_and_resume_after_import ... ok
+2026-12-16T12:37:46.4985165Z test corruptions_and_limits ... ok
+2026-12-16T12:37:46.4985444Z 
+2026-12-16T12:37:46.4985717Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+2026-12-16T12:37:46.4986395Z 
+2026-12-16T12:37:46.4988811Z      Running tests/history.rs (target/debug/deps/history-7115d9eaca323c84)
+2026-12-16T12:37:46.4998957Z 
+2026-12-16T12:37:46.4999087Z running 6 tests
+2026-12-16T12:37:46.5010267Z test limits_preserve_partial_history ... ok
+2026-12-16T12:37:46.5010826Z test edits_are_atomic_and_noop_is_event ... ok
+2026-12-16T12:37:46.5018695Z test counterfactual_assertion ... ok
+2026-12-16T12:37:46.5019266Z test every_boundary_roundtrips_with_output_and_heap ... ok
+2026-12-16T12:37:46.5019730Z test schedule_and_terminal_semantics ... ok
+2026-12-16T12:37:46.9455376Z test seeded_forks_equal_fresh_reference_suffix ... ok
+2026-12-16T12:37:46.9455746Z 
+2026-12-16T12:37:46.9456042Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.45s
+2026-12-16T12:37:46.9456360Z 
+2026-12-16T12:37:46.9460489Z      Running tests/patch_performance.rs (target/debug/deps/patch_performance-3923b5e7e3bc1b22)
+2026-12-16T12:37:46.9470442Z 
+2026-12-16T12:37:46.9470733Z running 1 test
+2026-12-16T12:37:46.9471219Z test persistent_patch_trials ... ignored, paired scientific performance measurements
+2026-12-16T12:37:46.9471594Z 
+2026-12-16T12:37:46.9471921Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:46.9472238Z 
+2026-12-16T12:37:46.9472494Z      Running tests/persistent.rs (target/debug/deps/persistent-632c7195f51e70be)
+2026-12-16T12:37:46.9480352Z 
+2026-12-16T12:37:46.9480665Z running 6 tests
+2026-12-16T12:37:46.9492557Z test mark_sweep_preserves_pins_and_shared_ancestors ... ok
+2026-12-16T12:37:46.9493526Z test canonical_identity_and_noop_ancestry ... ok
+2026-12-16T12:37:46.9508457Z test bounded_partial_and_atomic_edits ... ok
+2026-12-16T12:37:46.9590518Z test same_boundaries_as_delta_and_reference ... ok
+2026-12-16T12:37:47.0948191Z test seeded_forks_equal_snapshot_oracle ... ok
+2026-12-16T12:37:47.4863034Z test sparse_write_storage_measurement ... ok
+2026-12-16T12:37:47.4863554Z 
+2026-12-16T12:37:47.4863901Z test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.54s
+2026-12-16T12:37:47.4864294Z 
+2026-12-16T12:37:47.4867062Z      Running unittests src/lib.rs (target/debug/deps/janus_ir-8e4bf88464c5586a)
+2026-12-16T12:37:47.4876785Z 
+2026-12-16T12:37:47.4877228Z running 5 tests
+2026-12-16T12:37:47.4880143Z test assembly::tests::malformed ... ok
+2026-12-16T12:37:47.4880670Z test assembly::tests::forward_and_backward_labels ... ok
+2026-12-16T12:37:47.4881292Z test tests::identity_is_not_raw_json ... ok
+2026-12-16T12:37:47.4881760Z test assembly::tests::same_ir ... ok
+2026-12-16T12:37:47.4882264Z test tests::strict_json ... ok
+2026-12-16T12:37:47.4882465Z 
+2026-12-16T12:37:47.4882696Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:47.4883123Z 
+2026-12-16T12:37:47.4885087Z      Running tests/canonical.rs (target/debug/deps/canonical-afc2bd0c1da6cb15)
+2026-12-16T12:37:47.4894867Z 
+2026-12-16T12:37:47.4895109Z running 4 tests
+2026-12-16T12:37:47.4901960Z test typed_value_bytes ... ok
+2026-12-16T12:37:47.4903680Z test malformed_json_and_assembly ... ok
+2026-12-16T12:37:47.4912948Z test all_opcodes_roundtrip ... ok
+2026-12-16T12:37:47.5555846Z test bounded_parser_mutation_smoke ... ok
+2026-12-16T12:37:47.5556227Z 
+2026-12-16T12:37:47.5556502Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+2026-12-16T12:37:47.5556882Z 
+2026-12-16T12:37:47.5558954Z      Running unittests src/lib.rs (target/debug/deps/janus_ref-6d21ac3427212e68)
+2026-12-16T12:37:47.5569093Z 
+2026-12-16T12:37:47.5569266Z running 0 tests
+2026-12-16T12:37:47.5569419Z 
+2026-12-16T12:37:47.5569710Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:47.5570029Z 
+2026-12-16T12:37:47.5570831Z      Running tests/exact_guest.rs (target/debug/deps/exact_guest-ec1394408b794211)
+2026-12-16T12:37:47.5578576Z 
+2026-12-16T12:37:47.5578816Z running 4 tests
+2026-12-16T12:37:47.5583617Z test rational_guest_normalized_arithmetic_and_fault_atomicity ... ok
+2026-12-16T12:37:47.5584331Z test exact_edits_are_atomic_and_legacy_schema_cannot_smuggle_exact_types ... ok
+2026-12-16T12:37:47.5585027Z test exact_integer_guest_with_memory_and_tape ... ok
+2026-12-16T12:37:47.5631462Z test resource_limit_preserves_prestate_and_is_not_guest_fault ... ok
+2026-12-16T12:37:47.5631816Z 
+2026-12-16T12:37:47.5632089Z test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+2026-12-16T12:37:47.5632471Z 
+2026-12-16T12:37:47.5633831Z      Running tests/qualification.rs (target/debug/deps/qualification-c987f1c048a20e44)
+2026-12-16T12:37:47.5641879Z 
+2026-12-16T12:37:47.5642340Z running 5 tests
+2026-12-16T12:37:47.5645611Z test immutable_checked_view_and_explicit_import ... ok
+2026-12-16T12:37:47.5646129Z test controlled_edits_and_recovery ... ok
+2026-12-16T12:37:47.5652022Z test faults_preserve_every_guest_field ... ok
+2026-12-16T12:37:47.5702346Z test independent_specification_opcode_table ... ok
+2026-12-16T12:37:47.6204347Z test canonical_roundtrip_and_hostile_inputs ... ok
+2026-12-16T12:37:47.6204693Z 
+2026-12-16T12:37:47.6204960Z test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+2026-12-16T12:37:47.6205359Z 
+2026-12-16T12:37:47.6208076Z      Running tests/semantics.rs (target/debug/deps/semantics-1b0528ef6a83c066)
+2026-12-16T12:37:47.6216781Z 
+2026-12-16T12:37:47.6217140Z running 12 tests
+2026-12-16T12:37:47.6220487Z test independent_state_and_tape_hash_vectors ... ok
+2026-12-16T12:37:47.6220953Z test assertion_and_fuel ... ok
+2026-12-16T12:37:47.6221266Z test control_select_shift_and_boolean ... ok
+2026-12-16T12:37:47.6221644Z test context_mismatch_rejected ... ok
+2026-12-16T12:37:47.6222074Z test move_noop_jump_and_heap_default ... ok
+2026-12-16T12:37:47.6224262Z test shift_negate_and_exhaustion_faults ... ok
+2026-12-16T12:37:47.6224718Z test tape_output_and_fault_atomicity ... ok
+2026-12-16T12:37:47.6234429Z test recoverable_snapshot_budget ... ok
+2026-12-16T12:37:47.6244051Z test write_only_and_dynamic_address ... ok
+2026-12-16T12:37:47.6244506Z test remaining_bitwise_and_comparisons ... ok
+2026-12-16T12:37:47.6277004Z test unsigned_arithmetic_oracle ... ok
+2026-12-16T12:37:47.6295285Z test signed_arithmetic_oracle ... ok
+2026-12-16T12:37:47.6295530Z 
+2026-12-16T12:37:47.6295831Z test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+2026-12-16T12:37:47.6296180Z 
+2026-12-16T12:37:47.6298227Z      Running unittests src/lib.rs (target/debug/deps/janus_store-3ed03f9223475d0c)
+2026-12-16T12:37:47.6306690Z 
+2026-12-16T12:37:47.6306952Z running 2 tests
+2026-12-16T12:37:47.6311601Z test tests::sharing_and_output_prefix ... ok
+2026-12-16T12:37:47.6679098Z test tests::sparse_trie_matches_ordered_map ... ok
+2026-12-16T12:37:47.6679510Z 
+2026-12-16T12:37:47.6679731Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+2026-12-16T12:37:47.6680069Z 
+2026-12-16T12:37:47.6681653Z      Running unittests src/lib.rs (target/debug/deps/janus_vm-41c1662958a0b028)
+2026-12-16T12:37:47.6689901Z 
+2026-12-16T12:37:47.6690294Z running 1 test
+2026-12-16T12:37:47.6694881Z test reuse::tests::injected_hash_collision_never_authorizes_reuse ... ok
+2026-12-16T12:37:47.6695137Z 
+2026-12-16T12:37:47.6695320Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:47.6695640Z 
+2026-12-16T12:37:47.6696659Z      Running tests/block_memo.rs (target/debug/deps/block_memo-22000fe7d51a456e)
+2026-12-16T12:37:47.6704477Z 
+2026-12-16T12:37:47.6704612Z running 2 tests
+2026-12-16T12:37:47.6714264Z test block_memo_respects_intervention_distance_and_fault ... ok
+2026-12-16T12:37:47.6740811Z test block_memo_respects_control_and_exact_effects ... ok
+2026-12-16T12:37:47.6743875Z      Running tests/causality.rs (target/debug/deps/causality-841506515b514035)
+2026-12-16T12:37:47.6744469Z 
+2026-12-16T12:37:47.6744670Z test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:47.6744949Z 
+2026-12-16T12:37:47.6750343Z 
+2026-12-16T12:37:47.6750501Z running 9 tests
+2026-12-16T12:37:47.6755546Z test different_tapes_and_root_budget_are_not_misclassified ... ok
+2026-12-16T12:37:47.6756268Z test compare_exact_prefix_and_control_divergence ... ok
+2026-12-16T12:37:47.6757081Z test address_tape_control_and_output_order ... ok
+2026-12-16T12:37:47.6764016Z test necessity_is_conditional_not_slice_membership ... ok
+2026-12-16T12:37:47.6771007Z test reaching_definitions_noop_and_edits ... ok
+2026-12-16T12:37:47.6771616Z test reference_and_compact_graph_agree_and_tamper_fails ... ok
+2026-12-16T12:37:47.6772139Z test actual_ancestry_and_all_history_backends ... ok
+2026-12-16T12:37:47.6772969Z test terminal_fault_and_default_heap_origins ... ok
+2026-12-16T12:37:47.7344200Z test seeded_interventions_reference_compact_graph_equality ... ok
+2026-12-16T12:37:47.7344635Z 
+2026-12-16T12:37:47.7344907Z test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+2026-12-16T12:37:47.7345209Z 
+2026-12-16T12:37:47.7346943Z      Running tests/certificates.rs (target/debug/deps/certificates-48f6fcea281de52c)
+2026-12-16T12:37:47.7357396Z 
+2026-12-16T12:37:47.7357632Z running 1 test
+2026-12-16T12:37:47.7383544Z test both_producers_and_partial_partitions ... ok
+2026-12-16T12:37:47.7383875Z 
+2026-12-16T12:37:47.7384133Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:47.7384509Z 
+2026-12-16T12:37:47.7386358Z      Running tests/differential.rs (target/debug/deps/differential-2fba248a753ccaae)
+2026-12-16T12:37:47.7394972Z 
+2026-12-16T12:37:47.7395427Z running 10 tests
+2026-12-16T12:37:47.7406795Z test footprint_write_only_and_address ... ok
+2026-12-16T12:37:47.7407369Z test fuel_guard_n_minus_one_n_and_n_plus_one ... ok
+2026-12-16T12:37:47.7407929Z test full_seeded_differential ... ignored, full scientific qualification: 100000 seeded roots and all four policies
+2026-12-16T12:37:47.8195881Z test exhaustive_small_boolean_machines ... ok
+2026-12-16T12:37:48.3115023Z test mixed_loop_and_interventions ... ok
+2026-12-16T12:37:48.3144213Z test relative_fuel_and_output ... ok
+2026-12-16T12:37:48.3173870Z test writes_before_reads_and_divergent_entries ... ok
+2026-12-16T12:37:48.3713085Z test host_output_limit_and_atomic_faults ... ok
+2026-12-16T12:37:48.6811305Z test all_opcodes_seeded_differential ... ok
+2026-12-16T12:37:48.7517440Z test generated_well_typed_mixed_programs ... ok
+2026-12-16T12:37:48.7517702Z 
+2026-12-16T12:37:48.7517951Z test result: ok. 9 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.01s
+2026-12-16T12:37:48.7518246Z 
+2026-12-16T12:37:48.7520933Z      Running tests/exact_pipeline.rs (target/debug/deps/exact_pipeline-d1bd3c86049b66d4)
+2026-12-16T12:37:48.7532576Z 
+2026-12-16T12:37:48.7533171Z running 3 tests
+2026-12-16T12:37:48.7571442Z test reference_optimized_reuse_exact_boundaries ... ok
+2026-12-16T12:37:48.7571941Z test exact_inverse_certificate_archive_and_causality ... ok
+2026-12-16T12:37:48.7998018Z test near_cap_exact_reuse_preserves_valid_overwrites_and_rejects_growth ... ok
+2026-12-16T12:37:48.7998407Z 
+2026-12-16T12:37:48.7998835Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+2026-12-16T12:37:48.7999191Z 
+2026-12-16T12:37:48.8003534Z      Running tests/fork_experiment.rs (target/debug/deps/fork_experiment-a1d203b94faf4fe6)
+2026-12-16T12:37:48.8012349Z 
+2026-12-16T12:37:48.8012500Z running 1 test
+2026-12-16T12:37:48.8013014Z test thousand_forks_each_workload ... ignored, release-mode benchmark, run explicitly
+2026-12-16T12:37:48.8013505Z 
+2026-12-16T12:37:48.8013750Z test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:48.8014038Z 
+2026-12-16T12:37:48.8014408Z      Running tests/inverse.rs (target/debug/deps/inverse-7ccfda4121f0fba2)
+2026-12-16T12:37:48.8022022Z 
+2026-12-16T12:37:48.8022146Z running 8 tests
+2026-12-16T12:37:48.8030481Z test explicit_zero_and_noop_edits_preserve_cost_and_reach ... ok
+2026-12-16T12:37:48.8031236Z test infeasible_and_unreachable_edit_not_success ... ok
+2026-12-16T12:37:48.8044144Z test resource_limits_and_unresolved_tie_are_sound ... ok
+2026-12-16T12:37:48.8044815Z test terminal_policy_requires_explicit_permission ... ok
+2026-12-16T12:37:48.8049190Z test typed_schema_overflow_rejection_and_bounded_expression ... ok
+2026-12-16T12:37:48.8049868Z test weighted_optimum_and_manifest_order_ties ... ok
+2026-12-16T12:37:48.8186692Z test reuse_accelerates_infeasible_enumeration ... ok
+2026-12-16T12:37:49.0960079Z test seeded_weighted_products_reference_agreement ... ok
+2026-12-16T12:37:49.0960390Z 
+2026-12-16T12:37:49.0960627Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+2026-12-16T12:37:49.0960895Z 
+2026-12-16T12:37:49.0962065Z      Running tests/parallel.rs (target/debug/deps/parallel-845d88865e004620)
+2026-12-16T12:37:49.0972204Z 
+2026-12-16T12:37:49.0972314Z running 3 tests
+2026-12-16T12:37:49.1115833Z test parallel_batches_cross_window_boundary_and_preserve_rank_order ... ok
+2026-12-16T12:37:49.1149750Z test global_budget_and_cancellation_keep_partial_evidence ... ok
+2026-12-16T12:37:49.9322519Z test same_canonical_result_and_checked_proofs_across_workers ... ok
+2026-12-16T12:37:49.9322865Z 
+2026-12-16T12:37:49.9323314Z test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+2026-12-16T12:37:49.9323765Z 
+2026-12-16T12:37:49.9327075Z      Running tests/reuse.rs (target/debug/deps/reuse-ba1f7fb59b0244fa)
+2026-12-16T12:37:49.9336508Z 
+2026-12-16T12:37:49.9336629Z running 8 tests
+2026-12-16T12:37:49.9354023Z test divergent_paths_converge_without_exact_state_equality ... ok
+2026-12-16T12:37:49.9355392Z test exact_vs_footprint_and_write_only ... ok
+2026-12-16T12:37:49.9355951Z test adaptive_miss_pressure_and_recovery ... ok
+2026-12-16T12:37:49.9364333Z test eviction_keeps_owned_templates_and_limits_hold ... ok
+2026-12-16T12:37:49.9364936Z test scheduled_edit_and_lazy_history_are_exact ... ok
+2026-12-16T12:37:49.9370570Z test tape_address_output_and_fuel_guards ... ok
+2026-12-16T12:37:49.9831585Z test seeded_final_patch_matches_reference_on_divergent_entries ... ok
+2026-12-16T12:37:50.5835753Z test resource_limit_retains_valid_prefix_and_no_hit_bypass ... ok
+2026-12-16T12:37:50.5836107Z 
+2026-12-16T12:37:50.5836377Z test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+2026-12-16T12:37:50.5836942Z 
+2026-12-16T12:37:50.5851773Z      Running tests/scientific_aux.rs (target/debug/deps/scientific_aux-c3818a6468063db7)
+2026-12-16T12:37:50.5861901Z 
+2026-12-16T12:37:50.5862202Z running 2 tests
+2026-12-16T12:37:50.5862691Z test certified_search_trials ... ignored, scientific auxiliary experiments
+2026-12-16T12:37:50.5863163Z test storage_archive_seek_trials ... ignored, scientific auxiliary experiments
+2026-12-16T12:37:50.5863548Z 
+2026-12-16T12:37:50.5863763Z test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:50.5864119Z 
+2026-12-16T12:37:50.5864323Z      Running tests/search.rs (target/debug/deps/search-5b60f501e7d08abd)
+2026-12-16T12:37:50.5872268Z 
+2026-12-16T12:37:50.5872364Z running 11 tests
+2026-12-16T12:37:50.5884924Z test explicit_same_value_edit_and_unreachable_are_distinct ... ok
+2026-12-16T12:37:50.5886088Z test interrupted_never_false_infeasible_or_optimal ... ok
+2026-12-16T12:37:50.5886666Z test finite_infeasible_and_explicit_fault_goals ... ok
+2026-12-16T12:37:50.5890374Z test manifest_validation_and_checked_rank ... ok
+2026-12-16T12:37:50.5890980Z test parallel_inverse_api_agrees_on_shared_semantics ... ok
+2026-12-16T12:37:50.5904095Z test specification_assertion_example_and_ties ... ok
+2026-12-16T12:37:50.5905811Z test unresolved_cheaper_candidate_blocks_optimality ... ok
+2026-12-16T12:37:50.5914449Z test weighted_zero_cost_and_manifest_order ... ok
+2026-12-16T12:37:50.5915431Z test explicit_partition_covers_every_rank_under_all_budgets ... ok
+2026-12-16T12:37:50.6025946Z test reuse_across_candidates_even_when_infeasible ... ok
+2026-12-16T12:37:50.6722321Z test seeded_mixed_domain_oracle_agreement ... ok
+2026-12-16T12:37:50.6722680Z 
+2026-12-16T12:37:50.6722946Z test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+2026-12-16T12:37:50.6723713Z 
+2026-12-16T12:37:50.6725928Z    Doc-tests janus_cert
+2026-12-16T12:37:50.7380544Z 
+2026-12-16T12:37:50.7381357Z running 0 tests
+2026-12-16T12:37:50.7381586Z 
+2026-12-16T12:37:50.7382001Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:50.7382445Z 
+2026-12-16T12:37:50.7390014Z    Doc-tests janus_cli
+2026-12-16T12:37:50.7709921Z 
+2026-12-16T12:37:50.7710817Z running 0 tests
+2026-12-16T12:37:50.7711048Z 
+2026-12-16T12:37:50.7714835Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:50.7715437Z 
+2026-12-16T12:37:50.7719621Z    Doc-tests janus_exact
+2026-12-16T12:37:50.7921611Z 
+2026-12-16T12:37:50.7922768Z running 0 tests
+2026-12-16T12:37:50.7923063Z 
+2026-12-16T12:37:50.7923538Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:50.7924020Z 
+2026-12-16T12:37:50.7933507Z    Doc-tests janus_history
+2026-12-16T12:37:50.8225260Z 
+2026-12-16T12:37:50.8226122Z running 0 tests
+2026-12-16T12:37:50.8226445Z 
+2026-12-16T12:37:50.8226928Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:50.8227322Z 
+2026-12-16T12:37:50.8235094Z    Doc-tests janus_ir
+2026-12-16T12:37:50.8938231Z 
+2026-12-16T12:37:50.8938794Z running 0 tests
+2026-12-16T12:37:50.8938978Z 
+2026-12-16T12:37:50.8939492Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:50.8939827Z 
+2026-12-16T12:37:50.8951426Z    Doc-tests janus_ref
+2026-12-16T12:37:50.9233721Z 
+2026-12-16T12:37:50.9234262Z running 1 test
+2026-12-16T12:37:50.9407631Z test crates/janus-ref/src/lib.rs - StateView (line 79) - compile fail ... ok
+2026-12-16T12:37:50.9408115Z 
+2026-12-16T12:37:50.9408414Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+2026-12-16T12:37:50.9408745Z 
+2026-12-16T12:37:50.9415812Z    Doc-tests janus_store
+2026-12-16T12:37:50.9560523Z 
+2026-12-16T12:37:50.9561103Z running 0 tests
+2026-12-16T12:37:50.9561388Z 
+2026-12-16T12:37:50.9561625Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:50.9562010Z 
+2026-12-16T12:37:50.9568352Z    Doc-tests janus_vm
+2026-12-16T12:37:51.0135650Z 
+2026-12-16T12:37:51.0136705Z running 0 tests
+2026-12-16T12:37:51.0137111Z 
+2026-12-16T12:37:51.0137449Z test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+2026-12-16T12:37:51.0137926Z 
+2026-12-16T12:37:51.0200383Z ##[group]Run cargo test --release --locked -p janus-vm --test differential full_seeded_differential -- --ignored --nocapture
+2026-12-16T12:37:51.0201113Z [36;1mcargo test --release --locked -p janus-vm --test differential full_seeded_differential -- --ignored --nocapture[0m
+2026-12-16T12:37:51.0234075Z shell: /usr/bin/bash -e {0}
+2026-12-16T12:37:51.0234391Z ##[endgroup]
+2026-12-16T12:37:51.0664163Z    Compiling proc-macro2 v1.0.107
+2026-12-16T12:37:51.0664687Z    Compiling quote v1.0.47
+2026-12-16T12:37:51.0665698Z    Compiling version_check v0.9.5
+2026-12-16T12:37:51.0666013Z    Compiling unicode-ident v1.0.27
+2026-12-16T12:37:51.1193148Z    Compiling autocfg v1.5.2
+2026-12-16T12:37:51.2121680Z    Compiling typenum v1.20.1
+2026-12-16T12:37:51.2535317Z    Compiling generic-array v0.14.7
+2026-12-16T12:37:51.3525004Z    Compiling serde v1.0.219
+2026-12-16T12:37:51.4045823Z    Compiling num-traits v0.2.19
+2026-12-16T12:37:51.5036761Z    Compiling serde_json v1.0.140
+2026-12-16T12:37:51.5895194Z    Compiling cpufeatures v0.2.17
+2026-12-16T12:37:51.7760360Z    Compiling syn v2.0.119
+2026-12-16T12:37:51.7890476Z    Compiling cfg-if v1.0.5
+2026-12-16T12:37:51.8084962Z    Compiling itoa v1.0.19
+2026-12-16T12:37:51.9456657Z    Compiling memchr v2.8.4
+2026-12-16T12:37:52.1784867Z    Compiling num-integer v0.1.46
+2026-12-16T12:37:52.2585171Z    Compiling block-buffer v0.10.4
+2026-12-16T12:37:52.3284759Z    Compiling crypto-common v0.1.7
+2026-12-16T12:37:52.3866867Z    Compiling digest v0.10.7
+2026-12-16T12:37:52.5127137Z    Compiling num-bigint v0.4.6
+2026-12-16T12:37:52.5799725Z    Compiling ryu v1.0.23
+2026-12-16T12:37:52.7870263Z    Compiling sha2 v0.10.8
+2026-12-16T12:37:53.6336491Z    Compiling serde_derive v1.0.219
+2026-12-16T12:37:56.5753689Z    Compiling janus-exact v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-exact)
+2026-12-16T12:37:57.1106848Z    Compiling janus-ir v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-ir)
+2026-12-16T12:37:57.8334457Z    Compiling janus-ref v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-ref)
+2026-12-16T12:37:58.2789720Z    Compiling janus-cert v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-cert)
+2026-12-16T12:37:58.9921371Z    Compiling janus-store v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-store)
+2026-12-16T12:37:59.7716022Z    Compiling janus-history v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-history)
+2026-12-16T12:38:00.4605386Z    Compiling janus-vm v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-vm)
+2026-12-16T12:38:08.1305208Z     Finished `release` profile [optimized] target(s) in 17.07s
+2026-12-16T12:38:08.1319261Z      Running tests/differential.rs (target/release/deps/differential-11c35435f22dc3b7)
+2026-12-16T12:38:08.1330167Z 
+2026-12-16T12:38:08.1330575Z running 1 test
+2026-12-16T12:38:32.4542030Z L2 generated_programs=25000 runs=100000 logical_boundaries=627278 all_policies=true
+2026-12-16T12:38:32.4542518Z test full_seeded_differential ... ok
+2026-12-16T12:38:32.4542710Z 
+2026-12-16T12:38:32.4543107Z test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 24.32s
+2026-12-16T12:38:32.4543579Z 
+2026-12-16T12:38:32.4591524Z ##[group]Run cargo build --release --locked -p janus-cli -p janus-cert --bins
+2026-12-16T12:38:32.4592043Z [36;1mcargo build --release --locked -p janus-cli -p janus-cert --bins[0m
+2026-12-16T12:38:32.4620455Z shell: /usr/bin/bash -e {0}
+2026-12-16T12:38:32.4620758Z ##[endgroup]
+2026-12-16T12:38:32.5026357Z    Compiling janus-cert v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-cert)
+2026-12-16T12:38:32.5027221Z    Compiling janus-cli v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-cli)
+2026-12-16T12:38:36.9926420Z     Finished `release` profile [optimized] target(s) in 4.50s
+2026-12-16T12:38:36.9982577Z ##[group]Run python3 -m pip install z3-solver==4.13.3.0
+2026-12-16T12:38:36.9983018Z [36;1mpython3 -m pip install z3-solver==4.13.3.0[0m
+2026-12-16T12:38:37.0011441Z shell: /usr/bin/bash -e {0}
+2026-12-16T12:38:37.0011797Z ##[endgroup]
+2026-12-16T12:38:38.1127084Z Defaulting to user installation because normal site-packages is not writeable
+2026-12-16T12:38:39.2288261Z Collecting z3-solver==4.13.3.0
+2026-12-16T12:38:39.2730885Z   Downloading z3_solver-4.13.3.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (602 bytes)
+2026-12-16T12:38:39.2854257Z Downloading z3_solver-4.13.3.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (28.1 MB)
+2026-12-16T12:38:39.4552162Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 28.1/28.1 MB 161.1 MB/s eta 0:00:00
+2026-12-16T12:38:39.6400852Z Installing collected packages: z3-solver
+2026-12-16T12:38:40.0387568Z Successfully installed z3-solver-4.13.3.0
+2026-12-16T12:38:40.1007877Z ##[group]Run python3 research/certified_symbolic_qualification.py target/release/janus target/release/janus-verify
+2026-12-16T12:38:40.1008564Z [36;1mpython3 research/certified_symbolic_qualification.py target/release/janus target/release/janus-verify[0m
+2026-12-16T12:38:40.1038155Z shell: /usr/bin/bash -e {0}
+2026-12-16T12:38:40.1038547Z ##[endgroup]
+2026-12-16T12:38:40.3623919Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown
+2026-12-16T12:38:40.3806597Z ##[group]Run python3 research/bitblast_qualification.py target/release/janus target/release/janus-verify
+2026-12-16T12:38:40.3807198Z [36;1mpython3 research/bitblast_qualification.py target/release/janus target/release/janus-verify[0m
+2026-12-16T12:38:40.3834980Z shell: /usr/bin/bash -e {0}
+2026-12-16T12:38:40.3835274Z ##[endgroup]
+2026-12-16T12:38:41.2921544Z BITBLAST_PROGRESS 10 360 0
+2026-12-16T12:38:41.9865363Z BITBLAST_PROGRESS 20 720 0
+2026-12-16T12:38:42.4790003Z BITBLAST_PROGRESS 30 1080 0
+2026-12-16T12:38:43.1314387Z BITBLAST_PROGRESS 40 1440 0
+2026-12-16T12:38:44.0379570Z BITBLAST_PROGRESS 50 1788 0
+2026-12-16T12:38:44.5759580Z BITBLAST_PROGRESS 60 2148 0
+2026-12-16T12:38:45.0282188Z BITBLAST_PROGRESS 70 2508 0
+2026-12-16T12:38:45.6181515Z BITBLAST_PROGRESS 80 2868 0
+2026-12-16T12:38:46.2753635Z BITBLAST_PROGRESS 90 3154 0
+2026-12-16T12:38:46.4149935Z BITBLAST_PROGRESS 100 3212 0
+2026-12-16T12:38:46.4536136Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4
+2026-12-16T12:38:46.4774465Z Post job cleanup.
+2026-12-16T12:38:46.5417846Z [command]/usr/bin/git version
+2026-12-16T12:38:46.5445266Z git version 2.56.1
+2026-12-16T12:38:46.5469239Z Temporarily overriding HOME='/home/runner/work/_temp/2ae98584-1421-48c7-b51d-3d2126c687c3' before making global git config changes
+2026-12-16T12:38:46.5470169Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T12:38:46.5473253Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T12:38:46.5503732Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T12:38:46.5529608Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T12:38:46.5688931Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T12:38:46.5713130Z http.https://github.com/.extraheader
+2026-12-16T12:38:46.5721249Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-16T12:38:46.5745013Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T12:38:46.5918607Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T12:38:46.5963976Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T12:38:46.6284612Z Cleaning up orphan processes
+2026-12-16T12:38:46.6541913Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
