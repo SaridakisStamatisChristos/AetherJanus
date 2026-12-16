@@ -411,8 +411,9 @@
     {
       "id": "M2.4",
       "title": "Faults, fuel, resource limits and atomicity",
-      "status": "NOT_STARTED",
-      "evidence": []
+      "status": "PROOF_PENDING",
+      "evidence": [],
+      "note": "Production metadata/fault adapter proof submitted; all higher-level state, resource, and effect obligations remain open."
     },
     {
       "id": "M2.5",
@@ -583,8 +584,9 @@
     {
       "id": "M5.4",
       "title": "Fault atomicity, fuel accounting and host limits",
-      "status": "NOT_STARTED",
-      "evidence": []
+      "status": "PROOF_PENDING",
+      "evidence": [],
+      "note": "Production metadata/fault adapter proof submitted; all higher-level state, resource, and effect obligations remain open."
     },
     {
       "id": "M5.5",
@@ -679,8 +681,9 @@
     {
       "id": "M8.5",
       "title": "Optimized execution equivalence",
-      "status": "NOT_STARTED",
-      "evidence": []
+      "status": "PROOF_PENDING",
+      "evidence": [],
+      "note": "Production metadata/fault adapter proof submitted; all higher-level state, resource, and effect obligations remain open."
     },
     {
       "id": "M9.1",

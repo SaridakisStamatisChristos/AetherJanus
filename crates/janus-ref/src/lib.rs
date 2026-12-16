@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 mod fixed_width;
+mod metadata;
 use janus_ir::decode::{DecodeError, Reader};
 use janus_ir::{exact, sha256, Instr, Value, VerifiedProgram, EXACT_LIMITS, EXACT_VERSION};
 use serde::{Deserialize, Serialize};
@@ -564,18 +565,11 @@ impl Machine {
             }
             Halt { .. } => status = Status::Halted,
         }
-        n.step = s.step.checked_add(1).ok_or(Error::Limit)?;
-        n.fuel = s.fuel - 1;
-        n.pc = if status == Status::Running {
-            next_pc
-        } else {
-            s.pc
-        };
-        n.status = if status == Status::Running && n.fuel == 0 {
-            Status::FuelExhausted
-        } else {
-            status
-        };
+        let (pc, step, fuel, status) = metadata::finish(s.pc, next_pc, s.step, s.fuel, status)?;
+        n.pc = pc;
+        n.step = step;
+        n.fuel = fuel;
+        n.status = status;
         e.status = n.status;
         if n.dynamic_bytes() > 32 * 1024 * 1024 {
             return Err(Error::Limit);
@@ -665,12 +659,6 @@ fn exact_result<T>(
         Err(e) => Err(exact_error(e)),
     }
 }
-fn fixed_fault(e: fixed_width::ArithmeticFault) -> Fault {
-    match e {
-        fixed_width::ArithmeticFault::DivideByZero => Fault::DivideByZero,
-        fixed_width::ArithmeticFault::Overflow => Fault::Overflow,
-    }
-}
 fn fixed_op(i: &Instr) -> Result<fixed_width::Arithmetic, Error> {
     use fixed_width::Arithmetic;
     Ok(match i {
@@ -686,10 +674,10 @@ fn arithmetic(i: &Instr, a: Value, b: Value) -> Result<Result<Value, Fault>, Err
     Ok(match (a, b) {
         (Value::I64(a), Value::I64(b)) => fixed_width::arithmetic_i64(fixed_op(i)?, a, b)
             .map(Value::I64)
-            .map_err(fixed_fault),
+            .map_err(metadata::fixed_fault),
         (Value::U64(a), Value::U64(b)) => fixed_width::arithmetic_u64(fixed_op(i)?, a, b)
             .map(Value::U64)
-            .map_err(fixed_fault),
+            .map_err(metadata::fixed_fault),
         (Value::Bigint(a), Value::Bigint(b)) => {
             return exact_result(a.binary(&b, exact_op(i)?, EXACT_LIMITS), Value::Bigint)
         }

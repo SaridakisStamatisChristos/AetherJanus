@@ -4,6 +4,7 @@ pub mod causality;
 pub mod certificates;
 mod fixed_width;
 pub mod inverse;
+mod metadata;
 pub mod reuse;
 pub mod search;
 pub mod symbolic;
@@ -92,20 +93,14 @@ fn exact_result<T>(
         Err(e) => Err(exact_error(e)),
     }
 }
-fn fixed_fault(e: fixed_width::ArithmeticFault) -> Fault {
-    match e {
-        fixed_width::ArithmeticFault::DivideByZero => Fault::DivideByZero,
-        fixed_width::ArithmeticFault::Overflow => Fault::Overflow,
-    }
-}
 fn arithmetic(op: Arithmetic, a: Value, b: Value) -> Result<Result<Value, Fault>, Error> {
     Ok(match (a, b) {
         (Value::I64(a), Value::I64(b)) => fixed_width::arithmetic_i64(op, a, b)
             .map(Value::I64)
-            .map_err(fixed_fault),
+            .map_err(metadata::fixed_fault),
         (Value::U64(a), Value::U64(b)) => fixed_width::arithmetic_u64(op, a, b)
             .map(Value::U64)
-            .map_err(fixed_fault),
+            .map_err(metadata::fixed_fault),
         (Value::Bigint(a), Value::Bigint(b)) => {
             return exact_result(a.binary(&b, exact_op(op), EXACT_LIMITS), Value::Bigint)
         }
@@ -486,9 +481,7 @@ impl Vm {
             }
             Halt { .. } => status = Status::Halted,
         }
-        if status != Status::Running {
-            pc = r.pc();
-        }
+        pc = metadata::select_pc(r.pc(), pc, status);
         Ok(Template {
             event: Event {
                 pc: r.pc(),
@@ -506,13 +499,7 @@ impl Vm {
         if r.status() != Status::Running || r.fuel() == 0 || r.pc() != t.event.pc {
             return Err(Error::Invariant);
         }
-        let fuel = r.fuel() - 1;
-        let step = r.step().checked_add(1).ok_or(Error::Limit)?;
-        let status = if t.intrinsic == Status::Running && fuel == 0 {
-            Status::FuelExhausted
-        } else {
-            t.intrinsic
-        };
+        let (step, fuel, status) = metadata::advance(r.step(), r.fuel(), t.intrinsic)?;
         let p = self.context.program().program();
         let (state, _) = r
             .state
