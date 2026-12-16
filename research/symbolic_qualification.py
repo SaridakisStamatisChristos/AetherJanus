@@ -74,6 +74,50 @@ def fixtures():
                   allowed=["Halted","AssertFailed"],goal=[cell(3,"i64",7)])
 
 
+STATUS = ["Running","Halted","AssertFailed","FuelExhausted", *[
+    {"Fault": f} for f in ("Overflow","DivideByZero","InvalidShift","Address","TapeExhausted","TapeMismatch")
+]]
+
+
+def decode_bv(v, ty):
+    if ty == "bool":
+        assert v in (0, 1)
+        return value(ty, v)
+    if ty == "i64" and v >= 2**63:
+        v -= 2**64
+    return value(ty, v)
+
+
+def check_projection(model, exported, p, ref):
+    t = exported["root_fuel"]
+    root_step = exported["root_step"]
+    pg = p["program"]
+    state = ref["state"]
+    evaluate = lambda expr: model.eval(expr, model_completion=True)
+    number = lambda expr: evaluate(expr).as_long()
+    integer = lambda key: number(z3.Int(f"{key}{t}"))
+    assert z3.is_true(evaluate(z3.Bool("eligible"))) == ref["eligible"]
+    assert z3.is_true(evaluate(z3.Bool("accepted"))) == ref["accepted"]
+    assert STATUS[integer("st")] == state["status"]
+    assert integer("pc") == state["pc"]
+    assert root_step + integer("n") == state["step"]
+    assert t - integer("n") == state["fuel"]
+    assert number(z3.BitVec(f"cur{t}", 64)) == state["cursor"]
+    for i, ty in enumerate(pg["registers"]):
+        assert decode_bv(number(z3.BitVec(f"r{t}_{i}", 64)), ty) == state["registers"][i]
+    heap = z3.Array(f"h{t}", z3.BitVecSort(64), z3.BitVecSort(64))
+    for i in range(pg["heap"]["capacity"]):
+        actual = decode_bv(number(z3.Select(heap, z3.BitVecVal(i, 64))), pg["heap"]["type"])
+        assert actual == state["heap"].get(str(i), pg["heap"]["default"])
+    out = z3.Array(f"o{t}", z3.IntSort(), z3.BitVecSort(64))
+    ch = z3.Array(f"ch{t}", z3.IntSort(), z3.IntSort())
+    assert integer("len") == len(state["output"])
+    for i, item in enumerate(state["output"]):
+        channel = number(z3.Select(ch, i))
+        assert channel == item["channel"]
+        assert decode_bv(number(z3.Select(out, i)), pg["channels"][channel]["type"]) == item["value"]
+
+
 def main():
     binary=sys.argv[1]
     cases=0
@@ -87,6 +131,10 @@ def main():
             solver=z3.Solver()
             solver.set(timeout=10000)
             solver.from_string(exported["smtlib"])
+            execution = invoke(binary, "symbolic-execution", path)
+            full = z3.Solver()
+            full.set(timeout=10000)
+            full.from_string(execution["smtlib"])
             ds=p["manifest"]["domains"]
             assert exported["domains"]==len(ds)
             for choices in itertools.product(*(range(len(d["choices"])) for d in ds)):
@@ -98,6 +146,13 @@ def main():
                 assert result in (z3.sat,z3.unsat),(programs,choices,result)
                 assert (result==z3.sat)==(ref["verdict"]=="FeasibleNotProven"),(programs,choices,result,ref,p)
                 solver.pop()
+                full.push()
+                full.add(*(z3.Int(f"c{i}")==x for i,x in enumerate(choices)))
+                assert full.check()==z3.sat,(programs,choices,"transition not total")
+                snapshot=invoke(binary,"symbolic-state",path,"--choices",choices_path)
+                check_projection(full.model(), execution, p, snapshot)
+                assert snapshot["accepted"]==(ref["verdict"]=="FeasibleNotProven")
+                full.pop()
                 cases+=1
             programs+=1
         proof=pathlib.Path(tmp)/"witness.jcert"
@@ -112,7 +167,7 @@ def main():
         # Wrong model must be rejected, not promoted or certified.
         choices_path.write_text("[0]",encoding="utf-8")
         assert invoke(binary,"symbolic-check",example,"--choices",choices_path)["verdict"]=="Unknown"
-    print(f"K4 solver={z3.get_version_string()} fixtures={programs} exhaustive_assignments={cases} mismatches=0 witness_certificate=verified unchecked_unsat=Unknown")
+    print(f"K4 solver={z3.get_version_string()} fixtures={programs} exhaustive_assignments={cases} mismatches=0 terminal_state_comparisons={cases} witness_certificate=verified unchecked_unsat=Unknown")
 
 
 if __name__=="__main__":
