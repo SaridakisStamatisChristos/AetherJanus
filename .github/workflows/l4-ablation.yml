@@ -1,0 +1,52 @@
+name: L4 ablation qualification
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/exact-value-integration]
+    paths:
+      - '.github/workflows/l4-ablation.yml'
+      - 'research/ablation_trials.py'
+      - 'crates/janus-vm/examples/scientific_ablation.rs'
+      - 'crates/janus-vm/tests/block_memo.rs'
+      - 'crates/janus-vm/src/reuse.rs'
+permissions:
+  contents: read
+jobs:
+  correctness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo fmt --all
+      - name: Formatter diagnostics
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          paths = subprocess.check_output(['git','diff','--name-only','-z']).decode().split('\0')
+          for path in sorted(p for p in paths if p.endswith('.rs')):
+              raw = pathlib.Path(path).read_text()
+              chunks = [raw[i:i+1000] for i in range(0,len(raw),1000)]
+              for i,chunk in enumerate(chunks):
+                  print('JANUS_FMT '+json.dumps([path,i,len(chunks),chunk],ensure_ascii=True))
+          print('JANUS_FMT_END '+str(len([p for p in paths if p.endswith('.rs')])))
+          PY
+      - run: cargo test --locked -p janus-vm --test block_memo -- --nocapture
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+  ablation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [arithmetic, memory, branching]
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install 1.85.1 --profile minimal
+      - run: cargo build --release --locked -p janus-vm --example scientific_ablation
+      - run: python3 research/ablation_trials.py --binary target/release/examples/scientific_ablation --kind ${{ matrix.kind }} --output research/results/ablation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: L4-${{ matrix.kind }}
+          path: research/results/ablation
+          if-no-files-found: warn
