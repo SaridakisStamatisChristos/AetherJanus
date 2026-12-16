@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 //! Independent dispatch and arithmetic; reference interpreter used only to validate initial snapshots.
 pub mod causality;
-mod fixed_width;
 pub mod certificates;
+mod fixed_width;
 pub mod inverse;
 pub mod reuse;
 pub mod search;
