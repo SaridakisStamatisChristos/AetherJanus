@@ -1,0 +1,38 @@
+name: Certified refinement qualification
+on:
+  push:
+    branches: [research/certified-refinement]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+      - name: Formatter diagnostics
+        run: |
+          cargo fmt --all
+          python3 - <<'PY'
+          import json, pathlib, subprocess
+          paths = subprocess.check_output(['git','diff','--name-only','-z']).decode().split('\0')
+          for path in sorted(p for p in paths if p.endswith('.rs')):
+              raw = pathlib.Path(path).read_text()
+              chunks = [raw[i:i+1000] for i in range(0,len(raw),1000)]
+              for i,chunk in enumerate(chunks):
+                  print('JANUS_FMT '+json.dumps([path,i,len(chunks),chunk],ensure_ascii=True))
+          print('JANUS_FMT_END '+str(len([p for p in paths if p.endswith('.rs')])))
+          PY
+      - run: cargo build --release --locked -p janus-cli -p janus-cert --bins
+      - run: python -m pip install z3-solver==4.13.3.0
+      - run: python research/certified_symbolic_qualification.py target/release/janus target/release/janus-verify
+      - run: cargo test --workspace --locked
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
