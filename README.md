@@ -13,3 +13,55 @@ cargo run -p janus-cli -- run examples/assertion.json 10
 ```
 
 The initial CLI is a development interface, not the final archive-oriented CLI. License decision pending.
+
+
+## Local quickstart (development branch)
+
+Build and test with the pinned Rust toolchain:
+
+```sh
+cargo build --locked -p janus-cli
+cargo test --workspace --locked
+cargo run --locked -p janus-cli -- validate examples/assertion.json
+```
+
+Use the installed `janus` executable (or substitute `cargo run --locked -p janus-cli --`):
+
+```sh
+janus run examples/assertion.json --fuel 10 --out run.janus
+janus fork run.janus --branch main --step 2 --name alternative
+janus edit run.janus --branch alternative --set r1:i64:11
+janus resume run.janus --branch alternative --engine vfr
+janus inspect run.janus --branch alternative --step 2 --boundary after_intervention
+janus compare run.janus --left main --right alternative --json
+janus explain run.janus --branch alternative --observe reg:2 --json
+janus solve examples/assertion-problem.json --engine vfr --workers 1 --certificate proof.jcert
+janus verify examples/assertion-problem.json proof.jcert
+janus archive attach run.janus proof.jcert
+janus archive verify run.janus --full
+janus bench --suite localized --seed 42 --output results.json
+```
+
+Main remains AssertFailed at step 4, fuel 6; alternative Halts at step 5, fuel 5. The certified repair has cost 1 and canonical rank 2. New output files must not already exist. Edit, fork and resume are locked transactions. Optional initial file: `{"registers":[{"i64":"0"},{"i64":"0"},{"bool":false}],"heap":{}}`; optional tape file: JSON array of `{"channel":0,"value":{"i64":"7"}}` items. See [archive/interface ADR](docs/adr/0007-portable-archive-interfaces.md) for wire and crash-recovery semantics, and [certificate ADR](docs/adr/0006-independent-certificates.md) for exact proof encoding.
+
+CLI exit codes: 0 successful operation, 2 malformed request, 3 host/resource failure, 4 verification failure, 5 incomplete search/verification, 6 feasible not proven, 7 optional fail-on-guest-fault. Diagnostics are JSON on stderr; reports are JSON on stdout (legacy validate without --json prints the digest). Search workers >1 are not available until K3.
+
+### Python
+
+With `python/` on PYTHONPATH, use the built CLI:
+
+```python
+from aetherjanus import Client
+j = Client("target/debug/janus")
+print(j.inspect("run.janus", branch="alternative").state)
+```
+
+For the optional native in-process interface, build the independently locked extension:
+
+```sh
+cargo build --locked --manifest-path bindings/python-native/Cargo.toml
+```
+
+Copy the resulting shared library from `bindings/python-native/target/debug` to `python/_aetherjanus_native` plus the Python interpreter's `sysconfig.get_config_var("EXT_SUFFIX")` (Linux source lib_aetherjanus_native.so, macOS lib_aetherjanus_native.dylib, Windows _aetherjanus_native.dll). Then use `Client(native=True)`. The native call releases the GIL. The subprocess client requires no extension. CI tests both paths. Final packaging and performance qualification remain later campaigns.
+
+Recovery: verify the original archive with `janus archive verify FILE --full`; only after confirming that no writer is active, remove a stale sibling lock or incomplete temp file. Never delete the only valid archive. Atomic rename is not a power-loss durability guarantee.
