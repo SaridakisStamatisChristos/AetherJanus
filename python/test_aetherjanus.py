@@ -76,6 +76,11 @@ class NativeClientTests(unittest.TestCase):
         self.assertEqual(report["witness"]["cost"], "1")
         self.assertEqual(report["witness"]["rank"], "2")
         self.assertEqual(self.cli.verify(problem, certificate)["claim"], "Optimal")
+        parallel_proof = self.root / "parallel.jcert"
+        parallel = self.cli.solve(problem, workers=4, certificate=parallel_proof)
+        self.assertEqual(parallel["verdict"], report["verdict"])
+        self.assertEqual(parallel["witness"], report["witness"])
+        self.assertEqual(self.cli.verify(problem, parallel_proof)["claim"], "Optimal")
         archive = self.root / "proof.janus"
         self.cli.run(self.program, archive, fuel=10)
         attached = self.cli.attach_certificate(archive, certificate)
