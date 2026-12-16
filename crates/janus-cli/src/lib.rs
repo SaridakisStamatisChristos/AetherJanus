@@ -468,9 +468,13 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
             } else {
                 let choices: Vec<usize> = parse(args.need("choices")?)?;
                 if cmd == "symbolic-state" {
-                    let (state, eligible, accepted) = symbolic::reference_snapshot(&p, &choices, p.root().fuel)
-                        .map_err(|e| err(3, e))?;
-                    print(out, json!({"state":state,"eligible":eligible,"accepted":accepted}))?;
+                    let (state, eligible, accepted) =
+                        symbolic::reference_snapshot(&p, &choices, p.root().fuel)
+                            .map_err(|e| err(3, e))?;
+                    print(
+                        out,
+                        json!({"state":state,"eligible":eligible,"accepted":accepted}),
+                    )?;
                     return Ok(());
                 }
                 let witness = symbolic::check_candidate(&p, &choices, p.root().fuel)
