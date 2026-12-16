@@ -8,3 +8,4 @@ janus-ir.workspace = true
 janus-ref.workspace = true
 janus-store.workspace = true
 janus-history.workspace = true
+janus-cert.workspace = true
