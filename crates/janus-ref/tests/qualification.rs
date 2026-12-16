@@ -210,7 +210,13 @@ fn independent_specification_opcode_table() {
             1,
             Status::Running,
         ),
-        ("emit x, a", vec![(R(0), A_VALUE)], vec![], 1, Status::Running),
+        (
+            "emit x, a",
+            vec![(R(0), A_VALUE)],
+            vec![],
+            1,
+            Status::Running,
+        ),
         ("jmp end", vec![], vec![], 2, Status::Running),
         (
             "br c, end, end",
@@ -219,7 +225,13 @@ fn independent_specification_opcode_table() {
             2,
             Status::Running,
         ),
-        ("assert c", vec![(R(6), T_VALUE)], vec![], 1, Status::Running),
+        (
+            "assert c",
+            vec![(R(6), T_VALUE)],
+            vec![],
+            1,
+            Status::Running,
+        ),
         ("halt", vec![], vec![], 0, Status::Halted),
         (
             "add w, u, v",
@@ -354,7 +366,13 @@ fn independent_specification_opcode_table() {
             2,
             Status::Running,
         ),
-        ("assert e", vec![(R(7), F_VALUE)], vec![], 0, Status::AssertFailed),
+        (
+            "assert e",
+            vec![(R(7), F_VALUE)],
+            vec![],
+            0,
+            Status::AssertFailed,
+        ),
     ];
     let count = cases.len();
     for (op, reads, writes, pc, intrinsic) in cases {
