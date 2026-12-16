@@ -697,7 +697,7 @@ fn verify_inner<R: Read>(
         }
         match r.leaf {
             Leaf::CostPruned => {
-                if !witness.is_some_and(|w| key > w) {
+                if witness.is_none_or(|w| key <= w) {
                     return Err(bad("invalid cost prune"));
                 }
                 pruned = pruned.checked_add(count).ok_or(bad("pruned overflow"))?;
@@ -713,7 +713,7 @@ fn verify_inner<R: Read>(
                     return Err(bad("evaluated nonleaf"));
                 }
                 if outcome == Outcome::Unknown {
-                    if header.claim != Claim::Partial && !witness.is_some_and(|w| key > w) {
+                    if header.claim != Claim::Partial && witness.is_none_or(|w| key <= w) {
                         return Err(bad("undominated unknown"));
                     }
                     open = open.checked_add(1).ok_or(bad("open overflow"))?;
@@ -722,12 +722,11 @@ fn verify_inner<R: Read>(
                     if actual != outcome {
                         return Err(bad("leaf outcome"));
                     }
-                    if matches!(actual, Outcome::Goal(_)) {
-                        if header.claim == Claim::Infeasible
-                            || header.claim == Claim::Optimal && witness.is_some_and(|w| key < w)
-                        {
-                            return Err(bad("better feasible leaf"));
-                        }
+                    if matches!(actual, Outcome::Goal(_))
+                        && (header.claim == Claim::Infeasible
+                            || header.claim == Claim::Optimal && witness.is_some_and(|w| key < w))
+                    {
+                        return Err(bad("better feasible leaf"));
                     }
                     evaluated += 1;
                 }
