@@ -7,6 +7,7 @@ use super::{
 };
 use janus_ir::{Instr, Ty, Value, VERSION};
 use janus_ref::{Location, Status};
+use std::collections::BTreeMap;
 const TRUE: i32 = 1;
 const FALSE: i32 = -TRUE;
 const MAX_VARIABLES: i32 = 65_536;
@@ -16,17 +17,29 @@ const MAX_PROOF_LITERALS: usize = 1_048_576;
 pub(crate) const WORK: u64 = 100_000_000;
 type Lit = i32;
 
+#[derive(Clone, Debug, Default)]
+struct GateSharing {
+    memo: BTreeMap<(u8, Lit, Lit), Lit>,
+    nodes: BTreeMap<Lit, (u8, Lit, Lit)>,
+}
 #[derive(Clone, Debug)]
 struct Cnf {
     vars: i32,
     clauses: Vec<Vec<Lit>>,
+    sharing: Option<GateSharing>,
 }
 impl Cnf {
     fn new() -> Self {
         Self {
             vars: 1,
             clauses: vec![vec![TRUE]],
+            sharing: None,
         }
+    }
+    fn with_sharing() -> Self {
+        let mut c = Self::new();
+        c.sharing = Some(GateSharing::default());
+        c
     }
     fn var(&mut self) -> Lit {
         self.vars += 1;
@@ -45,7 +58,15 @@ impl Cnf {
         if b == TRUE {
             return a;
         }
+        let key = (0, a.min(b), a.max(b));
+        if let Some(v) = self.sharing.as_ref().and_then(|s| s.memo.get(&key)) {
+            return *v;
+        }
         let v = self.var();
+        if let Some(s) = &mut self.sharing {
+            s.memo.insert(key, v);
+            s.nodes.insert(v, key);
+        }
         self.clauses
             .extend([vec![-v, a], vec![-v, b], vec![v, -a, -b]]);
         v
@@ -72,7 +93,15 @@ impl Cnf {
         if b == TRUE {
             return -a;
         }
+        let key = (1, a.min(b), a.max(b));
+        if let Some(v) = self.sharing.as_ref().and_then(|s| s.memo.get(&key)) {
+            return *v;
+        }
         let v = self.var();
+        if let Some(s) = &mut self.sharing {
+            s.memo.insert(key, v);
+            s.nodes.insert(v, key);
+        }
         self.clauses.extend([
             vec![-a, -b, -v],
             vec![a, b, -v],
@@ -666,6 +695,7 @@ mod tests {
         let cnf = Cnf {
             vars: 3,
             clauses: vec![vec![1], vec![2, 3], vec![2, -3], vec![-2, 3], vec![-2, -3]],
+            sharing: None,
         };
         let mut work = WORK;
         assert!(validate_addition(&cnf, &[], &mut work).is_err());
@@ -681,6 +711,7 @@ mod tests {
         let sat = Cnf {
             vars: 2,
             clauses: vec![vec![1], vec![2]],
+            sharing: None,
         };
         assert!(validate_addition(&sat, &[], &mut work).is_err());
         assert!(validate_addition(&sat, &[i32::MIN], &mut work).is_err());
