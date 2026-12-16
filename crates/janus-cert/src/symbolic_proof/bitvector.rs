@@ -64,7 +64,75 @@ fn check_add(c:&mut Cnf,a:&[Lit],b:&[Lit],signed:bool,subtract:bool)->(Bits,Lit)
     }else if subtract{-carry}else{carry};
     (out,fault)
 }
+// Exact finite-support synthesis: evaluate the existing gate DAG for all
+// assignments of its actual input support, not merely the legal domain rows.
+// Thus the resulting circuit is equivalent even before one-hot constraints.
+// Expensive operations on larger supports fall back to the bitwise circuit.
+fn finite_arithmetic(c:&mut Cnf,a:&[Lit],b:&[Lit],signed:bool,op:u8)->Result<Option<(Bits,Lit,Lit)>>{
+    use std::collections::BTreeSet;
+    let Some(sharing)=&c.sharing else{return Ok(None);};
+    let mut pending:Vec<_>=a.iter().chain(b).map(|x|x.abs()).collect();
+    let mut reachable=BTreeSet::new();
+    let mut inputs=BTreeSet::new();
+    while let Some(v)=pending.pop(){
+        if v==TRUE||!reachable.insert(v){continue;}
+        if let Some(&(_,x,y))=sharing.nodes.get(&v){
+            pending.extend([x.abs(),y.abs()]);
+        }else{
+            inputs.insert(v);
+            if inputs.len()>10{return Ok(None);}
+        }
+    }
+    let inputs:Vec<_>=inputs.into_iter().collect();
+    let n=1usize<<inputs.len();
+    if reachable.len().saturating_mul(n)>4_000_000{return Ok(None);}
+    let mut rows=Vec::with_capacity(n);
+    let mut values=vec![false;c.vars as usize+1];
+    values[TRUE as usize]=true;
+    fn read(values:&[bool],l:Lit)->bool{
+        values[l.unsigned_abs() as usize] == (l>0)
+    }
+    fn number(values:&[bool],bits:&[Lit])->u64{
+        bits.iter().enumerate().fold(0,|v,(i,&l)|v|(u64::from(read(values,l))<<i))
+    }
+    for mask in 0..n{
+        for (i,&v) in inputs.iter().enumerate(){values[v as usize]=(mask>>i)&1!=0;}
+        for &v in &reachable{
+            if let Some(&(kind,x,y))=sharing.nodes.get(&v){
+                let a=read(&values,x);let b=read(&values,y);
+                values[v as usize]=if kind==0{a&&b}else{a^b};
+            }
+        }
+        let x=number(&values,a);
+        let y=number(&values,b);
+        let zero=op!=0&&y==0;
+        let result=if signed{
+            let (x,y)=(x as i64,y as i64);
+            match op{0=>x.checked_mul(y),1=>x.checked_div(y),_=>x.checked_rem(y)}.map(|v|v as u64)
+        }else{
+            match op{0=>x.checked_mul(y),1=>x.checked_div(y),_=>x.checked_rem(y)}
+        };
+        rows.push((result.unwrap_or(0),zero,!zero&&result.is_none()));
+    }
+    fn table(c:&mut Cnf,inputs:&[Lit],values:&[bool])->Lit{
+        if values.iter().all(|&x|x==values[0]){return constant(values[0]);}
+        let (last,rest)=inputs.split_last().expect("nonconstant table has support");
+        let half=values.len()/2;
+        let low=table(c,rest,&values[..half]);
+        let high=table(c,rest,&values[half..]);
+        c.mux(*last,high,low)
+    }
+    let mut out=Vec::with_capacity(a.len());
+    for i in 0..a.len(){
+        out.push(table(c,&inputs,&rows.iter().map(|row|(row.0>>i)&1!=0).collect::<Vec<_>>()));
+    }
+    let zero=table(c,&inputs,&rows.iter().map(|r|r.1).collect::<Vec<_>>());
+    let overflow=table(c,&inputs,&rows.iter().map(|r|r.2).collect::<Vec<_>>());
+    c.bounded()?;
+    Ok(Some((out,zero,overflow)))
+}
 fn multiply(c:&mut Cnf,a:&[Lit],b:&[Lit],signed:bool)->Result<(Bits,Lit)>{
+    if let Some((v,_,overflow))=finite_arithmetic(c,a,b,signed,0)?{return Ok((v,overflow));}
     let n=a.len();
     let (x,y)=if signed{(abs(c,a),abs(c,b))}else{(a.to_vec(),b.to_vec())};
     let mut out=word(0,n*2);
@@ -87,6 +155,7 @@ fn multiply(c:&mut Cnf,a:&[Lit],b:&[Lit],signed:bool)->Result<(Bits,Lit)>{
     Ok((mux(c,sign,&negative,&low),fault))
 }
 fn divide(c:&mut Cnf,a:&[Lit],b:&[Lit],signed:bool,rem:bool)->Result<(Bits,Lit,Lit)>{
+    if let Some(result)=finite_arithmetic(c,a,b,signed,if rem{2}else{1})?{return Ok(result);}
     let n=a.len();
     let zero=-c.any(b.iter().copied());
     let overflow=if signed{
@@ -160,7 +229,7 @@ pub(super) fn compile(m:&Model,prefix:&[u32],upper:Option<Key>)->Result<Cnf>{
         return Err(VerifyError::Limit);
     }
     m.bound(prefix)?;
-    let mut c=Cnf::new();
+    let mut c=Cnf::with_sharing();
     let mut choices=Vec::new();
     for (i,d) in m.manifest.domains.iter().enumerate(){
         let row:Vec<_>=(0..d.choices.len()).map(|_|c.var()).collect();
