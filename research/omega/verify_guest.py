@@ -1265,6 +1265,11 @@ def main():
     import verify_replay_adapters as adapters
     groups["replay-recorder"] = lambda dest, record, persist: adapters.verify_recorder(args, dest, record, persist)
     groups["trie-structural"] = lambda dest, record, persist: adapters.verify_trie(args, dest, record, persist)
+    summary_start = REPLAY_COMPOSITION.index("spec fn replay_summary<")
+    summary_end = REPLAY_COMPOSITION.index("spec fn replay_fresh_map<", summary_start)
+    summary_specs = REPLAY_COMPOSITION[summary_start:summary_end]
+    groups["recorder-bridge"] = lambda dest, record, persist: adapters.verify_recorder_bridge(
+        args, dest, record, persist, summary_specs)
 
     def run_group(name, action):
         dest = out / name

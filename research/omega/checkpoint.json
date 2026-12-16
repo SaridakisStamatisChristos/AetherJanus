@@ -7,7 +7,7 @@
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
   "phase": "92 production bodies, 92 mutations and 17 replay composition obligations qualified",
-  "next_action": "Batch 1: qualify actual recorder and persistent trie structural proofs, then close key/clone, map summary and snapshot adapter composition or record remaining explicit premises.",
+  "next_action": "Batch 1 remains active: qualify recorder, trie and exact trace bridge; close concrete key/payload law and full materialization/patch adapters without claiming unproved premises.",
   "merge_authorized": false,
   "release_authorized": false,
   "verified_scope": "92 production bodies; 12 mathematical replay proof functions and 5 recursive termination obligations. Actual recorder and trie correspondence newly submitted.",
@@ -150,9 +150,17 @@
     ]
   },
   "pending_candidate": {
-    "base": "9e58347026c190f71e20b92704d9b6634c28db2b",
+    "base": "2a1929605b7e068606bd2931af005410a9feb752",
     "submitted_production_targets": 96,
-    "status": "UNQUALIFIED; actual ordered BTreeMap event fold and three actual persistent Arc trie functions, with contracts and mutations; generic key/clone laws and caller bridges remain explicit"
+    "status": "UNQUALIFIED; repairs recorder loop induction, trie spec casts, Clippy, adds three recorder-to-trace bridge theorems",
+    "prior_failure": {
+      "run": 49832272377,
+      "strict": "manual Option::map clippy",
+      "recorder": "two loop invariant failures",
+      "trie": "spec int/u32 casts",
+      "prior_groups": "all passed",
+      "lean": "success"
+    }
   },
   "active_objective": "Omega Core — three consolidated batches, no isolated-helper campaigns"
 }

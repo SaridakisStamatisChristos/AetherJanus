@@ -139,11 +139,30 @@ def verify_recorder(args, out, manifest, save):
             footprint@ == record_reads(initial_footprint,initial_writes,reads@.take(index as int)),
         decreases reads.len() - index,
     {""")
+    body = replace_once(body, "        let (key, value) = &reads[index];", """
+        let ghost prior = footprint@;
+        let (key, value) = &reads[index];
+        proof {
+            assert((*key,*value) == reads@[index as int]);
+        }""")
+    body = replace_once(body, "            footprint.insert(*key, copied);", """
+            proof {
+                assert(vstd::pervasive::cloned(*value,copied));
+                assert(copied == *value);
+            }
+            footprint.insert(*key, copied);
+            proof { assert(footprint@ == prior.insert(*key,*value)); }""")
     body = replace_once(body, "        index += 1;\n    }\n    let mut index = 0;", """
         proof {
             let extended = reads@.take(index as int + 1);
             assert(extended.drop_last() =~= reads@.take(index as int));
             assert(extended.last() == reads@[index as int]);
+            reveal_with_fuel(record_reads, 2);
+            assert(record_reads(initial_footprint,initial_writes,extended) ==
+                if !initial_writes.dom().contains(*key) && !prior.dom().contains(*key) {
+                    prior.insert(*key,*value)
+                } else { prior });
+            assert(footprint@ == record_reads(initial_footprint,initial_writes,extended));
         }
         index += 1;
     }
@@ -160,12 +179,24 @@ def verify_recorder(args, out, manifest, save):
             writes@ == record_writes(initial_writes,changes@.take(index as int)),
         decreases changes.len() - index,
     {""")
-    body = replace_once(body, "        writes.insert(*key, value.clone());\n        index += 1;\n    }", """
-        writes.insert(*key, value.clone());
+    body = replace_once(body, "        let (key, value) = &changes[index];", """
+        let ghost prior = writes@;
+        let (key, value) = &changes[index];
+        proof { assert((*key,*value) == changes@[index as int]); }""")
+    body = replace_once(body, "        writes.insert(*key, copied);\n        index += 1;\n    }", """
+        proof {
+            assert(vstd::pervasive::cloned(*value,copied));
+            assert(copied == *value);
+        }
+        writes.insert(*key, copied);
         proof {
             let extended = changes@.take(index as int + 1);
             assert(extended.drop_last() =~= changes@.take(index as int));
             assert(extended.last() == changes@[index as int]);
+            assert(writes@ == prior.insert(*key,*value));
+            reveal_with_fuel(record_writes, 2);
+            assert(record_writes(initial_writes,extended) == prior.insert(*key,*value));
+            assert(writes@ == record_writes(initial_writes,extended));
         }
         index += 1;
     }
@@ -180,7 +211,7 @@ broadcast use vstd::std_specs::btree::group_btree_axioms;
 """ + RECORDER_SPECS + pred + emit(sig, body, contract) + "\n}\n"
     qualify(args, out, manifest, save, "replay-recorder", generated,
             ["replay_record_effects"], 3,
-            {"replay_record_effects": ("writes.insert(*key, value.clone());", "let _ = value;")})
+            {"replay_record_effects": ("writes.insert(*key, copied);", "let _ = copied;")})
 
 
 TRIE_SPECS = """
@@ -195,7 +226,7 @@ spec fn trie_same_suffix(a: u32, b: u32, depth: u32) -> bool {
 proof fn trie_suffix_split(a: u32, b: u32, depth: u32)
     requires depth < 32,
     ensures trie_same_suffix(a,b,depth) ==
-        (trie_route(a,depth) == trie_route(b,depth) && trie_same_suffix(a,b,depth+1)),
+        (trie_route(a,depth) == trie_route(b,depth) && trie_same_suffix(a,b,((depth as int + 1) as u32))),
 {
     if depth == 31 {
         assert((((a << depth) as u32) == ((b << depth) as u32)) ==
@@ -206,8 +237,8 @@ proof fn trie_suffix_split(a: u32, b: u32, depth: u32)
         assert((((a << depth) as u32) == ((b << depth) as u32)) ==
             (((((a >> ((31u32-depth) as u32)) as u32) & 1u32) ==
               (((b >> ((31u32-depth) as u32)) as u32) & 1u32)) &&
-             (((a << ((depth+1u32) as u32)) as u32) ==
-              ((b << ((depth+1u32) as u32)) as u32))))
+             (((a << ((((depth as int + 1) as u32)u32) as u32)) as u32) ==
+              ((b << ((((depth as int + 1) as u32)u32) as u32)) as u32))))
             by(bit_vector) requires depth < 31 {}
     }
 }
@@ -222,7 +253,7 @@ spec fn trie_wf<T>(root: Link<T>, depth: u32) -> bool
             Some(node) => match *node {
                 Node::Leaf(_) => depth == 32,
                 Node::Branch(a,b) => depth < 32 && (a.is_some() || b.is_some())
-                    && trie_wf(a,depth+1) && trie_wf(b,depth+1),
+                    && trie_wf(a,((depth as int + 1) as u32)) && trie_wf(b,((depth as int + 1) as u32)),
             },
         }
     }
@@ -236,7 +267,7 @@ spec fn trie_read<T>(root: Link<T>, key: u32, depth: u32) -> Option<T>
         Some(node) => match *node {
             Node::Leaf(v) if depth == 32 => Some(v),
             Node::Branch(a,b) if depth < 32 =>
-                trie_read(if trie_route(key,depth) { b } else { a },key,depth+1),
+                trie_read(if trie_route(key,depth) { b } else { a },key,((depth as int + 1) as u32)),
             _ => None,
         },
     }
@@ -282,10 +313,23 @@ def verify_trie(args, out, manifest, save):
     clone_link = emit(sig, body, "    ensures out == *root,")
     sig, body = split_function(source, "trie_change")
     sig = sig.replace(" -> (Link<T>, usize)", " -> (out: (Link<T>, usize))")
+    body = replace_once(body, "        return match value {", """
+        let result = match value {""")
+    body = replace_once(body, "            None => (None, 0),\n        };\n    }", """
+            None => (None, 0),
+        };
+        proof {
+            reveal_with_fuel(trie_wf, 2);
+            reveal_with_fuel(trie_read, 2);
+            assert(trie_wf(result.0,depth));
+            assert forall |query: u32| #[trigger] trie_read(result.0,query,depth) == value by {}
+        }
+        return result;
+    }""")
     body = replace_once(body, "    let right = branch_right(key, 31 - depth);", """
     proof {
-        assert(trie_wf(*a,depth+1));
-        assert(trie_wf(*b,depth+1));
+        assert(trie_wf(*a,((depth as int + 1) as u32)));
+        assert(trie_wf(*b,((depth as int + 1) as u32)));
     }
     let right = branch_right(key, 31 - depth);""")
     body = replace_once(body, "    if left.is_none() && sibling.is_none() {", """
@@ -296,23 +340,25 @@ def verify_trie(args, out, manifest, save):
         raise ValueError("trie return anchor drift")
     body = body[:-5] + """    };
     proof {
+        reveal_with_fuel(trie_wf, 2);
+        reveal_with_fuel(trie_read, 2);
         assert(trie_wf(result.0,depth));
         assert forall |query: u32| #[trigger] trie_read(result.0,query,depth) ==
             (if trie_same_suffix(key,query,depth) { value } else { trie_read(*root,query,depth) }) by {
             trie_suffix_split(key,query,depth);
             assert(trie_read(result.0,query,depth) ==
-                trie_read(if trie_route(query,depth) { new_right } else { new_left },query,depth+1));
+                trie_read(if trie_route(query,depth) { new_right } else { new_left },query,((depth as int + 1) as u32)));
             assert(trie_read(*root,query,depth) ==
-                trie_read(if trie_route(query,depth) { *b } else { *a },query,depth+1));
+                trie_read(if trie_route(query,depth) { *b } else { *a },query,((depth as int + 1) as u32)));
             if trie_route(query,depth) {
                 if right {
-                    assert(trie_read(new_right,query,depth+1) ==
-                        if trie_same_suffix(key,query,depth+1) { value } else { trie_read(*b,query,depth+1) });
+                    assert(trie_read(new_right,query,((depth as int + 1) as u32)) ==
+                        if trie_same_suffix(key,query,((depth as int + 1) as u32)) { value } else { trie_read(*b,query,((depth as int + 1) as u32)) });
                 } else { assert(new_right == *b); }
             } else {
                 if !right {
-                    assert(trie_read(new_left,query,depth+1) ==
-                        if trie_same_suffix(key,query,depth+1) { value } else { trie_read(*a,query,depth+1) });
+                    assert(trie_read(new_left,query,((depth as int + 1) as u32)) ==
+                        if trie_same_suffix(key,query,((depth as int + 1) as u32)) { value } else { trie_read(*a,query,((depth as int + 1) as u32)) });
                 } else { assert(new_left == *a); }
             }
         }
@@ -334,3 +380,97 @@ def verify_trie(args, out, manifest, save):
             {"trie_lookup": ("trie_lookup(left, key, depth + 1)", "trie_lookup(right, key, depth + 1)"),
              "trie_clone_link": ("Some(Arc::clone(node))", "None"),
              "trie_change": ("if !right {", "if right {")})
+
+
+RECORDER_BRIDGE = """
+spec fn tagged_reads<K,V>(reads: Seq<(K,V)>) -> Seq<(K,bool,V)> {
+    reads.map_values(|e:(K,V)| (e.0,false,e.1))
+}
+
+spec fn tagged_writes<K,V>(writes: Seq<(K,V)>) -> Seq<(K,bool,V)> {
+    writes.map_values(|e:(K,V)| (e.0,true,e.1))
+}
+
+proof fn recorder_reads_bridge<K,V>(prefix: Seq<(K,bool,V)>, reads: Seq<(K,V)>)
+    ensures replay_summary(prefix + tagged_reads(reads)) ==
+        (record_reads(replay_summary(prefix).0,replay_summary(prefix).1,reads),
+         replay_summary(prefix).1),
+    decreases reads.len(),
+{
+    let tagged = tagged_reads(reads);
+    if reads.len() == 0 {
+        assert(tagged.len() == 0);
+        assert(prefix + tagged =~= prefix);
+    } else {
+        let prior = reads.drop_last();
+        recorder_reads_bridge(prefix,prior);
+        let full = prefix + tagged;
+        let prev = prefix + tagged_reads(prior);
+        assert(full.drop_last().len() == prev.len());
+        assert forall |i:int| 0 <= i < prev.len() implies full.drop_last()[i] == prev[i] by {
+            if i < prefix.len() {} else {}
+        }
+        assert(full.drop_last() =~= prev);
+        assert(full.last() == (reads.last().0,false,reads.last().1));
+        reveal_with_fuel(replay_summary,2);
+        reveal_with_fuel(record_reads,2);
+    }
+}
+
+proof fn recorder_writes_bridge<K,V>(prefix: Seq<(K,bool,V)>, writes: Seq<(K,V)>)
+    ensures replay_summary(prefix + tagged_writes(writes)) ==
+        (replay_summary(prefix).0,record_writes(replay_summary(prefix).1,writes)),
+    decreases writes.len(),
+{
+    let tagged = tagged_writes(writes);
+    if writes.len() == 0 {
+        assert(tagged.len() == 0);
+        assert(prefix + tagged =~= prefix);
+    } else {
+        let prior = writes.drop_last();
+        recorder_writes_bridge(prefix,prior);
+        let full = prefix + tagged;
+        let prev = prefix + tagged_writes(prior);
+        assert(full.drop_last().len() == prev.len());
+        assert forall |i:int| 0 <= i < prev.len() implies full.drop_last()[i] == prev[i] by {
+            if i < prefix.len() {} else {}
+        }
+        assert(full.drop_last() =~= prev);
+        assert(full.last() == (writes.last().0,true,writes.last().1));
+        reveal_with_fuel(replay_summary,2);
+        reveal_with_fuel(record_writes,2);
+    }
+}
+
+proof fn recorder_template_bridge<K,V>(
+    prefix: Seq<(K,bool,V)>, reads: Seq<(K,V)>, writes: Seq<(K,V)>,
+)
+    ensures replay_summary((prefix + tagged_reads(reads)) + tagged_writes(writes)) ==
+        (record_reads(replay_summary(prefix).0,replay_summary(prefix).1,reads),
+         record_writes(replay_summary(prefix).1,writes)),
+{
+    recorder_reads_bridge(prefix,reads);
+    recorder_writes_bridge(prefix + tagged_reads(reads),writes);
+}
+"""
+
+
+def verify_recorder_bridge(args, out, manifest, save, summary_specs):
+    generated = ("use vstd::prelude::*;\nverus! {\n"
+                 + RECORDER_SPECS + summary_specs + RECORDER_BRIDGE + "\n}\n")
+    target = out / "recorder_bridge.rs"
+    target.write_text(generated)
+    proofs = ["recorder_reads_bridge","recorder_writes_bridge","recorder_template_bridge"]
+    ev = {"generated_sha256": arithmetic.digest(target.read_bytes()), "functions": [],
+          "positive": "NOT_RUN", "mutations": {}, "proofs": proofs,
+          "auxiliary_obligations": 3,
+          "scope": "exact mathematical linkage of recorder loop contracts to trace summary"}
+    manifest["engines"]["recorder-bridge"] = ev
+    save()
+    code, log = arithmetic.verify(args.verus.resolve(), target, out / "positive.log")
+    if code or not re.search(r"verification results::\s*6 verified,\s*0 errors", log):
+        ev["positive"] = "FAIL"
+        save()
+        raise SystemExit("recorder bridge proof failed or count drift (expected 6)")
+    ev["positive"] = "PASS"
+    save()

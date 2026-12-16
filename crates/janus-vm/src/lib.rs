@@ -253,14 +253,16 @@ fn replay_record_effects<K: Ord + Copy, V: Clone>(
     while index < reads.len() {
         let (key, value) = &reads[index];
         if replay_external_read(writes.contains_key(key), footprint.contains_key(key)) {
-            footprint.insert(*key, value.clone());
+            let copied = value.clone();
+            footprint.insert(*key, copied);
         }
         index += 1;
     }
     let mut index = 0;
     while index < changes.len() {
         let (key, value) = &changes[index];
-        writes.insert(*key, value.clone());
+        let copied = value.clone();
+        writes.insert(*key, copied);
         index += 1;
     }
 }

@@ -80,10 +80,8 @@ fn trie_lookup<T>(root: &Link<T>, key: u32, depth: u32) -> Option<&T> {
 }
 
 fn trie_clone_link<T>(root: &Link<T>) -> Link<T> {
-    match root {
-        Some(node) => Some(Arc::clone(node)),
-        None => None,
-    }
+    let node = root.as_ref()?;
+    Some(Arc::clone(node))
 }
 
 // Return the detached path and its allocation count. Unchanged siblings
