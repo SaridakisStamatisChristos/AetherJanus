@@ -144,7 +144,7 @@ spec fn register_entry<T>(before:Seq<T>, after:Seq<T>, forward:bool) -> Seq<T> {
 }
 
 proof fn register_diff_prefix<T>(before:Seq<T>, after:Seq<T>, n:int, forward:bool)
-    requires before.len() == after.len(), 0 <= n <= before.len(),
+    requires before.len() == after.len(), before.len() <= usize::MAX, 0 <= n <= before.len(),
     ensures
         reg_fold(register_entry(before,after,forward),reg_diff(before,after,n),forward).0,
         forall |i:int| 0 <= i < before.len() ==>
@@ -162,6 +162,11 @@ proof fn register_diff_prefix<T>(before:Seq<T>, after:Seq<T>, n:int, forward:boo
         assert(previous[n-1] == entry[n-1]);
         reveal_with_fuel(reg_diff,2);
         if before[n-1] != after[n-1] {
+            assert(0 <= n-1 < before.len());
+            assert(n-1 <= usize::MAX);
+            assert(((n-1) as usize) as int == n-1);
+            assert(previous.len() == before.len());
+            assert(reg_fold(entry,prior,forward) == (true,previous));
             let extended = prior.push(((n-1) as usize,before[n-1],after[n-1]));
             assert(extended.drop_last() =~= prior);
             assert(extended.last() == ((n-1) as usize,before[n-1],after[n-1]));
@@ -180,7 +185,7 @@ proof fn register_diff_prefix<T>(before:Seq<T>, after:Seq<T>, n:int, forward:boo
     }
 }
 proof fn register_diff_roundtrip<T>(before:Seq<T>, after:Seq<T>)
-    requires before.len() == after.len(),
+    requires before.len() == after.len(), before.len() <= usize::MAX,
     ensures reg_fold(before,reg_diff(before,after,before.len() as int),true) == (true,after),
         reg_fold(after,reg_diff(before,after,before.len() as int),false) == (true,before),
 {
