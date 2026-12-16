@@ -36,6 +36,7 @@ jobs:
       - run: python research/certified_symbolic_qualification.py target/release/janus target/release/janus-verify
       - run: python research/bitblast_qualification.py target/release/janus target/release/janus-verify
       - run: cargo test --workspace --locked
+      - run: cargo test --release --locked -p janus-vm --test differential full_seeded_differential -- --ignored --nocapture
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
   formal:
     runs-on: ubuntu-latest
