@@ -2,12 +2,11 @@
   "spec": "1.0",
   "branch": "feature/exact-value-integration",
   "main_anchor": "8d59711d2ed63accdf002c7797f9df9313117294",
-  "verified_code_commit": "98a0ec180705bb571f04da1f32a2268d72946bdc",
-  "verified_ci_run": 49752236859,
-  "verified_tests": 101,
+  "verified_code_commit": "ceb4251ab24fe05090827d718854977f2a2ee07c",
+  "verified_ci_run": 49768560298,
   "expanded_test_commit": "acca86b5fda22a23075e6b8d2eccaf9ff7a04e52",
   "expanded_test_ci": 49661621580,
-  "phase": "K1/K2 experimental guest integration; qualification pending",
+  "phase": "K functional qualification passed; L primary and auxiliary experiments passed; release readiness pending",
   "gate_status": {
     "A1": "VERIFIED",
     "A2": "VERIFIED",
@@ -59,14 +58,18 @@
     "J3": "VERIFIED_TESTED_SCOPE",
     "J4": "VERIFIED_TESTED_SCOPE",
     "J5": "VERIFIED_TESTED_SCOPE",
-    "K1": "PARTIAL_SCALAR_VERIFIED_GUEST_INTEGRATION_PENDING",
-    "K2": "PARTIAL_SCALAR_VERIFIED_GUEST_INTEGRATION_PENDING",
-    "K3": "IMPLEMENTED_INITIAL_QUALIFICATION_PASSED_FINAL_PENDING",
+    "K1": "VERIFIED_TESTED_SCOPE_FINAL_MATRIX_PENDING",
+    "K2": "VERIFIED_TESTED_SCOPE_FINAL_MATRIX_PENDING",
+    "K3": "VERIFIED_TESTED_SCOPE_FINAL_MATRIX_PENDING",
     "K4": "OPTIONAL_NOT_SHIPPED",
-    "K5": "PARTIAL_BOUNDED_MODEL_NOT_FORMALLY_VERIFIED",
-    "L": "NOT_RUN"
+    "K5": "BOUNDED_MODEL_PASSED_NOT_FORMALLY_VERIFIED",
+    "L1": "VERIFIED_PREREGISTERED",
+    "L2": "VERIFIED_BOUNDED_DIFFERENTIAL_AND_EXISTING_HOSTILE_SUITES",
+    "L3": "VERIFIED_PREREGISTERED_PRIMARY_AND_AUXILIARY_EXPERIMENTS",
+    "L4": "PARTIAL_PRIOR_ART_AND_NEGATIVE_RESULTS_EXTERNAL_COMPARISON_MISSING",
+    "L5": "PARTIAL_REPRODUCTION_GUIDE_RELEASE_PENDING"
   },
-  "next": "Reconcile exact migration CI and repair all compilation, tests and lints; full matrix and exact differential qualification before integration. Keep baseline branch intact; no merge.",
+  "next": "Check strict final K and A-J CI, archive all raw artifact files, finalize L4 claim/ablation boundaries and L5 release decision; no merge or license change without authorization.",
   "merge_authorized": false,
   "license_approved": false,
   "followup_code_commit": "e18294394ffd50d549165d3340d34abeef81f98e",
@@ -248,28 +251,104 @@
     "latest_source_commit": "e44c7cf99c10f3da0e93c1fad234b14b6ff501d8",
     "final_k_ci": 49756644070,
     "final_kernel_ci": 49756644234,
-    "final_status": "queued",
-    "guest_exact_integration": false
+    "final_status": "strict rerun pending",
+    "guest_exact_integration": true,
+    "integrated_k_run": 49772930669,
+    "integrated_k_status": "Arithmetic, parallel, bounded model and exact pipeline tests passed; benchmark Clippy warning fixed subsequently"
   },
   "exact_migration": {
     "base": "afb0e8438dd99b993cde8172af4a087628ea5aa8",
-    "source_commit": "ac006ac4322a2d902db9622b083fb199977ca5b6",
-    "ci_run": 49763465367,
-    "kernel_run": 49763465352,
-    "status": "NOT_QUALIFIED",
+    "source_commit": "ceb4251ab24fe05090827d718854977f2a2ee07c",
+    "ci_run": 49768560327,
+    "kernel_run": 49768560298,
+    "status": "PASS_EXECUTED_JOBS_MACOS_QUEUED",
     "new_reference_tests": 4,
-    "new_pipeline_tests": 2,
+    "new_pipeline_tests": 3,
     "prior_compile_failures": [
       49761996074,
       49762362282,
       49762448164,
       49763000682
     ],
-    "known_repairs": "Reference edit borrowing, legacy opcode and arithmetic test ownership, persistent derive clones; further errors possible",
+    "known_repairs": "Ownership and formatting fixed; exact intermediate payload near-cap guard verified. Strict final matrix pending.",
     "version": "janus-program-v2",
     "max_bits": 65536,
     "max_work": "17179869184",
     "state_dynamic_bytes": 33554432,
-    "program_dynamic_bytes": 16777216
+    "program_dynamic_bytes": 16777216,
+    "near_cap_regression_ci": 49772930976,
+    "near_cap_source": "135f6571b2b1508defb444f78200d504925adc99",
+    "last_known_qualified_platforms": [
+      "linux-x64",
+      "linux-arm64",
+      "windows"
+    ],
+    "baseline_ci": {
+      "quality": 49768560316,
+      "F": 49768560291,
+      "G": 49768560388,
+      "H": 49768560363,
+      "I": 49768560344,
+      "J": 49768560304,
+      "native": 49768560311
+    }
+  },
+  "l_qualification": {
+    "protocol": "research/L_PREREGISTRATION.md",
+    "run": 49772930976,
+    "source_commit": "c4ea6a6dd2d7c3bbbe481294b13e2b8ed23fa1e4",
+    "differential": {
+      "programs": 25000,
+      "runs": 100000,
+      "logical_boundaries": 627278,
+      "cache_policies": 4,
+      "bounded_boolean_programs": 81,
+      "bounded_boolean_roots": 1620,
+      "mismatches": 0
+    },
+    "benchmarks": {
+      "timed_trials": 240,
+      "warmups": 24,
+      "forks": 100,
+      "loop_count": 4096,
+      "cap": 256,
+      "trace_mode": "matched compact history",
+      "fixed_localized_speedup": {
+        "arithmetic": 23.320622065685953,
+        "memory": 20.78143777355598,
+        "branching": 18.637802244295788
+      },
+      "adaptive_localized_speedup": {
+        "arithmetic": 5.0078235179434545,
+        "memory": 5.808980093068446,
+        "branching": 2.0623637560998422
+      },
+      "adaptive_dense_speedup": {
+        "arithmetic": 0.6980652149253131,
+        "memory": 0.7951611594683075,
+        "branching": 0.9420814551753247
+      },
+      "raw": "research/L3-results-49772930976.json"
+    },
+    "auxiliary": {
+      "run": 49773420109,
+      "storage_trials": 10,
+      "search_trials": 50,
+      "snapshot_logical_bytes": 25405776,
+      "persistent_logical_bytes": 818840,
+      "archive_bytes": 9585281,
+      "median_snapshot_ns": 8619899,
+      "median_persistent_ns": 110313550.5,
+      "canonical_cost": 6,
+      "canonical_rank": 63,
+      "all_proofs_verified": true,
+      "reference_solve_median_ns": 23975584,
+      "serial_footprint_solve_median_ns": 49856799.5,
+      "parallel_4_solve_median_ns": 67756009,
+      "negative": "No search acceleration in fixture; no footprint hits. Persistent construction slower than snapshots, despite reduced live logical storage."
+    },
+    "prior_art": "research/L4_PRIOR_ART.md",
+    "reproduce": "docs/REPRODUCIBILITY.md",
+    "release_status": "not released; final strict CI, macOS, fuller ablation/real-world workloads, raw archival and owner license/merge approval pending"
   }
 }
