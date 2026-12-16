@@ -185,8 +185,12 @@ fn replay_bounds(
 ) -> bool {
     let (owned, status, pc, fuel, output) = root;
     let (entry, length, emitted) = segment;
-    if !owned || status != Status::Running || pc != entry {
+    if !owned || pc != entry {
         return false;
+    }
+    match status {
+        Status::Running => {}
+        _ => return false,
     }
     if length == 0 || length > distance || length as u64 > fuel {
         return false;
@@ -208,10 +212,9 @@ fn replay_final_metadata(
     }
     let fuel = fuel.checked_sub(length).ok_or(Error::Invariant)?;
     let step = step.checked_add(length).ok_or(Error::Limit)?;
-    let status = if intrinsic == Status::Running && fuel == 0 {
-        Status::FuelExhausted
-    } else {
-        intrinsic
+    let status = match intrinsic {
+        Status::Running if fuel == 0 => Status::FuelExhausted,
+        status => status,
     };
     Ok((step, fuel, status))
 }
@@ -227,6 +230,11 @@ fn replay_heap_payload(is_heap: bool, is_default: bool, bytes: usize) -> usize {
     } else {
         bytes
     }
+}
+
+// Only the first read preceding any write depends on the segment entry.
+fn replay_external_read(written: bool, recorded: bool) -> bool {
+    !written && !recorded
 }
 
 struct Access<'a> {
@@ -574,8 +582,11 @@ impl Vm {
         while segment.len() < cap && state.status() == Status::Running {
             let t = self.evaluate(&state)?;
             for (l, v) in &t.event.reads {
-                if !segment.writes.contains_key(l) {
-                    segment.footprint.entry(*l).or_insert_with(|| v.clone());
+                if replay_external_read(
+                    segment.writes.contains_key(l),
+                    segment.footprint.contains_key(l),
+                ) {
+                    segment.footprint.insert(*l, v.clone());
                 }
             }
             for (l, v) in &t.event.writes {
@@ -642,8 +653,11 @@ impl Vm {
                             Location::Cursor => 0,
                         });
                         let is_heap = matches!(l, Location::Heap(_));
-                        let new =
-                            replay_heap_payload(is_heap, is_heap && v == default, v.dynamic_bytes());
+                        let new = replay_heap_payload(
+                            is_heap,
+                            is_heap && v == default,
+                            v.dynamic_bytes(),
+                        );
                         bytes = replay_payload_delta(bytes, old, new)?;
                         sizes.insert(*l, new);
                     }
@@ -722,6 +736,18 @@ mod replay_core_tests {
     use super::*;
 
     #[test]
+    fn external_reads_record_only_first_pre_write_observation() {
+        let mut recorded = false;
+        let mut written = false;
+        assert!(replay_external_read(written, recorded));
+        recorded = true;
+        assert!(!replay_external_read(written, recorded));
+        written = true;
+        assert!(!replay_external_read(written, recorded));
+        assert!(!replay_external_read(written, false));
+    }
+
+    #[test]
     fn replay_bounds_reject_crossing_and_overflow() {
         let root = (true, Status::Running, 7, 4, 2);
         let segment = (7, 4, 3);
@@ -729,7 +755,12 @@ mod replay_core_tests {
         assert!(!replay_bounds(root, segment, 3, 5));
         assert!(!replay_bounds(root, segment, 4, 4));
         assert!(!replay_bounds((false, root.1, 7, 4, 2), segment, 4, 5));
-        assert!(!replay_bounds((true, Status::Halted, 7, 4, 2), segment, 4, 5));
+        assert!(!replay_bounds(
+            (true, Status::Halted, 7, 4, 2),
+            segment,
+            4,
+            5
+        ));
         assert!(!replay_bounds(root, (8, 4, 3), 4, 5));
         assert!(!replay_bounds(root, (7, 0, 0), 4, 5));
         assert!(!replay_bounds(root, (7, 5, 0), 5, 5));

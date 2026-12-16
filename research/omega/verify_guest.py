@@ -360,7 +360,7 @@ STATE_NAMES = {
                   "read_control_bool", "execute_control", "scalar_copy", "scalar_plan", "execute_fixed"],
     "janus-vm": ["ordered_push", "select_operand", "checked_address", "assertion_status",
                  "record_tape_cursor", "replay_bounds", "replay_final_metadata",
-                 "replay_payload_delta", "replay_heap_payload"],
+                 "replay_payload_delta", "replay_heap_payload", "replay_external_read"],
 }
 STATE_CONTRACTS = {
     "ordered_push": ("", "final(log)@ == old(log)@.push(entry),"),
@@ -388,6 +388,7 @@ STATE_CONTRACTS = {
     "execute_control": ("",
         "out == spec_control(instr, registers@, old(reads)@, origin).0,\n"
         "        final(reads)@ == spec_control(instr, registers@, old(reads)@, origin).1,"),
+    "replay_external_read": ("", "out == (!written && !recorded),"),
     "replay_bounds": ("", """out == (root.0 && root.1 == Status::Running
         && root.2 == segment.0 && segment.1 > 0 && segment.1 <= distance
         && segment.1 as int <= root.3 as int
@@ -421,6 +422,7 @@ STATE_MUTATIONS = {
     "read_control_bool": ("Ok(c)", "Ok(!c)"),
     "execute_control": ("Instr::Jmp { target } => (*target, Status::Running),",
                         "Instr::Jmp { target } => (next, Status::Running),"),
+    "replay_external_read": ("!written && !recorded", "!written || !recorded"),
     "replay_bounds": ("length > distance", "length > usize::MAX"),
     "replay_final_metadata": ("fuel.checked_sub(length)", "fuel.checked_sub(0)"),
     "replay_payload_delta": ("remaining.checked_add(replacement)", "remaining.checked_add(0)"),
@@ -586,6 +588,44 @@ def fixed_specs(source):
         raise ValueError("fixed plan alias drift")
     return FIXED_ALIAS + "\n" + FIXED_SPECS
 
+
+
+
+REPLAY_LEMMAS = """
+spec fn replay_overlay<T>(entry: T, last_write: Option<T>) -> T {
+    match last_write {
+        Some(value) => value,
+        None => entry,
+    }
+}
+
+// Conditional local observation theorem: the map adapters must establish
+// the last-write and first-read premises for each actual ordered read.
+proof fn replay_observation_agreement<T>(
+    source: T, alternate: T, last_write: Option<T>, recorded: Option<T>,
+)
+    requires last_write.is_some() || (recorded == Some(source) && recorded == Some(alternate)),
+    ensures replay_overlay(source, last_write) == replay_overlay(alternate, last_write),
+{
+    match last_write {
+        Some(_) => {},
+        None => {
+            assert(recorded == Some(source));
+            assert(recorded == Some(alternate));
+            assert(source == alternate);
+        },
+    }
+}
+
+// The newest write supersedes an earlier write, independent of entry value.
+proof fn replay_overwrite_composition<T>(entry: T, previous: Option<T>, newest: T)
+    ensures replay_overlay(replay_overlay(entry, previous), Some(newest))
+        == replay_overlay(entry, Some(newest)),
+{
+    assert(replay_overlay(replay_overlay(entry, previous), Some(newest)) == newest);
+    assert(replay_overlay(entry, Some(newest)) == newest);
+}
+"""
 
 
 def extract_effects(source, names, contracts):
@@ -786,7 +826,7 @@ def main():
                      "use vstd::arithmetic::mul::*;\nverus! {\n"
                      + old_arithmetic + "\n" + old_metadata + "\n" + projected + "\n\n"
                      + extract_guest(guest, crate) + "\n\n" + location_decl(ref) + "\n\n"
-                     + (CONTROL_SPECS + fixed_specs(lib) if crate == "janus-ref" else "") + "\n"
+                     + (CONTROL_SPECS + fixed_specs(lib) if crate == "janus-ref" else REPLAY_LEMMAS) + "\n"
                      + extract_effects(lib, STATE_NAMES[crate], STATE_CONTRACTS) + "\n}\n")
         # Verus's generated enum projection functions require public symbols.
         # This widens visibility in the verification translation only.
@@ -802,13 +842,13 @@ def main():
         if crate == "janus-vm":
             production = lib.split("#[cfg(test)]", 1)[0]
             for name in ("replay_bounds", "replay_final_metadata", "replay_payload_delta",
-                         "replay_heap_payload"):
+                         "replay_heap_payload", "replay_external_read"):
                 if len(re.findall(rf"\b{name}\(", production)) != 2:
                     raise ValueError(f"replay production call-site drift: {name}")
         names = old_names + meta_names + NAMES + state_names
         # Seven derived Clone obligations; the optimized bit-vector
         # identity is an additional separately counted proof query.
-        expected = len(names) + 7 + (1 if engine == "optimized" else 0)
+        expected = len(names) + 7 + (3 if engine == "optimized" else 0)
         ev = {"generated_sha256": arithmetic.digest(target.read_bytes()), "functions": names,
               "positive": "NOT_RUN", "mutations": {}}
         manifest["engines"][engine] = ev

@@ -7,7 +7,7 @@
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
   "phase": "80 production bodies verified; replay-first prioritization",
-  "next_action": "Qualify replay eligibility, relative metadata and payload guard; then prove footprint construction, patch composition and history inversion, with explicit semantic assumptions and no credit for unproved adapters.",
+  "next_action": "Qualify repaired replay guards and external-read decision; check two conditional local observation/overwrite lemmas; next prove map fold, persistent patches and actual history reversal.",
   "merge_authorized": false,
   "release_authorized": false,
   "verified_scope": "80 production bodies, 80 semantic mutations rejected; scalar/control execution, selected actual state operations, trie routing and exact resource preflight. Replay equivalence remains open.",
@@ -150,9 +150,17 @@
     ]
   },
   "pending_candidate": {
-    "base": "af69765860b747e7c5623b73ecaf48043075bbf9",
-    "submitted_production_targets": 84,
-    "status": "UNQUALIFIED; four actual replay guard and metadata bodies"
+    "base": "5505d169a0f3b88cdfbdb680532825a305809bdc",
+    "submitted_production_targets": 85,
+    "status": "UNQUALIFIED; guard formatting and enum translation repaired; external-read production body and two conditional proof lemmas added",
+    "prior_failure": {
+      "run": 49823624596,
+      "strict": "rustfmt only",
+      "optimized": "enum executable equality unavailable in projected declaration",
+      "reference": "48 verified, mutation suite passed",
+      "storage_and_exact": "positive proofs and mutations passed",
+      "lean": "success"
+    }
   },
   "active_objective": "Omega Core: replay, state patch, history and counterfactual reuse; preserve extended and absolute obligations"
 }

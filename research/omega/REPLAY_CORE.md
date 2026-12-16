@@ -16,3 +16,6 @@ Exact-number operation correctness, symbolic/inverse search and serialization re
 
 ## Current exclusions
 The guard contracts take owner equality and root metadata as inputs; they do not prove Arc identity or caller representation. Payload guards take supplied logical sizes and equality; their providers and all map/snapshot adapters remain unverified. Relative metadata arithmetic is not the entire replay theorem. Rust comparison against individual advances is a regression, not deductive composition.
+
+## Dependency increment
+The entry-dependency predicate is wired into the production recorder. Its contract and two conditional local lemmas are submitted: matching entry observations or shared preceding writes imply equal local reads, and a newest write supersedes prior writes. The full ordered-event fold and map-adapter correspondence are still open. The additional map membership lookup is a design trade-off pending performance regression.
