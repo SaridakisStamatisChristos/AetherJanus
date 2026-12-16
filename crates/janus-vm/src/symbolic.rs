@@ -39,7 +39,7 @@ fn cmp(c: Cmp, a: &str, b: &str, ty: Option<Ty>) -> String {
     format!("({op} {a} {b})")
 }
 fn define(s: &mut String, name: &str, sort: &str, expr: &str) {
-    writeln!(s,"(define-fun {name} () {sort} {expr})").unwrap();
+    writeln!(s,"(declare-const {name} {sort})\n(assert (= {name} {expr}))").unwrap();
 }
 const BV: &str = "(_ BitVec 64)";
 /// Exact bounded unrolling for the supported register-only v1 subset.
@@ -53,11 +53,11 @@ pub fn encode(p: &Problem, limits: Limits, upper: Option<inverse::Key>) -> Resul
         return Err(Error::Unsupported);
     }
     if root.fuel > limits.max_fuel.min(256) || code.instructions.len()>256 || code.registers.len()>128
-        || p.manifest().domains.len()>128 || limits.max_bytes>64*1024*1024 {
+        || p.manifest().domains.len()>128 || p.manifest().domains.iter().any(|d| d.choices.len()>32) || root.step.checked_add(root.fuel).is_none() || limits.max_bytes>64*1024*1024 {
         return Err(Error::Limit);
     }
     let mut s=String::from("(set-logic ALL)\n");
-    let mut costs=vec!["0".to_string()];
+    let mut costs=vec!["0".to_string(),"0".to_string()];
     let mut rank="0".to_string();
     for (i,d) in p.manifest().domains.iter().enumerate() {
         let c=format!("c{i}");
