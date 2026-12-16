@@ -25,4 +25,8 @@ jobs:
           PY
       - run: cargo test --locked -p janus-history --test archive -- --nocapture
       - run: cargo build --locked -p janus-cli
+      - name: Python native client end-to-end
+        env:
+          JANUS_BIN: ${{ github.workspace }}/target/debug/janus
+        run: python3 -m unittest discover -s python -v
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
