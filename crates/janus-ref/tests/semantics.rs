@@ -27,10 +27,10 @@ fn machine(registers: Vec<Ty>, instructions: Vec<Instr>, tape: Vec<Item>) -> Mac
 fn binary(op: Instr, a: Value, b: Value) -> (Value, Status) {
     let m = machine(vec![a.ty(), a.ty(), a.ty()], vec![op, Halt {}], vec![]);
     let s = m
-        .initial(Some(vec![a, b, a.ty().zero()]), BTreeMap::new(), 2)
+        .initial(Some(vec![a.clone(), b, a.ty().zero()]), BTreeMap::new(), 2)
         .unwrap();
     let (n, _) = m.step(&s).unwrap();
-    (n.registers[2], n.status)
+    (n.registers[2].clone(), n.status)
 }
 #[test]
 fn signed_arithmetic_oracle() {
@@ -65,7 +65,7 @@ fn signed_arithmetic_oracle() {
     for a in vals {
         for b in vals {
             for (k, op) in ops.iter().enumerate() {
-                let (actual, status) = binary(*op, Value::I64(a), Value::I64(b));
+                let (actual, status) = binary(op.clone(), Value::I64(a), Value::I64(b));
                 let expected = if k >= 3 && b == 0 {
                     Err(Fault::DivideByZero)
                 } else if k >= 3 && a == i64::MIN && b == -1 {
@@ -122,7 +122,7 @@ fn unsigned_arithmetic_oracle() {
     for a in vals {
         for b in vals {
             for (k, op) in ops.iter().enumerate() {
-                let (actual, status) = binary(*op, Value::U64(a), Value::U64(b));
+                let (actual, status) = binary(op.clone(), Value::U64(a), Value::U64(b));
                 let expected = if k >= 3 && b == 0 {
                     Err(Fault::DivideByZero)
                 } else if k == 1 && a < b {
@@ -191,7 +191,7 @@ fn assertion_and_fuel() {
     assert_eq!(m.run(zero).unwrap().events.len(), 0);
     let t = m.run(m.initial(None, BTreeMap::new(), 1).unwrap()).unwrap();
     assert_eq!(
-        (t.states[1].status, t.states[1].pc, t.states[1].registers[0]),
+        (t.states[1].status, t.states[1].pc, t.states[1].registers[0].clone()),
         (Status::FuelExhausted, 1, Value::I64(10))
     );
 }
@@ -481,7 +481,7 @@ fn shift_negate_and_exhaustion_faults() {
             .initial(Some(vec![V::I64(x), V::U64(c)]), BTreeMap::new(), 2)
             .unwrap();
         let (n, _) = m.step(&s).unwrap();
-        assert_eq!((n.registers[0], n.status), (V::I64(expected), status));
+        assert_eq!((n.registers[0].clone(), n.status), (V::I64(expected), status));
     }
     let m = machine(vec![I64], vec![Neg { dst: 0, src: 0 }, Halt {}], vec![]);
     let s = m
