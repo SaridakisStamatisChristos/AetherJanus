@@ -782,3 +782,118 @@ pub fn solve(p: &Problem, cfg: reuse::Config, limits: SearchLimits) -> Result<Re
     r.stats.elapsed_ns = start.elapsed().as_nanos();
     Ok(r)
 }
+
+/// Parallel reference enumeration with deterministic rank batches and independent worker
+/// machines. The coordinator alone commits evidence. Cancellation is observed between batches;
+/// completed batches remain valid and the unevaluated rank suffix remains explicit.
+/// Resource limits are global except max_guest_steps, which is per candidate.
+pub fn solve_parallel(
+    p: &Problem,
+    config: Option<reuse::Config>,
+    limits: SearchLimits,
+    workers: usize,
+    cancel: &std::sync::atomic::AtomicBool,
+) -> Result<Report, SchemaError> {
+    use std::sync::atomic::Ordering;
+    if !(1..=64).contains(&workers) {
+        return Err(SchemaError::Limit);
+    }
+    let start = Instant::now();
+    let mut report = empty();
+    let bound = p.cardinality()
+        .min(u128::from(limits.max_candidates))
+        .min(u128::from(limits.max_nodes))
+        .min(limits.max_ledger as u128);
+    let mut rank = 0u128;
+    // A small fixed rank window bounds in-flight data independently of worker scheduling.
+    let batch_cap = 256usize.min(limits.max_frontier);
+    if batch_cap != 0 {
+        while rank < bound && !cancel.load(Ordering::Acquire) {
+            let batch_count = (bound - rank).min(batch_cap as u128) as usize;
+            let active = workers.min(batch_count);
+            let per_worker = batch_count.div_ceil(active);
+            let results = std::thread::scope(|scope| {
+                let mut handles = Vec::new();
+                for worker in 0..active {
+                    let lo = worker * per_worker;
+                    let hi = batch_count.min(lo + per_worker);
+                    if lo >= hi {
+                        continue;
+                    }
+                    handles.push(scope.spawn(move || {
+                        let m = Machine::new(p.program.clone(), p.tape.clone())
+                            .map_err(|_| SchemaError::InvalidRoot)?;
+                        let mut opt = if let Some(cfg) = config {
+                            let mut cfg = cfg;
+                            // Each worker owns a disjoint cache; divide the configured total budget.
+                            cfg.max_bytes /= workers;
+                            cfg.max_records /= workers;
+                            let vm = Vm::new(p.program.clone(), p.tape.clone())
+                                .map_err(|_| SchemaError::InvalidRoot)?;
+                            let engine = Engine::new(vm, cfg).map_err(|_| SchemaError::Limit)?;
+                            let root = engine.vm().import(&p.root)
+                                .map_err(|_| SchemaError::InvalidRoot)?;
+                            Some((engine, root))
+                        } else {
+                            None
+                        };
+                        let mut rows = Vec::with_capacity(hi - lo);
+                        for i in lo..hi {
+                            let choices = p.choices_at(rank + i as u128)?;
+                            let key = p.bound(&choices)?;
+                            let (mut evaluation, mut replay_steps) = if let Some((e, root)) = &mut opt {
+                                let result = optimized_eval(p, e, root, &choices, limits.max_guest_steps)?;
+                                (result, 0)
+                            } else {
+                                (reference_eval(p, &m, &choices, limits.max_guest_steps)?, 0)
+                            };
+                            if opt.is_some() && matches!(evaluation.outcome, Outcome::Goal { .. }) {
+                                let checked = reference_eval(p, &m, &choices, limits.max_guest_steps)?;
+                                replay_steps = checked.guest_steps;
+                                if checked != evaluation {
+                                    evaluation.outcome = Outcome::Unknown(Error::Invariant);
+                                }
+                            }
+                            rows.push((choices, key, evaluation, replay_steps));
+                        }
+                        let stats = opt.map_or_else(reuse::Stats::default, |(e, _)| e.stats());
+                        Ok::<_, SchemaError>((rows, stats))
+                    }));
+                }
+                handles.into_iter().map(|h| h.join().map_err(|_| SchemaError::Limit)?)
+                    .collect::<Result<Vec<_>, _>>()
+            })?;
+            for (rows, stats) in results {
+                for (choices, key, evaluation, replay_steps) in rows {
+                    if key.rank != rank {
+                        return Err(SchemaError::InvalidCandidate);
+                    }
+                    count(&mut report, &evaluation);
+                    report.stats.nodes += 1;
+                    report.stats.reference_replay_steps = report.stats.reference_replay_steps.saturating_add(replay_steps);
+                    if matches!(evaluation.outcome, Outcome::Unknown(_)) {
+                        report.stats.unresolved += 1;
+                    }
+                    update(&mut report, key, &choices, &evaluation);
+                    report.ledger.push(Record { prefix: choices, bound: key, kind: RecordKind::Evaluated(evaluation.outcome) });
+                    rank += 1;
+                }
+                let a = &mut report.stats.reuse;
+                macro_rules! sum {
+                    ($($f:ident),*) => { $(a.$f = a.$f.saturating_add(stats.$f);)* };
+                }
+                sum!(interpreted, evaluation_attempts, reused, hits, misses, candidates, shape_probes, exact_checks, evictions, rejected_insertions);
+                // Caches are dropped at the end of each batch; do not report retained bytes.
+            }
+        }
+    }
+    let remaining = if rank < p.cardinality() {
+        report.remaining_from_rank = Some(rank);
+        Some(Key { cost: 0, rank })
+    } else {
+        None
+    };
+    classify(&mut report, remaining);
+    report.stats.elapsed_ns = start.elapsed().as_nanos();
+    Ok(report)
+}
