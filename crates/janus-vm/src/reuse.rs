@@ -14,6 +14,8 @@ pub enum Policy {
     Exact,
     Footprint,
     Adaptive,
+    /// Keep segment length stable while sampling insertions after sustained misses.
+    AdaptiveStable,
 }
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
@@ -61,6 +63,7 @@ pub struct Site {
     pub skipped: u64,
     pub recorded_bytes: u64,
     pub cap: usize,
+    pub miss_streak: u64,
 }
 type Digest = [u8; 32];
 type Shape = Vec<Location>;
@@ -556,6 +559,7 @@ impl Engine {
                 self.stats.reused += segment.len() as u64;
                 if let Some(s) = self.site_mut(pc) {
                     s.hits += 1;
+                    s.miss_streak = 0;
                     s.skipped += segment.len() as u64;
                     if cfg.policy == Policy::Adaptive && s.hits % 4 == 0 {
                         s.cap = (s.cap * 2).min(MAX_SEGMENT);
@@ -575,12 +579,18 @@ impl Engine {
         let segment = Arc::new(segment);
         if let Some(s) = self.site_mut(pc) {
             s.misses += 1;
+            s.miss_streak = s.miss_streak.saturating_add(1);
             s.interpreted += segment.len() as u64;
             if cfg.policy == Policy::Adaptive && s.misses % 8 == 0 && s.hits * 4 < s.misses {
                 s.cap = (s.cap / 2).max(1);
             }
         }
-        if cache {
+        // Stable adaptive policy still probes existing exact entries on every span.
+        // Avoid cache churn under sustained misses without shrinking the execution span.
+        let admit = cfg.policy != Policy::AdaptiveStable
+            || site.miss_streak < 32
+            || site.miss_streak % 8 == 0;
+        if cache && admit {
             self.insert(r, segment.clone());
         }
         Ok(Span {
