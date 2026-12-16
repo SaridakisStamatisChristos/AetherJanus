@@ -139,3 +139,40 @@ fn exact_inverse_certificate_archive_and_causality() {
         .nodes
         .is_empty());
 }
+
+#[test]
+fn near_cap_exact_reuse_preserves_valid_overwrites_and_rejects_growth() {
+    use janus_ir::{Heap, Instr, Program, Ty, VerifiedProgram, EXACT_VERSION};
+    let huge = big(&format!("1{}", "0".repeat(19_700)));
+    let small = big("0");
+    let limit = 32 * 1024 * 1024;
+    let count = (limit - small.dynamic_bytes()) / huge.dynamic_bytes();
+    let values = vec![huge.clone(); count];
+    let mut regs = values.clone();
+    regs.push(small.clone());
+    let p = VerifiedProgram::verify(Program {
+        format: EXACT_VERSION.into(),
+        registers: vec![Ty::Bigint; count + 1],
+        heap: Heap { ty: Ty::Bigint, capacity: 0, default: small.clone() },
+        channels: vec![],
+        instructions: vec![Instr::Mov { dst: 0, src: 0 }, Instr::Mov { dst: count as u32, src: 0 }, Instr::Halt {}],
+    }).unwrap();
+    let m = Machine::new(p.clone(), vec![]).unwrap();
+    let vm = Vm::new(p, vec![]).unwrap();
+    let s = m.initial(Some(regs), BTreeMap::new(), 3).unwrap();
+    let root = vm.import(&s).unwrap();
+    let (end, seg) = vm.record(&root, 1).unwrap();
+    assert!(vm.matches(&root, &seg, 1).unwrap());
+    assert_eq!(vm.expand(&root, &seg, 1).unwrap()[0].0.snapshot(), end.snapshot());
+    assert!(matches!(vm.step(&end), Err(janus_ref::Error::Limit)));
+    assert_eq!(m.step(&end.snapshot()), Err(janus_ref::Error::Limit));
+    // A lower-payload source can record this same write successfully.
+    let mut smaller = values;
+    smaller[1] = small.clone();
+    smaller.push(small);
+    let source = vm.initial(Some(smaller), BTreeMap::new(), 3).unwrap();
+    let source = vm.step(&source).unwrap().0;
+    let (_, growth) = vm.record(&source, 1).unwrap();
+    assert!(!vm.matches(&end, &growth, 1).unwrap());
+    assert!(vm.matches(&source, &growth, 1).unwrap());
+}
