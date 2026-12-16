@@ -11,6 +11,7 @@ pub struct ArchiveLimits {
     pub max_objects: usize,
     pub max_branches: usize,
     pub max_replay: usize,
+    pub max_certificates: usize,
 }
 impl Default for ArchiveLimits {
     fn default() -> Self {
@@ -19,6 +20,7 @@ impl Default for ArchiveLimits {
             max_objects: 100_000,
             max_branches: 10_000,
             max_replay: 100_000,
+            max_certificates: 256,
         }
     }
 }
@@ -154,6 +156,7 @@ fn read_event(b: &[u8]) -> AResult<Option<HistoryEvent>> {
 pub struct Archive {
     history: PersistentHistory,
     names: BTreeMap<String, Branch>,
+    certificates: BTreeMap<[u8; 32], Vec<u8>>,
 }
 fn name_ok(s: &str) -> bool {
     !s.is_empty()
@@ -174,7 +177,7 @@ impl Archive {
                 return Err(ArchiveError::Invalid);
             }
         }
-        Ok(Self { history, names })
+        Ok(Self { history, names, certificates: BTreeMap::new() })
     }
     pub fn single(history: PersistentHistory) -> AResult<Self> {
         let b = history.root_branch();
@@ -188,6 +191,33 @@ impl Archive {
     }
     pub fn names(&self) -> &BTreeMap<String, Branch> {
         &self.names
+    }
+    pub fn certificates(&self) -> &BTreeMap<[u8; 32], Vec<u8>> { &self.certificates }
+    fn check_certificate(&self, data: &[u8], remaining: u64) -> AResult<([u8; 32],u64)> {
+        let root = self.history.objects.iter().find(|(_,o)|o.parent.is_none()).ok_or(ArchiveError::Invalid)?.0;
+        let genesis = self.history.state(*root)?.canonical_bytes();
+        let mut r = Reader::new(data)?;
+        r.prefix(janus_cert::MAGIC)?;
+        for expected in [self.machine().program().canonical_bytes(), encode_tape(self.machine().tape()), genesis] {
+            let n = r.u32()? as usize;
+            if r.take(n)? != expected { return Err(ArchiveError::Invalid); }
+        }
+        let v = match janus_cert::verify(data, janus_cert::Limits{max_guest_steps:remaining,..janus_cert::Limits::default()},None) {
+            janus_cert::Verdict::Verified(v)=>v,
+            janus_cert::Verdict::Unknown=>return Err(ArchiveError::Limit),
+            janus_cert::Verdict::Rejected(_)=>return Err(ArchiveError::Invalid),
+        };
+        let mut domain = b"janus:archive-certificate:v1\0".to_vec();
+        domain.extend(data);
+        Ok((sha256(&domain),v.guest_steps))
+    }
+    pub fn attach_certificate(&mut self, data: Vec<u8>, limits: ArchiveLimits) -> AResult<[u8;32]> {
+        if data.len()>limits.max_bytes || self.certificates.len()>=limits.max_certificates {return Err(ArchiveError::Limit);}
+        let (id,_) = self.check_certificate(&data,limits.max_replay as u64)?;
+        if let Some(old)=self.certificates.get(&id) { if old!=&data{return Err(ArchiveError::Invalid);}return Ok(id); }
+        let total=self.certificates.values().try_fold(data.len(),|n,x|n.checked_add(x.len())).ok_or(ArchiveError::Limit)?;
+        if total>limits.max_bytes{return Err(ArchiveError::Limit);}
+        self.certificates.insert(id,data);Ok(id)
     }
     pub fn branch(&self, name: &str) -> AResult<Branch> {
         self.names.get(name).copied().ok_or(ArchiveError::Invalid)
@@ -286,6 +316,9 @@ impl Archive {
         for id in &h.pins {
             out.extend(id.0);
         }
+        if self.certificates.len()>limits.max_certificates{return Err(ArchiveError::Limit);}
+        out.extend((self.certificates.len() as u64).to_be_bytes());
+        for (id, data) in &self.certificates {out.extend(id);bytes(&mut out,data,limits.max_bytes)?;}
         if out
             .len()
             .checked_add(32)
@@ -456,8 +489,21 @@ impl Archive {
             h.pins.insert(id);
             prior = Some(id);
         }
+        let n=r.count64(limits.max_certificates,40)?;
+        let mut a=Self::new(h,names)?;
+        let mut remaining=limits.max_replay.saturating_sub(count.saturating_sub(1)) as u64;
+        let mut prior=None;
+        for _ in 0..n {
+            let id:[u8;32]=r.array()?;
+            if prior.is_some_and(|p|p>=id){return Err(ArchiveError::Invalid);}
+            let data=blob(&mut r,limits.max_bytes)?;
+            let (actual,steps)=a.check_certificate(data,remaining)?;
+            if actual!=id{return Err(ArchiveError::Invalid);}
+            remaining=remaining.checked_sub(steps).ok_or(ArchiveError::Limit)?;
+            a.certificates.insert(id,data.to_vec());prior=Some(id);
+        }
         r.finish()?;
-        Self::new(h, names)
+        Ok(a)
     }
     pub fn read<R: Read>(r: R, limits: ArchiveLimits, history_limits: Limits) -> AResult<Self> {
         let mut data = Vec::new();
