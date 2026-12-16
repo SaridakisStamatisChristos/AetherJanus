@@ -1,0 +1,61 @@
+name: Omega Charon compatibility probe
+on:
+  push:
+    branches: [research/omega-mechanical-verification]
+    paths:
+      - '.github/workflows/omega-charon-probe.yml'
+      - 'research/omega/toolchain.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  extract:
+    name: Actual crate extraction (${{ matrix.crate }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        crate: [janus-ref, janus-vm]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install pinned Charon binary
+        run: |
+          set -euxo pipefail
+          mkdir -p omega-charon "$RUNNER_TEMP/omega-charon"
+          python3 -c 'import json; p=json.load(open("research/omega/toolchain.json"))["compatibility_candidates"]["charon_probe"]; print(p["url"]); print(p["sha256"]); print(p["rust"])' > omega-charon/pin.txt
+          mapfile -t pin < omega-charon/pin.txt
+          curl --fail --location --retry 3 "${pin[0]}" -o "$RUNNER_TEMP/charon.tar.gz"
+          echo "${pin[1]}  $RUNNER_TEMP/charon.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/charon.tar.gz" -C "$RUNNER_TEMP/omega-charon"
+          rustup toolchain install "${pin[2]}" --profile minimal --component rustc-dev --component llvm-tools --component rust-src
+          echo "RUSTUP_TOOLCHAIN=${pin[2]}" >> "$GITHUB_ENV"
+          charon="$(find "$RUNNER_TEMP/omega-charon" -type f -name charon -print -quit)"
+          test -n "$charon"
+          echo "OMEGA_CHARON=$charon" >> "$GITHUB_ENV"
+      - name: Extract actual workspace crate (no toy source)
+        env:
+          OMEGA_CRATE: ${{ matrix.crate }}
+        run: |
+          set -euxo pipefail
+          git rev-parse HEAD > omega-charon/source-commit.txt
+          rustc -Vv > omega-charon/rustc.txt
+          "$OMEGA_CHARON" --help > omega-charon/help.txt
+          sha256sum Cargo.lock > omega-charon/cargo-lock.sha256
+          find "crates/$OMEGA_CRATE/src" -type f -name '*.rs' -print0 | sort -z | xargs -0 sha256sum > omega-charon/source.sha256
+          set +e
+          "$OMEGA_CHARON" cargo --preset=aeneas --dest-file "$GITHUB_WORKSPACE/omega-charon/$OMEGA_CRATE.llbc" -- --locked -p "$OMEGA_CRATE" --lib 2>&1 | tee omega-charon/extraction.log
+          status=${PIPESTATUS[0]}
+          set -e
+          echo "$status" > omega-charon/extraction.exit
+          sha256sum -c omega-charon/cargo-lock.sha256
+          sha256sum -c omega-charon/source.sha256
+          test "$status" = 0
+          test -s "omega-charon/$OMEGA_CRATE.llbc"
+          python3 -m json.tool "omega-charon/$OMEGA_CRATE.llbc" > /dev/null
+          sha256sum "omega-charon/$OMEGA_CRATE.llbc" > omega-charon/llbc.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: omega-charon-${{ matrix.crate }}
+          path: omega-charon

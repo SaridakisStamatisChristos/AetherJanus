@@ -6,3 +6,5 @@
 4. Independent qualification and whole-system proof composition remain open. No official release.
 
 Expanded ADD/SUB scalar proofs and mutation qualification passed on acacbae3867a5e6bd4d44637d53d5be0455f19a3. M3.2 remains incomplete until application dispatch correspondence, not merely leaf results, is verified.
+
+Typed scalar dispatch and all ADD/SUB/MUL/DIV/REM contracts now passed. Remaining: actual guest Instr selection, Value/error adapter and effect application; all non-arithmetic instructions; unbounded signed quotient/remainder range facts and checked Lean linkage. Charon diagnostic extraction submitted, not yet credited. Aeneas exact pin is different from available Charon nightly; no mismatched translation allowed.

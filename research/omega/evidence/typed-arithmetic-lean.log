@@ -1,0 +1,283 @@
+﻿2026-12-16T13:17:10.4320553Z Current runner version: '2.338.2'
+2026-12-16T13:17:10.4340582Z ##[group]Runner Image Provisioner
+2026-12-16T13:17:10.4341308Z Hosted Compute Agent
+2026-12-16T13:17:10.4341768Z Version: 20261111.635
+2026-12-16T13:17:10.4342222Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-16T13:17:10.4342743Z Build Date: 2026-11-11T01:49:01Z
+2026-12-16T13:17:10.4343264Z Worker ID: {ede0f463-7140-4f3c-8062-63b2d2a41f80}
+2026-12-16T13:17:10.4343757Z Region: us-west-2
+2026-12-16T13:17:10.4344122Z Cloud: AWS
+2026-12-16T13:17:10.4344575Z ##[endgroup]
+2026-12-16T13:17:10.4345495Z ##[group]Operating System
+2026-12-16T13:17:10.4345989Z Ubuntu
+2026-12-16T13:17:10.4346393Z 24.04.5
+2026-12-16T13:17:10.4346746Z LTS
+2026-12-16T13:17:10.4347134Z ##[endgroup]
+2026-12-16T13:17:10.4347783Z ##[group]Runner Image
+2026-12-16T13:17:10.4348233Z Image: ubuntu-24.04
+2026-12-16T13:17:10.4348650Z Version: 20261129.29.1
+2026-12-16T13:17:10.4349574Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-16T13:17:10.4350651Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-16T13:17:10.4351347Z ##[endgroup]
+2026-12-16T13:17:10.4352143Z ##[group]GITHUB_TOKEN Permissions
+2026-12-16T13:17:10.4354067Z Contents: read
+2026-12-16T13:17:10.4354470Z Metadata: read
+2026-12-16T13:17:10.4354853Z ##[endgroup]
+2026-12-16T13:17:10.4356464Z Secret source: Actions
+2026-12-16T13:17:10.4357124Z Cache mode: write
+2026-12-16T13:17:10.4357989Z Prepare workflow directory
+2026-12-16T13:17:10.4595601Z Prepare all required actions
+2026-12-16T13:17:10.4648897Z Getting action download info
+2026-12-16T13:17:10.9328594Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-16T13:17:11.9371243Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-16T13:17:12.3162826Z Complete job name: lean-regression
+2026-12-16T13:17:12.3929921Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-16T13:17:12.3931440Z with:
+2026-12-16T13:17:12.3932267Z   repository: SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:17:12.3939895Z   token: ***
+2026-12-16T13:17:12.3940660Z   ssh-strict: true
+2026-12-16T13:17:12.3941405Z   ssh-user: git
+2026-12-16T13:17:12.3942220Z   persist-credentials: true
+2026-12-16T13:17:12.3943057Z   clean: true
+2026-12-16T13:17:12.3943873Z   sparse-checkout-cone-mode: true
+2026-12-16T13:17:12.3944746Z   fetch-depth: 1
+2026-12-16T13:17:12.3945476Z   fetch-tags: false
+2026-12-16T13:17:12.3946301Z   show-progress: true
+2026-12-16T13:17:12.3947111Z   lfs: false
+2026-12-16T13:17:12.3948226Z   submodules: false
+2026-12-16T13:17:12.3949006Z   set-safe-directory: true
+2026-12-16T13:17:12.3949875Z   allow-unsafe-pr-checkout: false
+2026-12-16T13:17:12.3951024Z ##[endgroup]
+2026-12-16T13:17:14.7471460Z Syncing repository: SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:17:14.7473637Z ##[group]Getting Git version info
+2026-12-16T13:17:14.7474075Z Working directory is '/home/runner/work/AetherJanus/AetherJanus'
+2026-12-16T13:17:14.7474863Z [command]/usr/bin/git version
+2026-12-16T13:17:14.8621500Z git version 2.56.1
+2026-12-16T13:17:14.8633994Z ##[endgroup]
+2026-12-16T13:17:14.8644715Z Temporarily overriding HOME='/home/runner/work/_temp/4ab1b5b7-ab7c-4d2c-a03e-6832f58b78d5' before making global git config changes
+2026-12-16T13:17:14.8645785Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T13:17:14.8649085Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:17:14.9037101Z Deleting the contents of '/home/runner/work/AetherJanus/AetherJanus'
+2026-12-16T13:17:14.9041543Z ##[group]Initializing the repository
+2026-12-16T13:17:14.9045467Z [command]/usr/bin/git init /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:17:15.0280942Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-16T13:17:15.0281962Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-16T13:17:15.0282728Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-16T13:17:15.0283134Z hint: call:
+2026-12-16T13:17:15.0283458Z hint:
+2026-12-16T13:17:15.0283956Z hint: 	git config --global init.defaultBranch <name>
+2026-12-16T13:17:15.0284278Z hint:
+2026-12-16T13:17:15.0284636Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-16T13:17:15.0285104Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-16T13:17:15.0285466Z hint:
+2026-12-16T13:17:15.0285776Z hint: 	git branch -m <name>
+2026-12-16T13:17:15.0286042Z hint:
+2026-12-16T13:17:15.0286413Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-16T13:17:15.0289864Z Initialized empty Git repository in /home/runner/work/AetherJanus/AetherJanus/.git/
+2026-12-16T13:17:15.0299930Z [command]/usr/bin/git remote add origin https://github.com/SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:17:15.0351586Z ##[endgroup]
+2026-12-16T13:17:15.0352123Z ##[group]Disabling automatic garbage collection
+2026-12-16T13:17:15.0353429Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-16T13:17:15.0378723Z ##[endgroup]
+2026-12-16T13:17:15.0379232Z ##[group]Setting up auth
+2026-12-16T13:17:15.0383869Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T13:17:15.0411736Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T13:17:15.2243573Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T13:17:15.2270139Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T13:17:15.2422917Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T13:17:15.2449252Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T13:17:15.2603420Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-16T13:17:15.2632677Z ##[endgroup]
+2026-12-16T13:17:15.2633319Z ##[group]Fetching the repository
+2026-12-16T13:17:15.2641652Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +dfed7674d3cfb06100383dd08489fbfee72a257e:refs/remotes/origin/research/omega-mechanical-verification
+2026-12-16T13:17:15.7394830Z From https://github.com/SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:17:15.7405609Z  * [new ref]         dfed7674d3cfb06100383dd08489fbfee72a257e -> origin/research/omega-mechanical-verification
+2026-12-16T13:17:15.7407065Z ##[endgroup]
+2026-12-16T13:17:15.7407765Z ##[group]Determining the checkout info
+2026-12-16T13:17:15.7408312Z ##[endgroup]
+2026-12-16T13:17:15.7408722Z [command]/usr/bin/git sparse-checkout disable
+2026-12-16T13:17:15.7473708Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-16T13:17:15.7499160Z ##[group]Checking out the ref
+2026-12-16T13:17:15.7502029Z [command]/usr/bin/git checkout --progress --force -B research/omega-mechanical-verification refs/remotes/origin/research/omega-mechanical-verification
+2026-12-16T13:17:15.7613403Z Switched to a new branch 'research/omega-mechanical-verification'
+2026-12-16T13:17:15.7621033Z branch 'research/omega-mechanical-verification' set up to track 'origin/research/omega-mechanical-verification'.
+2026-12-16T13:17:15.7622907Z ##[endgroup]
+2026-12-16T13:17:15.7654574Z [command]/usr/bin/git log -1 --format=%H
+2026-12-16T13:17:15.7674166Z dfed7674d3cfb06100383dd08489fbfee72a257e
+2026-12-16T13:17:15.7844763Z ##[group]Run set -euxo pipefail
+2026-12-16T13:17:15.7845141Z [36;1mset -euxo pipefail[0m
+2026-12-16T13:17:15.7845844Z [36;1mcurl --fail --location --retry 3 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst -o lean.tar.zst[0m
+2026-12-16T13:17:15.7846534Z [36;1mecho '6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe  lean.tar.zst' | sha256sum -c -[0m
+2026-12-16T13:17:15.7846985Z [36;1mtar --zstd -xf lean.tar.zst[0m
+2026-12-16T13:17:15.7847816Z [36;1mecho "$PWD/lean-4.19.0-linux/bin" >> "$GITHUB_PATH"[0m
+2026-12-16T13:17:16.3027740Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:17:16.3028081Z ##[endgroup]
+2026-12-16T13:17:16.3101733Z + curl --fail --location --retry 3 https://github.com/leanprover/lean4/releases/download/v4.19.0/lean-4.19.0-linux.tar.zst -o lean.tar.zst
+2026-12-16T13:17:16.3141817Z   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+2026-12-16T13:17:16.3142427Z                                  Dload  Upload   Total   Spent    Left  Speed
+2026-12-16T13:17:17.2561689Z 
+2026-12-16T13:17:17.2562677Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-16T13:17:17.2563231Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-16T13:17:17.2563945Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-16T13:17:17.5397132Z 
+2026-12-16T13:17:18.0827695Z  28  327M   28 92.3M    0     0  75.3M      0  0:00:04  0:00:01  0:00:03 75.3M
+2026-12-16T13:17:18.0828697Z 100  327M  100  327M    0     0   185M      0  0:00:01  0:00:01 --:--:--  433M
+2026-12-16T13:17:18.0858332Z + echo '6fe3ce97a58f44e2b3567d455b994eacec5bfe9ae7774f2a573444480ba813fe  lean.tar.zst'
+2026-12-16T13:17:18.0858993Z + sha256sum -c -
+2026-12-16T13:17:18.3076921Z lean.tar.zst: OK
+2026-12-16T13:17:18.3077745Z + tar --zstd -xf lean.tar.zst
+2026-12-16T13:17:20.2947686Z + echo /home/runner/work/AetherJanus/AetherJanus/lean-4.19.0-linux/bin
+2026-12-16T13:17:20.3043566Z ##[group]Run set -euo pipefail
+2026-12-16T13:17:20.3043999Z [36;1mset -euo pipefail[0m
+2026-12-16T13:17:20.3044345Z [36;1mmkdir -p omega-lean[0m
+2026-12-16T13:17:20.3044795Z [36;1mfor p in formal/Janus.lean formal/Rup.lean formal/ReadTrace.lean; do[0m
+2026-12-16T13:17:20.3045382Z [36;1m  if grep -En '\b(sorry|admit|axiom)\b' "$p" | grep -vE '^[0-9]+: *--'; then exit 1; fi[0m
+2026-12-16T13:17:20.3046085Z [36;1m  lean -DwarningAsError=true "$p" 2>&1 | tee "omega-lean/$(basename "$p").log"[0m
+2026-12-16T13:17:20.3046631Z [36;1m  if grep -q 'sorryAx' "omega-lean/$(basename "$p").log"; then exit 1; fi[0m
+2026-12-16T13:17:20.3047070Z [36;1mdone[0m
+2026-12-16T13:17:20.3086140Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:17:20.3086444Z ##[endgroup]
+2026-12-16T13:17:20.9113631Z 'Janus.footprint_substitution' depends on axioms: [propext]
+2026-12-16T13:17:20.9114609Z 'Janus.final_patch_correspondence' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-16T13:17:20.9115300Z 'Janus.adjacent_partition' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-16T13:17:20.9115813Z 'Janus.finite_search_sound' does not depend on any axioms
+2026-12-16T13:17:20.9116192Z 'Janus.concrete_trace_reuse' depends on axioms: [propext, Quot.sound]
+2026-12-16T13:17:20.9116607Z 'Janus.concrete_determinism' does not depend on any axioms
+2026-12-16T13:17:20.9116930Z 'Janus.concrete_progress' does not depend on any axioms
+2026-12-16T13:17:21.7693620Z 'JanusRup.rup_implication' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-16T13:17:21.7694240Z 'JanusRup.checked_unsat' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-16T13:17:21.7695125Z 'JanusRup.executable_checker_unsat' depends on axioms: [propext, Classical.choice, Quot.sound]
+2026-12-16T13:17:22.3071086Z 'JanusReadTrace.ordered_read_substitution' depends on axioms: [propext]
+2026-12-16T13:17:22.3074265Z 'JanusReadTrace.load_substitution' depends on axioms: [propext]
+2026-12-16T13:17:22.3085852Z 'JanusReadTrace.tape_substitution' depends on axioms: [propext]
+2026-12-16T13:17:22.3086314Z 'JanusReadTrace.emit_substitution' depends on axioms: [propext]
+2026-12-16T13:17:22.3271507Z ##[group]Run rustup toolchain install 1.85.1 --profile minimal
+2026-12-16T13:17:22.3271960Z [36;1mrustup toolchain install 1.85.1 --profile minimal[0m
+2026-12-16T13:17:22.3301166Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:17:22.3301439Z ##[endgroup]
+2026-12-16T13:17:23.1550687Z info: syncing channel updates for 1.85.1-x86_64-unknown-linux-gnu
+2026-12-16T13:17:23.4000886Z info: latest update on 2025-03-18 for version 1.85.1 (4eb161250 2025-03-15)
+2026-12-16T13:17:23.4001303Z info: downloading 3 components
+2026-12-16T13:17:29.9456397Z 
+2026-12-16T13:17:29.9516135Z   1.85.1-x86_64-unknown-linux-gnu installed - rustc 1.85.1 (4eb161250 2025-03-15)
+2026-12-16T13:17:29.9516455Z 
+2026-12-16T13:17:29.9622480Z ##[group]Run cargo build --release --locked -p janus-cli -p janus-cert --bins
+2026-12-16T13:17:29.9622963Z [36;1mcargo build --release --locked -p janus-cli -p janus-cert --bins[0m
+2026-12-16T13:17:29.9651879Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:17:29.9652276Z ##[endgroup]
+2026-12-16T13:17:30.0117023Z info: syncing channel updates for 1.85.1-x86_64-unknown-linux-gnu
+2026-12-16T13:17:30.1258726Z info: latest update on 2025-03-18 for version 1.85.1 (4eb161250 2025-03-15)
+2026-12-16T13:17:30.1358644Z info: downloading 2 components
+2026-12-16T13:17:30.7325278Z     Updating crates.io index
+2026-12-16T13:17:30.8510891Z  Downloading crates ...
+2026-12-16T13:17:30.8927088Z   Downloaded serde_derive v1.0.219
+2026-12-16T13:17:30.9003215Z   Downloaded block-buffer v0.10.4
+2026-12-16T13:17:30.9011403Z   Downloaded cfg-if v1.0.5
+2026-12-16T13:17:30.9042079Z   Downloaded itoa v1.0.19
+2026-12-16T13:17:30.9068416Z   Downloaded generic-array v0.14.7
+2026-12-16T13:17:30.9076953Z   Downloaded crypto-common v0.1.7
+2026-12-16T13:17:30.9082503Z   Downloaded version_check v0.9.5
+2026-12-16T13:17:30.9090113Z   Downloaded num-integer v0.1.46
+2026-12-16T13:17:30.9098990Z   Downloaded digest v0.10.7
+2026-12-16T13:17:30.9108053Z   Downloaded cpufeatures v0.2.17
+2026-12-16T13:17:30.9114598Z   Downloaded autocfg v1.5.2
+2026-12-16T13:17:30.9137794Z   Downloaded sha2 v0.10.8
+2026-12-16T13:17:30.9150215Z   Downloaded num-bigint v0.4.6
+2026-12-16T13:17:30.9178550Z   Downloaded unicode-ident v1.0.27
+2026-12-16T13:17:30.9196939Z   Downloaded serde v1.0.219
+2026-12-16T13:17:30.9217537Z   Downloaded ryu v1.0.23
+2026-12-16T13:17:30.9234513Z   Downloaded typenum v1.20.1
+2026-12-16T13:17:30.9260609Z   Downloaded memchr v2.8.4
+2026-12-16T13:17:30.9290472Z   Downloaded proc-macro2 v1.0.107
+2026-12-16T13:17:30.9307596Z   Downloaded num-traits v0.2.19
+2026-12-16T13:17:30.9321005Z   Downloaded serde_json v1.0.140
+2026-12-16T13:17:30.9360440Z   Downloaded quote v1.0.47
+2026-12-16T13:17:30.9374583Z   Downloaded syn v2.0.119
+2026-12-16T13:17:30.9553730Z    Compiling proc-macro2 v1.0.107
+2026-12-16T13:17:30.9554143Z    Compiling unicode-ident v1.0.27
+2026-12-16T13:17:30.9554502Z    Compiling quote v1.0.47
+2026-12-16T13:17:30.9555196Z    Compiling version_check v0.9.5
+2026-12-16T13:17:31.0019265Z    Compiling autocfg v1.5.2
+2026-12-16T13:17:31.1021519Z    Compiling generic-array v0.14.7
+2026-12-16T13:17:31.1874788Z    Compiling num-traits v0.2.19
+2026-12-16T13:17:31.5742243Z    Compiling typenum v1.20.1
+2026-12-16T13:17:31.5829025Z    Compiling serde v1.0.219
+2026-12-16T13:17:31.7270558Z    Compiling serde_json v1.0.140
+2026-12-16T13:17:31.8140086Z    Compiling memchr v2.8.4
+2026-12-16T13:17:32.2299142Z    Compiling syn v2.0.119
+2026-12-16T13:17:32.2629571Z    Compiling num-integer v0.1.46
+2026-12-16T13:17:32.5373079Z    Compiling block-buffer v0.10.4
+2026-12-16T13:17:32.6050732Z    Compiling crypto-common v0.1.7
+2026-12-16T13:17:32.6451788Z    Compiling num-bigint v0.4.6
+2026-12-16T13:17:32.6598711Z    Compiling digest v0.10.7
+2026-12-16T13:17:32.7829104Z    Compiling itoa v1.0.19
+2026-12-16T13:17:32.8669924Z    Compiling ryu v1.0.23
+2026-12-16T13:17:32.9349257Z    Compiling cfg-if v1.0.5
+2026-12-16T13:17:32.9548713Z    Compiling cpufeatures v0.2.17
+2026-12-16T13:17:32.9750892Z    Compiling sha2 v0.10.8
+2026-12-16T13:17:33.9089005Z    Compiling serde_derive v1.0.219
+2026-12-16T13:17:36.8052904Z    Compiling janus-exact v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-exact)
+2026-12-16T13:17:37.3523197Z    Compiling janus-ir v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-ir)
+2026-12-16T13:17:38.0815747Z    Compiling janus-ref v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-ref)
+2026-12-16T13:17:38.5379425Z    Compiling janus-cert v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-cert)
+2026-12-16T13:17:39.2539417Z    Compiling janus-store v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-store)
+2026-12-16T13:17:40.0389716Z    Compiling janus-history v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-history)
+2026-12-16T13:17:40.7489350Z    Compiling janus-vm v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-vm)
+2026-12-16T13:17:42.1165984Z    Compiling janus-cli v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-cli)
+2026-12-16T13:17:52.0702278Z     Finished `release` profile [optimized] target(s) in 21.35s
+2026-12-16T13:17:52.0831600Z ##[group]Run python3 -m pip install z3-solver==4.13.3.0
+2026-12-16T13:17:52.0832108Z [36;1mpython3 -m pip install z3-solver==4.13.3.0[0m
+2026-12-16T13:17:52.0872128Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:17:52.0872664Z ##[endgroup]
+2026-12-16T13:17:53.3360094Z Defaulting to user installation because normal site-packages is not writeable
+2026-12-16T13:17:54.5413684Z Collecting z3-solver==4.13.3.0
+2026-12-16T13:17:54.5806967Z   Downloading z3_solver-4.13.3.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl.metadata (602 bytes)
+2026-12-16T13:17:54.5920605Z Downloading z3_solver-4.13.3.0-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl (28.1 MB)
+2026-12-16T13:17:54.9288916Z    ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 28.1/28.1 MB 125.9 MB/s eta 0:00:00
+2026-12-16T13:17:55.1113943Z Installing collected packages: z3-solver
+2026-12-16T13:17:55.5159970Z Successfully installed z3-solver-4.13.3.0
+2026-12-16T13:17:55.5863831Z ##[group]Run set -euo pipefail
+2026-12-16T13:17:55.5864235Z [36;1mset -euo pipefail[0m
+2026-12-16T13:17:55.5865003Z [36;1mpython3 research/lean_rup_crosscheck.py target/release/janus target/release/janus-verify | tee omega-lean/crosscheck.log[0m
+2026-12-16T13:17:55.5905878Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:17:55.5906262Z ##[endgroup]
+2026-12-16T13:17:57.3582754Z LEAN_RUST_CROSSCHECK clauses=30 additions=3 valid=accepted mutated=rejected
+2026-12-16T13:17:57.3770922Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-16T13:17:57.3771322Z with:
+2026-12-16T13:17:57.3771554Z   name: omega-lean-regression
+2026-12-16T13:17:57.3771820Z   path: omega-lean
+2026-12-16T13:17:57.3772042Z   if-no-files-found: warn
+2026-12-16T13:17:57.3772365Z   compression-level: 6
+2026-12-16T13:17:57.3772614Z   overwrite: false
+2026-12-16T13:17:57.3772840Z   include-hidden-files: false
+2026-12-16T13:17:57.3773102Z ##[endgroup]
+2026-12-16T13:17:57.5097742Z (node:2936) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-16T13:17:57.5098614Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-16T13:17:57.5149582Z With the provided path, there will be 4 files uploaded
+2026-12-16T13:17:57.5153754Z Artifact name is valid!
+2026-12-16T13:17:57.5154384Z Root directory input is valid!
+2026-12-16T13:17:57.9304951Z Beginning upload of artifact content to blob storage
+2026-12-16T13:17:58.0169653Z (node:2936) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-16T13:17:58.3480652Z Uploaded bytes 971
+2026-12-16T13:17:58.4382193Z Finished uploading artifact content to blob storage!
+2026-12-16T13:17:58.4383711Z SHA256 digest of uploaded artifact zip is 34e079fcd8c1edaa09e62a6f95ed94c4970e87d5720ecf0b431a4c4525183291
+2026-12-16T13:17:58.4384238Z Finalizing artifact upload
+2026-12-16T13:17:58.8543901Z Artifact omega-lean-regression.zip successfully finalized. Artifact ID 17003367800
+2026-12-16T13:17:58.8545121Z Artifact omega-lean-regression has been successfully uploaded! Final size is 971 bytes. Artifact ID is 17003367800
+2026-12-16T13:17:58.8549637Z Artifact download URL: https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49805674330/artifacts/17003367800
+2026-12-16T13:17:58.8734095Z Post job cleanup.
+2026-12-16T13:17:58.9404174Z [command]/usr/bin/git version
+2026-12-16T13:17:58.9437452Z git version 2.56.1
+2026-12-16T13:17:58.9464200Z Temporarily overriding HOME='/home/runner/work/_temp/c860db8d-e021-44e4-810f-33df624d3485' before making global git config changes
+2026-12-16T13:17:58.9465439Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T13:17:58.9468049Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:17:58.9509422Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T13:17:58.9548747Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T13:17:58.9727747Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T13:17:58.9753226Z http.https://github.com/.extraheader
+2026-12-16T13:17:58.9761261Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-16T13:17:58.9792832Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T13:17:58.9995964Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T13:17:59.0024122Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T13:17:59.0332345Z Cleaning up orphan processes
+2026-12-16T13:17:59.0611377Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

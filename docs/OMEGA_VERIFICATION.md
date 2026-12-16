@@ -13,3 +13,7 @@ Run 49797511566, job 153420741185: 2 verified, 0 errors; each semantic mutation 
 ## Second increment
 
 The corrected ADD-only source passed both Omega jobs in run 49797618575. The next revision routes signed and unsigned ADD/SUB through independently implemented reference and optimized helpers. Both sets are extracted verbatim and independently verified against mathematical contracts; each function is mutation-tested. Run 49798230883 passed both jobs: 4+4 positive proofs, eight rejected mutations and strict regression. Source acacbae3867a5e6bd4d44637d53d5be0455f19a3. The reference uses standard checked arithmetic; the optimized implementation retains widening/guarded subtraction.
+
+## Typed arithmetic increment
+
+Source dfed7674d3cfb06100383dd08489fbfee72a257e passed Omega run 49805674330: 24 production helper/dispatch proofs, 24 rejected mutations, strict workspace/differential/certificate regressions and existing Lean model/RUP proofs plus executable Rust/Lean cross-check. Widened multiplication proof failed initially and was repaired with checked ghost range lemmas without changing executable code. First-stage typed dispatch is not whole-instruction refinement. See research/omega/arithmetic-dispatch-design.md and tool-compatibility.md.

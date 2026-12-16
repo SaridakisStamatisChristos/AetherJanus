@@ -63,9 +63,27 @@
             "2026-12-16T12:38:40.3623919Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
             "2026-12-16T12:38:46.4536136Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
           ]
+        },
+        {
+          "revision": "dfed7674d3cfb06100383dd08489fbfee72a257e",
+          "run": 49805674330,
+          "proof_job": 153449013817,
+          "regression_job": 153449014232,
+          "lean_job": 153449014231,
+          "artifact": 17004557657,
+          "artifact_sha256": "1ff06083947a0f2e5ddf8fdf5c3bb976e764636345e5f431d061b5f1da3998a2",
+          "positive": "13 verified, 0 errors per engine, including derived Clone; 24 actual functions",
+          "mutations": "24/24 rejected by postcondition",
+          "strict_regression": "success",
+          "lean_regression": "success; LEAN_RUST_CROSSCHECK clauses=30 additions=3 valid=accepted mutated=rejected",
+          "scope": "typed scalar arithmetic helper and operation dispatch bodies, with overflow/zero divisor classification. Signed division/remainder use vstd rust_div/rust_rem; mathematical range/Lean linkage and typed guest Instr/Value/state adapters OPEN.",
+          "regression_metrics": [
+            "2026-12-16T13:18:40.9405164Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:18:46.8222865Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ]
         }
       ],
-      "note": "Deterministic contract-only insertion of eight real Rust bodies reproduced. Charon/Aeneas and checked cross-tool composition still open."
+      "note": "Verus exact-body annotation and typed scalar dispatch reproduced; Charon full-crate extraction submitted as diagnostic. Matching Aeneas translation/Lean linkage open."
     },
     {
       "id": "M1.4",
@@ -113,9 +131,27 @@
             "2026-12-16T12:38:40.3623919Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
             "2026-12-16T12:38:46.4536136Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
           ]
+        },
+        {
+          "revision": "dfed7674d3cfb06100383dd08489fbfee72a257e",
+          "run": 49805674330,
+          "proof_job": 153449013817,
+          "regression_job": 153449014232,
+          "lean_job": 153449014231,
+          "artifact": 17004557657,
+          "artifact_sha256": "1ff06083947a0f2e5ddf8fdf5c3bb976e764636345e5f431d061b5f1da3998a2",
+          "positive": "13 verified, 0 errors per engine, including derived Clone; 24 actual functions",
+          "mutations": "24/24 rejected by postcondition",
+          "strict_regression": "success",
+          "lean_regression": "success; LEAN_RUST_CROSSCHECK clauses=30 additions=3 valid=accepted mutated=rejected",
+          "scope": "typed scalar arithmetic helper and operation dispatch bodies, with overflow/zero divisor classification. Signed division/remainder use vstd rust_div/rust_rem; mathematical range/Lean linkage and typed guest Instr/Value/state adapters OPEN.",
+          "regression_metrics": [
+            "2026-12-16T13:18:40.9405164Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:18:46.8222865Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ]
         }
       ],
-      "note": "Eight independent signed/unsigned ADD/SUB production helper bodies verified without preconditions; 8/8 mutations rejected; strict regression passed. No dispatch refinement credited."
+      "note": "24 production scalar/dispatch functions verified, 24 mutations rejected, strict and Lean regression passed. Implementation verification covers this representative boundary only."
     },
     {
       "id": "M1.5",
@@ -163,9 +199,27 @@
             "2026-12-16T12:38:40.3623919Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
             "2026-12-16T12:38:46.4536136Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
           ]
+        },
+        {
+          "revision": "dfed7674d3cfb06100383dd08489fbfee72a257e",
+          "run": 49805674330,
+          "proof_job": 153449013817,
+          "regression_job": 153449014232,
+          "lean_job": 153449014231,
+          "artifact": 17004557657,
+          "artifact_sha256": "1ff06083947a0f2e5ddf8fdf5c3bb976e764636345e5f431d061b5f1da3998a2",
+          "positive": "13 verified, 0 errors per engine, including derived Clone; 24 actual functions",
+          "mutations": "24/24 rejected by postcondition",
+          "strict_regression": "success",
+          "lean_regression": "success; LEAN_RUST_CROSSCHECK clauses=30 additions=3 valid=accepted mutated=rejected",
+          "scope": "typed scalar arithmetic helper and operation dispatch bodies, with overflow/zero divisor classification. Signed division/remainder use vstd rust_div/rust_rem; mathematical range/Lean linkage and typed guest Instr/Value/state adapters OPEN.",
+          "regression_metrics": [
+            "2026-12-16T13:18:40.9405164Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:18:46.8222865Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ]
         }
       ],
-      "note": "Pinned Verus, manifest/artifact, source checks and strict regressions passed. Full proof coverage and platform evidence remain open. Prior source 9/9 workflows including platform matrices now passed."
+      "note": "Previous 9/9 platform/regression workflows passed; current three Omega jobs passed. Full coverage denominator/independent extraction and new platform matrix open."
     },
     {
       "id": "M2.1",
@@ -249,16 +303,53 @@
             "2026-12-16T12:38:40.3623919Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
             "2026-12-16T12:38:46.4536136Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
           ]
+        },
+        {
+          "revision": "dfed7674d3cfb06100383dd08489fbfee72a257e",
+          "run": 49805674330,
+          "proof_job": 153449013817,
+          "regression_job": 153449014232,
+          "lean_job": 153449014231,
+          "artifact": 17004557657,
+          "artifact_sha256": "1ff06083947a0f2e5ddf8fdf5c3bb976e764636345e5f431d061b5f1da3998a2",
+          "positive": "13 verified, 0 errors per engine, including derived Clone; 24 actual functions",
+          "mutations": "24/24 rejected by postcondition",
+          "strict_regression": "success",
+          "lean_regression": "success; LEAN_RUST_CROSSCHECK clauses=30 additions=3 valid=accepted mutated=rejected",
+          "scope": "typed scalar arithmetic helper and operation dispatch bodies, with overflow/zero divisor classification. Signed division/remainder use vstd rust_div/rust_rem; mathematical range/Lean linkage and typed guest Instr/Value/state adapters OPEN.",
+          "regression_metrics": [
+            "2026-12-16T13:18:40.9405164Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:18:46.8222865Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ]
         }
       ],
-      "note": "Prior 8 scalar proofs retained; new typed production dispatch submitted; instruction/state adapter refinement open."
+      "note": "Signed/unsigned ADD/SUB leaf and typed dispatch proofs passed for both engines. Instr/Value and state/event adapter refinement still open."
     },
     {
       "id": "M3.3",
       "title": "Multiplication, division and remainder",
       "status": "PROOF_PENDING",
-      "evidence": [],
-      "note": "Production MUL/DIV/REM and arithmetic dispatch submitted for proof; full instruction transition open."
+      "evidence": [
+        {
+          "revision": "dfed7674d3cfb06100383dd08489fbfee72a257e",
+          "run": 49805674330,
+          "proof_job": 153449013817,
+          "regression_job": 153449014232,
+          "lean_job": 153449014231,
+          "artifact": 17004557657,
+          "artifact_sha256": "1ff06083947a0f2e5ddf8fdf5c3bb976e764636345e5f431d061b5f1da3998a2",
+          "positive": "13 verified, 0 errors per engine, including derived Clone; 24 actual functions",
+          "mutations": "24/24 rejected by postcondition",
+          "strict_regression": "success",
+          "lean_regression": "success; LEAN_RUST_CROSSCHECK clauses=30 additions=3 valid=accepted mutated=rejected",
+          "scope": "typed scalar arithmetic helper and operation dispatch bodies, with overflow/zero divisor classification. Signed division/remainder use vstd rust_div/rust_rem; mathematical range/Lean linkage and typed guest Instr/Value/state adapters OPEN.",
+          "regression_metrics": [
+            "2026-12-16T13:18:40.9405164Z CHECKED_RUP certificates=43 large_cardinality=1099511627776 mutation_rejections=3 unsupported=Unknown nonoptimal=Unknown",
+            "2026-12-16T13:18:46.8222865Z BITBLAST fixtures=102 limited=0 assignments=3221 mismatches=0 independently_verified_certificates=4"
+          ]
+        }
+      ],
+      "note": "Signed/unsigned MUL/DIV/REM and typed dispatch proved for both engines. Division/remainder contracts use pinned vstd truncating semantics and typed casts; mathematical range/Lean bridge and guest state refinement open."
     },
     {
       "id": "M3.4",

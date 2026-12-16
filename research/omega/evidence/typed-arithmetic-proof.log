@@ -1,0 +1,510 @@
+﻿2026-12-16T13:17:09.7858913Z Current runner version: '2.338.2'
+2026-12-16T13:17:09.7885161Z ##[group]Runner Image Provisioner
+2026-12-16T13:17:09.7886589Z Hosted Compute Agent
+2026-12-16T13:17:09.7887810Z Version: 20261111.635
+2026-12-16T13:17:09.7888981Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-16T13:17:09.7890470Z Build Date: 2026-11-11T01:49:01Z
+2026-12-16T13:17:09.7892094Z Worker ID: {9e2d0ae0-58bd-451f-bead-17a2b1e78adc}
+2026-12-16T13:17:09.7893470Z Region: northcentralus
+2026-12-16T13:17:09.7894734Z Cloud: Azure
+2026-12-16T13:17:09.7895717Z ##[endgroup]
+2026-12-16T13:17:09.7898047Z ##[group]Operating System
+2026-12-16T13:17:09.7899217Z Ubuntu
+2026-12-16T13:17:09.7900139Z 24.04.5
+2026-12-16T13:17:09.7901188Z LTS
+2026-12-16T13:17:09.7902344Z ##[endgroup]
+2026-12-16T13:17:09.7903370Z ##[group]Runner Image
+2026-12-16T13:17:09.7904682Z Image: ubuntu-24.04
+2026-12-16T13:17:09.7905684Z Version: 20261129.29.1
+2026-12-16T13:17:09.7908030Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-16T13:17:09.7910877Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-16T13:17:09.7913205Z ##[endgroup]
+2026-12-16T13:17:09.7915213Z ##[group]GITHUB_TOKEN Permissions
+2026-12-16T13:17:09.7918316Z Contents: read
+2026-12-16T13:17:09.7919353Z Metadata: read
+2026-12-16T13:17:09.7920411Z ##[endgroup]
+2026-12-16T13:17:09.7924365Z Secret source: Actions
+2026-12-16T13:17:09.7926634Z Cache mode: write
+2026-12-16T13:17:09.7928157Z Prepare workflow directory
+2026-12-16T13:17:09.8348586Z Prepare all required actions
+2026-12-16T13:17:09.8450271Z Getting action download info
+2026-12-16T13:17:10.2532750Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-16T13:17:10.4272014Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-16T13:17:10.6394554Z Complete job name: scalar-proof
+2026-12-16T13:17:10.7292508Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-16T13:17:10.7293733Z with:
+2026-12-16T13:17:10.7294311Z   repository: SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:17:10.7298452Z   token: ***
+2026-12-16T13:17:10.7298935Z   ssh-strict: true
+2026-12-16T13:17:10.7299429Z   ssh-user: git
+2026-12-16T13:17:10.7299921Z   persist-credentials: true
+2026-12-16T13:17:10.7300460Z   clean: true
+2026-12-16T13:17:10.7300941Z   sparse-checkout-cone-mode: true
+2026-12-16T13:17:10.7301667Z   fetch-depth: 1
+2026-12-16T13:17:10.7302162Z   fetch-tags: false
+2026-12-16T13:17:10.7302661Z   show-progress: true
+2026-12-16T13:17:10.7303155Z   lfs: false
+2026-12-16T13:17:10.7303605Z   submodules: false
+2026-12-16T13:17:10.7304106Z   set-safe-directory: true
+2026-12-16T13:17:10.7304659Z   allow-unsafe-pr-checkout: false
+2026-12-16T13:17:10.7305497Z ##[endgroup]
+2026-12-16T13:17:11.0691347Z Syncing repository: SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:17:11.0694516Z ##[group]Getting Git version info
+2026-12-16T13:17:11.0695392Z Working directory is '/home/runner/work/AetherJanus/AetherJanus'
+2026-12-16T13:17:11.0697338Z [command]/usr/bin/git version
+2026-12-16T13:17:11.0817497Z git version 2.56.1
+2026-12-16T13:17:11.0842377Z ##[endgroup]
+2026-12-16T13:17:11.0860677Z Temporarily overriding HOME='/home/runner/work/_temp/a4396b1b-b8be-4e6d-9f7e-1e927fc01dce' before making global git config changes
+2026-12-16T13:17:11.0863646Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T13:17:11.0867928Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:17:11.0935763Z Deleting the contents of '/home/runner/work/AetherJanus/AetherJanus'
+2026-12-16T13:17:11.0940886Z ##[group]Initializing the repository
+2026-12-16T13:17:11.0946539Z [command]/usr/bin/git init /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:17:11.1076832Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-16T13:17:11.1078868Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-16T13:17:11.1079949Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-16T13:17:11.1080752Z hint: call:
+2026-12-16T13:17:11.1081187Z hint:
+2026-12-16T13:17:11.1082110Z hint: 	git config --global init.defaultBranch <name>
+2026-12-16T13:17:11.1082792Z hint:
+2026-12-16T13:17:11.1083428Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-16T13:17:11.1084444Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-16T13:17:11.1085240Z hint:
+2026-12-16T13:17:11.1085695Z hint: 	git branch -m <name>
+2026-12-16T13:17:11.1086211Z hint:
+2026-12-16T13:17:11.1086890Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-16T13:17:11.1094881Z Initialized empty Git repository in /home/runner/work/AetherJanus/AetherJanus/.git/
+2026-12-16T13:17:11.1109197Z [command]/usr/bin/git remote add origin https://github.com/SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:17:11.1178698Z ##[endgroup]
+2026-12-16T13:17:11.1180449Z ##[group]Disabling automatic garbage collection
+2026-12-16T13:17:11.1183809Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-16T13:17:11.1229626Z ##[endgroup]
+2026-12-16T13:17:11.1238796Z ##[group]Setting up auth
+2026-12-16T13:17:11.1240317Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T13:17:11.1281749Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T13:17:11.1755465Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T13:17:11.1805247Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T13:17:11.2055190Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T13:17:11.2102972Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T13:17:11.2347888Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-16T13:17:11.2397292Z ##[endgroup]
+2026-12-16T13:17:11.2399004Z ##[group]Fetching the repository
+2026-12-16T13:17:11.2412297Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +dfed7674d3cfb06100383dd08489fbfee72a257e:refs/remotes/origin/research/omega-mechanical-verification
+2026-12-16T13:17:11.5294450Z From https://github.com/SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:17:11.5297631Z  * [new ref]         dfed7674d3cfb06100383dd08489fbfee72a257e -> origin/research/omega-mechanical-verification
+2026-12-16T13:17:11.5303594Z ##[endgroup]
+2026-12-16T13:17:11.5304873Z ##[group]Determining the checkout info
+2026-12-16T13:17:11.5306512Z ##[endgroup]
+2026-12-16T13:17:11.5310708Z [command]/usr/bin/git sparse-checkout disable
+2026-12-16T13:17:11.5388710Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-16T13:17:11.5439547Z ##[group]Checking out the ref
+2026-12-16T13:17:11.5443633Z [command]/usr/bin/git checkout --progress --force -B research/omega-mechanical-verification refs/remotes/origin/research/omega-mechanical-verification
+2026-12-16T13:17:11.5623425Z Switched to a new branch 'research/omega-mechanical-verification'
+2026-12-16T13:17:11.5631690Z branch 'research/omega-mechanical-verification' set up to track 'origin/research/omega-mechanical-verification'.
+2026-12-16T13:17:11.5637099Z ##[endgroup]
+2026-12-16T13:17:11.5686990Z [command]/usr/bin/git log -1 --format=%H
+2026-12-16T13:17:11.5720970Z dfed7674d3cfb06100383dd08489fbfee72a257e
+2026-12-16T13:17:11.6010513Z ##[group]Run set -euxo pipefail
+2026-12-16T13:17:11.6012111Z [36;1mset -euxo pipefail[0m
+2026-12-16T13:17:11.6013401Z [36;1mmkdir -p omega-evidence[0m
+2026-12-16T13:17:11.6016584Z [36;1mpython3 -c 'import json; p=json.load(open("research/omega/toolchain.json"))["verus"]; print(p["url"]); print(p["sha256"]); print(p["rust"])' > omega-evidence/pin.txt[0m
+2026-12-16T13:17:11.6020155Z [36;1mmapfile -t pin < omega-evidence/pin.txt[0m
+2026-12-16T13:17:11.6022232Z [36;1mcurl --fail --location --retry 3 "${pin[0]}" -o verus.zip[0m
+2026-12-16T13:17:11.6024210Z [36;1mecho "${pin[1]}  verus.zip" | sha256sum --check[0m
+2026-12-16T13:17:11.6026044Z [36;1munzip -q verus.zip -d "$RUNNER_TEMP/omega-verus"[0m
+2026-12-16T13:17:11.6028647Z [36;1mrustup toolchain install "${pin[2]}" --profile minimal --component rustc-dev --component llvm-tools[0m
+2026-12-16T13:17:11.6031513Z [36;1mecho "RUSTUP_TOOLCHAIN=${pin[2]}" >> "$GITHUB_ENV"[0m
+2026-12-16T13:17:11.6033727Z [36;1mv="$(find "$RUNNER_TEMP/omega-verus" -type f -name verus -print -quit)"[0m
+2026-12-16T13:17:11.6035764Z [36;1mtest -n "$v"[0m
+2026-12-16T13:17:11.6036956Z [36;1mecho "OMEGA_VERUS=$v" >> "$GITHUB_ENV"[0m
+2026-12-16T13:17:11.6084049Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:17:11.6085279Z ##[endgroup]
+2026-12-16T13:17:11.6182502Z + mkdir -p omega-evidence
+2026-12-16T13:17:11.6198009Z + python3 -c 'import json; p=json.load(open("research/omega/toolchain.json"))["verus"]; print(p["url"]); print(p["sha256"]); print(p["rust"])'
+2026-12-16T13:17:11.6418772Z + mapfile -t pin
+2026-12-16T13:17:11.6422689Z + curl --fail --location --retry 3 https://github.com/verus-lang/verus/releases/download/release/0.2026.12.13.c2ee748/verus-0.2026.12.13.c2ee748-x86-linux.zip -o verus.zip
+2026-12-16T13:17:11.6506947Z   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+2026-12-16T13:17:11.6510090Z                                  Dload  Upload   Total   Spent    Left  Speed
+2026-12-16T13:17:11.6511725Z 
+2026-12-16T13:17:12.4980623Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-16T13:17:12.4983548Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-16T13:17:12.4986387Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-16T13:17:12.6985180Z 
+2026-12-16T13:17:12.6987057Z 100 38.4M  100 38.4M    0     0  36.7M      0  0:00:01  0:00:01 --:--:-- 36.7M
+2026-12-16T13:17:12.7028878Z + echo '89abcab3d7c28414c3f6b8a438e67a5d1f45d4432e67a6f565130be60d76e865  verus.zip'
+2026-12-16T13:17:12.7032351Z + sha256sum --check
+2026-12-16T13:17:12.7343721Z verus.zip: OK
+2026-12-16T13:17:12.7347594Z + unzip -q verus.zip -d /home/runner/work/_temp/omega-verus
+2026-12-16T13:17:13.6997401Z + rustup toolchain install 1.100.1 --profile minimal --component rustc-dev --component llvm-tools
+2026-12-16T13:17:13.8468813Z info: syncing channel updates for 1.100.1-x86_64-unknown-linux-gnu
+2026-12-16T13:17:14.1146490Z info: latest update on 2026-11-27 for version 1.100.1 (20ddd0171 2026-11-25)
+2026-12-16T13:17:14.1147398Z info: downloading 5 components
+2026-12-16T13:17:32.3004319Z 
+2026-12-16T13:17:32.3071634Z   1.100.1-x86_64-unknown-linux-gnu installed - rustc 1.100.1 (20ddd0171 2026-11-25)
+2026-12-16T13:17:32.3072630Z 
+2026-12-16T13:17:32.3335738Z + echo RUSTUP_TOOLCHAIN=1.100.1
+2026-12-16T13:17:32.3339938Z ++ find /home/runner/work/_temp/omega-verus -type f -name verus -print -quit
+2026-12-16T13:17:32.3356375Z + v=/home/runner/work/_temp/omega-verus/verus-x86-linux/verus
+2026-12-16T13:17:32.3357128Z + test -n /home/runner/work/_temp/omega-verus/verus-x86-linux/verus
+2026-12-16T13:17:32.3357667Z + echo OMEGA_VERUS=/home/runner/work/_temp/omega-verus/verus-x86-linux/verus
+2026-12-16T13:17:32.3413706Z ##[group]Run set -euxo pipefail
+2026-12-16T13:17:32.3414074Z [36;1mset -euxo pipefail[0m
+2026-12-16T13:17:32.3414462Z [36;1m"$OMEGA_VERUS" --version | tee omega-evidence/verus-version.txt[0m
+2026-12-16T13:17:32.3414979Z [36;1mrustc -Vv | tee omega-evidence/rustc-version.txt[0m
+2026-12-16T13:17:32.3415773Z [36;1mpython3 research/omega/verify_production.py --verus "$OMEGA_VERUS" --out omega-evidence[0m
+2026-12-16T13:17:32.3459771Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:17:32.3460066Z env:
+2026-12-16T13:17:32.3460290Z   RUSTUP_TOOLCHAIN: 1.100.1
+2026-12-16T13:17:32.3460689Z   OMEGA_VERUS: /home/runner/work/_temp/omega-verus/verus-x86-linux/verus
+2026-12-16T13:17:32.3461120Z ##[endgroup]
+2026-12-16T13:17:32.3525957Z + /home/runner/work/_temp/omega-verus/verus-x86-linux/verus --version
+2026-12-16T13:17:32.3526851Z + tee omega-evidence/verus-version.txt
+2026-12-16T13:17:32.3706665Z Verus
+2026-12-16T13:17:32.3785294Z   Version: 0.2026.12.13.c2ee748
+2026-12-16T13:17:32.3786020Z   Profile: release
+2026-12-16T13:17:32.3786298Z   Platform: linux_x86_64
+2026-12-16T13:17:32.3786850Z   Toolchain: 1.100.1-x86_64-unknown-linux-gnu (overridden by environment variable RUSTUP_TOOLCHAIN)
+2026-12-16T13:17:32.3787360Z 
+2026-12-16T13:17:32.3787873Z + rustc -Vv
+2026-12-16T13:17:32.3788386Z + tee omega-evidence/rustc-version.txt
+2026-12-16T13:17:32.3826565Z rustc 1.100.1 (20ddd0171 2026-11-25)
+2026-12-16T13:17:32.3827036Z binary: rustc
+2026-12-16T13:17:32.3827508Z commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+2026-12-16T13:17:32.3827908Z commit-date: 2026-11-25
+2026-12-16T13:17:32.3828202Z host: x86_64-unknown-linux-gnu
+2026-12-16T13:17:32.3828634Z release: 1.100.1
+2026-12-16T13:17:32.3829402Z LLVM version: 23.1.5
+2026-12-16T13:17:32.3838531Z + python3 research/omega/verify_production.py --verus /home/runner/work/_temp/omega-verus/verus-x86-linux/verus --out omega-evidence
+2026-12-16T13:17:52.2445000Z verification results:: 13 verified, 0 errors
+2026-12-16T13:17:52.2445814Z error: postcondition not satisfied
+2026-12-16T13:17:52.2446974Z   --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/optimized_mutant_checked_add_u64.rs:80:13
+2026-12-16T13:17:52.2447850Z    |
+2026-12-16T13:17:52.2448247Z 80 |     ensures out == spec_add_u64(a, b),
+2026-12-16T13:17:52.2448833Z    |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2449344Z 81 | {
+2026-12-16T13:17:52.2449664Z 82 |     Some(a)
+2026-12-16T13:17:52.2450121Z    |     ------- at the end of the function body
+2026-12-16T13:17:52.2450517Z 
+2026-12-16T13:17:52.2450769Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2451298Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2451942Z 
+2026-12-16T13:17:52.2452156Z error: postcondition not satisfied
+2026-12-16T13:17:52.2453007Z   --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/optimized_mutant_checked_add_i64.rs:91:13
+2026-12-16T13:17:52.2453836Z    |
+2026-12-16T13:17:52.2454195Z 91 |     ensures out == spec_add_i64(a, b),
+2026-12-16T13:17:52.2454730Z    |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2455248Z 92 | {
+2026-12-16T13:17:52.2455558Z 93 |     Some(a)
+2026-12-16T13:17:52.2455942Z    |     ------- at the end of the function body
+2026-12-16T13:17:52.2456300Z 
+2026-12-16T13:17:52.2456524Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2457022Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2457329Z 
+2026-12-16T13:17:52.2457496Z error: postcondition not satisfied
+2026-12-16T13:17:52.2458351Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/optimized_mutant_checked_sub_u64.rs:102:13
+2026-12-16T13:17:52.2459180Z     |
+2026-12-16T13:17:52.2459534Z 102 |     ensures out == spec_sub_u64(a, b),
+2026-12-16T13:17:52.2460054Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2460575Z 103 | {
+2026-12-16T13:17:52.2460866Z 104 |     Some(a)
+2026-12-16T13:17:52.2461640Z     |     ------- at the end of the function body
+2026-12-16T13:17:52.2461902Z 
+2026-12-16T13:17:52.2462047Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2462448Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2462772Z 
+2026-12-16T13:17:52.2462881Z error: postcondition not satisfied
+2026-12-16T13:17:52.2463596Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/optimized_mutant_checked_sub_i64.rs:112:13
+2026-12-16T13:17:52.2464112Z     |
+2026-12-16T13:17:52.2464337Z 112 |     ensures out == spec_sub_i64(a, b),
+2026-12-16T13:17:52.2464660Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2464959Z 113 | {
+2026-12-16T13:17:52.2465137Z 114 |     Some(a)
+2026-12-16T13:17:52.2465362Z     |     ------- at the end of the function body
+2026-12-16T13:17:52.2465569Z 
+2026-12-16T13:17:52.2465690Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2465990Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2466181Z 
+2026-12-16T13:17:52.2466290Z error: postcondition not satisfied
+2026-12-16T13:17:52.2466789Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/optimized_mutant_checked_mul_u64.rs:123:13
+2026-12-16T13:17:52.2467273Z     |
+2026-12-16T13:17:52.2467479Z 123 |     ensures out == spec_mul_u64(a, b),
+2026-12-16T13:17:52.2467810Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2468103Z 124 | {
+2026-12-16T13:17:52.2468274Z 125 |     Some(a)
+2026-12-16T13:17:52.2468492Z     |     ------- at the end of the function body
+2026-12-16T13:17:52.2468693Z 
+2026-12-16T13:17:52.2468802Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2469094Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2469278Z 
+2026-12-16T13:17:52.2469380Z error: postcondition not satisfied
+2026-12-16T13:17:52.2469856Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/optimized_mutant_checked_mul_i64.rs:139:13
+2026-12-16T13:17:52.2470338Z     |
+2026-12-16T13:17:52.2470544Z 139 |     ensures out == spec_mul_i64(a, b),
+2026-12-16T13:17:52.2470851Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2471136Z 140 | {
+2026-12-16T13:17:52.2471307Z 141 |     Some(a)
+2026-12-16T13:17:52.2471823Z     |     ------- at the end of the function body
+2026-12-16T13:17:52.2472053Z 
+2026-12-16T13:17:52.2472178Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2472484Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2472671Z 
+2026-12-16T13:17:52.2472775Z error: postcondition not satisfied
+2026-12-16T13:17:52.2473262Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/optimized_mutant_checked_div_u64.rs:173:13
+2026-12-16T13:17:52.2473740Z     |
+2026-12-16T13:17:52.2473939Z 173 |     ensures out == spec_div_u64(a, b),
+2026-12-16T13:17:52.2474265Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2474608Z 174 | {
+2026-12-16T13:17:52.2474783Z 175 |     Some(a)
+2026-12-16T13:17:52.2475018Z     |     ------- at the end of the function body
+2026-12-16T13:17:52.2475210Z 
+2026-12-16T13:17:52.2475332Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2475622Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2475799Z 
+2026-12-16T13:17:52.2475910Z error: postcondition not satisfied
+2026-12-16T13:17:52.2476380Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/optimized_mutant_checked_div_i64.rs:183:13
+2026-12-16T13:17:52.2476852Z     |
+2026-12-16T13:17:52.2477050Z 183 |     ensures out == spec_div_i64(a, b),
+2026-12-16T13:17:52.2477354Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2477640Z 184 | {
+2026-12-16T13:17:52.2477817Z 185 |     Some(a)
+2026-12-16T13:17:52.2478034Z     |     ------- at the end of the function body
+2026-12-16T13:17:52.2478226Z 
+2026-12-16T13:17:52.2478359Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2478670Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2478847Z 
+2026-12-16T13:17:52.2479115Z error: postcondition not satisfied
+2026-12-16T13:17:52.2479594Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/optimized_mutant_checked_rem_u64.rs:193:13
+2026-12-16T13:17:52.2480070Z     |
+2026-12-16T13:17:52.2480269Z 193 |     ensures out == spec_rem_u64(a, b),
+2026-12-16T13:17:52.2480695Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2480993Z 194 | {
+2026-12-16T13:17:52.2481169Z 195 |     Some(a)
+2026-12-16T13:17:52.2481570Z     |     ------- at the end of the function body
+2026-12-16T13:17:52.2481824Z 
+2026-12-16T13:17:52.2481956Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2482259Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2482442Z 
+2026-12-16T13:17:52.2482543Z error: postcondition not satisfied
+2026-12-16T13:17:52.2483015Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/optimized_mutant_checked_rem_i64.rs:203:13
+2026-12-16T13:17:52.2483489Z     |
+2026-12-16T13:17:52.2483689Z 203 |     ensures out == spec_rem_i64(a, b),
+2026-12-16T13:17:52.2483998Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2484288Z 204 | {
+2026-12-16T13:17:52.2484459Z 205 |     Some(a)
+2026-12-16T13:17:52.2484672Z     |     ------- at the end of the function body
+2026-12-16T13:17:52.2484870Z 
+2026-12-16T13:17:52.2485029Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2485318Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2485500Z 
+2026-12-16T13:17:52.2485599Z error: postcondition not satisfied
+2026-12-16T13:17:52.2486383Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/optimized_mutant_arithmetic_u64.rs:213:13
+2026-12-16T13:17:52.2487083Z     |
+2026-12-16T13:17:52.2487536Z 213 |     ensures out == spec_arithmetic_u64(op, a, b),
+2026-12-16T13:17:52.2488000Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2488312Z 214 | {
+2026-12-16T13:17:52.2488485Z 215 |     Ok(a)
+2026-12-16T13:17:52.2488710Z     |     ----- at the end of the function body
+2026-12-16T13:17:52.2488909Z 
+2026-12-16T13:17:52.2489037Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2489331Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2489521Z 
+2026-12-16T13:17:52.2489618Z error: postcondition not satisfied
+2026-12-16T13:17:52.2490096Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/optimized_mutant_arithmetic_i64.rs:235:13
+2026-12-16T13:17:52.2490581Z     |
+2026-12-16T13:17:52.2490806Z 235 |     ensures out == spec_arithmetic_i64(op, a, b),
+2026-12-16T13:17:52.2491148Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2491753Z 236 | {
+2026-12-16T13:17:52.2491960Z 237 |     Ok(a)
+2026-12-16T13:17:52.2492182Z     |     ----- at the end of the function body
+2026-12-16T13:17:52.2492377Z 
+2026-12-16T13:17:52.2492501Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2492800Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2492985Z 
+2026-12-16T13:17:52.2493090Z verification results:: 13 verified, 0 errors
+2026-12-16T13:17:52.2493375Z error: postcondition not satisfied
+2026-12-16T13:17:52.2493842Z   --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/reference_mutant_checked_add_u64.rs:80:13
+2026-12-16T13:17:52.2494321Z    |
+2026-12-16T13:17:52.2494522Z 80 |     ensures out == spec_add_u64(a, b),
+2026-12-16T13:17:52.2494830Z    |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2495124Z 81 | {
+2026-12-16T13:17:52.2495301Z 82 |     Some(a)
+2026-12-16T13:17:52.2495523Z    |     ------- at the end of the function body
+2026-12-16T13:17:52.2495717Z 
+2026-12-16T13:17:52.2495831Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2496122Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2496311Z 
+2026-12-16T13:17:52.2496409Z error: postcondition not satisfied
+2026-12-16T13:17:52.2497054Z   --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/reference_mutant_checked_add_i64.rs:86:13
+2026-12-16T13:17:52.2497540Z    |
+2026-12-16T13:17:52.2497736Z 86 |     ensures out == spec_add_i64(a, b),
+2026-12-16T13:17:52.2498043Z    |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2498457Z 87 | {
+2026-12-16T13:17:52.2498628Z 88 |     Some(a)
+2026-12-16T13:17:52.2498848Z    |     ------- at the end of the function body
+2026-12-16T13:17:52.2499048Z 
+2026-12-16T13:17:52.2499160Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2499455Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2499639Z 
+2026-12-16T13:17:52.2499736Z error: postcondition not satisfied
+2026-12-16T13:17:52.2500210Z   --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/reference_mutant_checked_sub_u64.rs:92:13
+2026-12-16T13:17:52.2500686Z    |
+2026-12-16T13:17:52.2500883Z 92 |     ensures out == spec_sub_u64(a, b),
+2026-12-16T13:17:52.2501198Z    |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2501737Z 93 | {
+2026-12-16T13:17:52.2501920Z 94 |     Some(a)
+2026-12-16T13:17:52.2502143Z    |     ------- at the end of the function body
+2026-12-16T13:17:52.2502345Z 
+2026-12-16T13:17:52.2502460Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2502760Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2502944Z 
+2026-12-16T13:17:52.2503038Z error: postcondition not satisfied
+2026-12-16T13:17:52.2503519Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/reference_mutant_checked_sub_i64.rs:98:13
+2026-12-16T13:17:52.2503993Z     |
+2026-12-16T13:17:52.2504193Z  98 |     ensures out == spec_sub_i64(a, b),
+2026-12-16T13:17:52.2504499Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2504792Z  99 | {
+2026-12-16T13:17:52.2504965Z 100 |     Some(a)
+2026-12-16T13:17:52.2505189Z     |     ------- at the end of the function body
+2026-12-16T13:17:52.2505391Z 
+2026-12-16T13:17:52.2505507Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2505795Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2505978Z 
+2026-12-16T13:17:52.2506075Z error: postcondition not satisfied
+2026-12-16T13:17:52.2506549Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/reference_mutant_checked_mul_u64.rs:104:13
+2026-12-16T13:17:52.2507026Z     |
+2026-12-16T13:17:52.2507232Z 104 |     ensures out == spec_mul_u64(a, b),
+2026-12-16T13:17:52.2507683Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2507979Z 105 | {
+2026-12-16T13:17:52.2508148Z 106 |     Some(a)
+2026-12-16T13:17:52.2508419Z     |     ------- at the end of the function body
+2026-12-16T13:17:52.2508776Z 
+2026-12-16T13:17:52.2508952Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2509248Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2509431Z 
+2026-12-16T13:17:52.2509533Z error: postcondition not satisfied
+2026-12-16T13:17:52.2510011Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/reference_mutant_checked_mul_i64.rs:110:13
+2026-12-16T13:17:52.2510484Z     |
+2026-12-16T13:17:52.2510682Z 110 |     ensures out == spec_mul_i64(a, b),
+2026-12-16T13:17:52.2510983Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2511275Z 111 | {
+2026-12-16T13:17:52.2511664Z 112 |     Some(a)
+2026-12-16T13:17:52.2511960Z     |     ------- at the end of the function body
+2026-12-16T13:17:52.2512165Z 
+2026-12-16T13:17:52.2512277Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2512573Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2512747Z 
+2026-12-16T13:17:52.2512849Z error: postcondition not satisfied
+2026-12-16T13:17:52.2513316Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/reference_mutant_checked_div_u64.rs:116:13
+2026-12-16T13:17:52.2513784Z     |
+2026-12-16T13:17:52.2513982Z 116 |     ensures out == spec_div_u64(a, b),
+2026-12-16T13:17:52.2514447Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2514904Z 117 | {
+2026-12-16T13:17:52.2515206Z 118 |     Some(a)
+2026-12-16T13:17:52.2515582Z     |     ------- at the end of the function body
+2026-12-16T13:17:52.2515932Z 
+2026-12-16T13:17:52.2516194Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2516951Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2517217Z 
+2026-12-16T13:17:52.2517328Z error: postcondition not satisfied
+2026-12-16T13:17:52.2518157Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/reference_mutant_checked_div_i64.rs:122:13
+2026-12-16T13:17:52.2518656Z     |
+2026-12-16T13:17:52.2518868Z 122 |     ensures out == spec_div_i64(a, b),
+2026-12-16T13:17:52.2519178Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:52.2519469Z 123 | {
+2026-12-16T13:17:52.2519641Z 124 |     Some(a)
+2026-12-16T13:17:52.2519860Z     |     ------- at the end of the function body
+2026-12-16T13:17:52.2520063Z 
+2026-12-16T13:17:52.2520193Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:52.2520490Z error: aborting due to 1 previous error
+2026-12-16T13:17:52.2520673Z 
+2026-12-16T13:17:55.6658950Z error: postcondition not satisfied
+2026-12-16T13:17:55.6659799Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/reference_mutant_checked_rem_u64.rs:128:13
+2026-12-16T13:17:55.6660637Z     |
+2026-12-16T13:17:55.6660971Z 128 |     ensures out == spec_rem_u64(a, b),
+2026-12-16T13:17:55.6661659Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:55.6662141Z 129 | {
+2026-12-16T13:17:55.6662422Z 130 |     Some(a)
+2026-12-16T13:17:55.6662751Z     |     ------- at the end of the function body
+2026-12-16T13:17:55.6663090Z 
+2026-12-16T13:17:55.6663347Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:55.6663846Z error: aborting due to 1 previous error
+2026-12-16T13:17:55.6664171Z 
+2026-12-16T13:17:55.6664344Z error: postcondition not satisfied
+2026-12-16T13:17:55.6665210Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/reference_mutant_checked_rem_i64.rs:134:13
+2026-12-16T13:17:55.6665875Z     |
+2026-12-16T13:17:55.6666097Z 134 |     ensures out == spec_rem_i64(a, b),
+2026-12-16T13:17:55.6666447Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:55.6666798Z 135 | {
+2026-12-16T13:17:55.6666990Z 136 |     Some(a)
+2026-12-16T13:17:55.6667227Z     |     ------- at the end of the function body
+2026-12-16T13:17:55.6667438Z 
+2026-12-16T13:17:55.6667582Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:55.6667899Z error: aborting due to 1 previous error
+2026-12-16T13:17:55.6668100Z 
+2026-12-16T13:17:55.6668205Z error: postcondition not satisfied
+2026-12-16T13:17:55.6668725Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/reference_mutant_arithmetic_u64.rs:140:13
+2026-12-16T13:17:55.6669243Z     |
+2026-12-16T13:17:55.6669484Z 140 |     ensures out == spec_arithmetic_u64(op, a, b),
+2026-12-16T13:17:55.6669871Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:55.6670211Z 141 | {
+2026-12-16T13:17:55.6670396Z 142 |     Ok(a)
+2026-12-16T13:17:55.6670624Z     |     ----- at the end of the function body
+2026-12-16T13:17:55.6670829Z 
+2026-12-16T13:17:55.6670960Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:55.6671274Z error: aborting due to 1 previous error
+2026-12-16T13:17:55.6671749Z 
+2026-12-16T13:17:55.6671865Z error: postcondition not satisfied
+2026-12-16T13:17:55.6672398Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/reference_mutant_arithmetic_i64.rs:162:13
+2026-12-16T13:17:55.6672895Z     |
+2026-12-16T13:17:55.6673134Z 162 |     ensures out == spec_arithmetic_i64(op, a, b),
+2026-12-16T13:17:55.6673488Z     |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ failed this postcondition
+2026-12-16T13:17:55.6673794Z 163 | {
+2026-12-16T13:17:55.6673970Z 164 |     Ok(a)
+2026-12-16T13:17:55.6674185Z     |     ----- at the end of the function body
+2026-12-16T13:17:55.6674652Z 
+2026-12-16T13:17:55.6674788Z verification results:: 12 verified, 1 errors
+2026-12-16T13:17:55.6675084Z error: aborting due to 1 previous error
+2026-12-16T13:17:55.6675274Z 
+2026-12-16T13:17:55.6675472Z OMEGA production scalar/dispatch proofs and 24 semantic mutations checked
+2026-12-16T13:17:55.6792726Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-16T13:17:55.6793157Z with:
+2026-12-16T13:17:55.6793365Z   name: omega-scalar-proof
+2026-12-16T13:17:55.6793618Z   path: omega-evidence
+2026-12-16T13:17:55.6793850Z   if-no-files-found: warn
+2026-12-16T13:17:55.6794091Z   compression-level: 6
+2026-12-16T13:17:55.6794307Z   overwrite: false
+2026-12-16T13:17:55.6794524Z   include-hidden-files: false
+2026-12-16T13:17:55.6794756Z env:
+2026-12-16T13:17:55.6794948Z   RUSTUP_TOOLCHAIN: 1.100.1
+2026-12-16T13:17:55.6795287Z   OMEGA_VERUS: /home/runner/work/_temp/omega-verus/verus-x86-linux/verus
+2026-12-16T13:17:55.6795655Z ##[endgroup]
+2026-12-16T13:17:55.8521846Z (node:2875) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-16T13:17:55.8522633Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-16T13:17:55.8696765Z With the provided path, there will be 56 files uploaded
+2026-12-16T13:17:55.8703984Z Artifact name is valid!
+2026-12-16T13:17:55.8704466Z Root directory input is valid!
+2026-12-16T13:17:56.1294300Z Beginning upload of artifact content to blob storage
+2026-12-16T13:17:56.2063699Z (node:2875) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-16T13:17:56.3767258Z Uploaded bytes 44249
+2026-12-16T13:17:56.4164498Z Finished uploading artifact content to blob storage!
+2026-12-16T13:17:56.4165904Z SHA256 digest of uploaded artifact zip is 1ff06083947a0f2e5ddf8fdf5c3bb976e764636345e5f431d061b5f1da3998a2
+2026-12-16T13:17:56.4168187Z Finalizing artifact upload
+2026-12-16T13:17:56.7570479Z Artifact omega-scalar-proof.zip successfully finalized. Artifact ID 17004557657
+2026-12-16T13:17:56.7572171Z Artifact omega-scalar-proof has been successfully uploaded! Final size is 44249 bytes. Artifact ID is 17004557657
+2026-12-16T13:17:56.7578630Z Artifact download URL: https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49805674330/artifacts/17004557657
+2026-12-16T13:17:56.7818490Z Post job cleanup.
+2026-12-16T13:17:56.8720340Z [command]/usr/bin/git version
+2026-12-16T13:17:56.8767464Z git version 2.56.1
+2026-12-16T13:17:56.8805641Z Temporarily overriding HOME='/home/runner/work/_temp/db7d0380-5c96-468c-94a4-d2d896d7cb86' before making global git config changes
+2026-12-16T13:17:56.8807144Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T13:17:56.8810618Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:17:56.8854836Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T13:17:56.8892530Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T13:17:56.9169948Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T13:17:56.9212867Z http.https://github.com/.extraheader
+2026-12-16T13:17:56.9217542Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-16T13:17:56.9263707Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T13:17:56.9526987Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T13:17:56.9572362Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T13:17:56.9992891Z Cleaning up orphan processes
+2026-12-16T13:17:57.0386004Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

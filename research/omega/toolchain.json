@@ -14,5 +14,30 @@
   "actions": {
     "checkout": "11d5960a326750d5838078e36cf38b85af677262",
     "upload_artifact": "ea165f8d65b6e75b540449e92b4886f43607fa02"
+  },
+  "compatibility_candidates": {
+    "charon_probe": {
+      "tag": "nightly-2026.12.15",
+      "source_commit": "a6031c2cc17e5e9612bcaa7257c715e2d3d49a61",
+      "url": "https://github.com/AeneasVerif/charon/releases/download/nightly-2026.12.15/charon-linux-x86_64.tar.gz",
+      "sha256": "d194a74c61dc853043d6f848cf93c39b3ad60739dc6b9d3e430744abb7d5a681",
+      "rust": "nightly-2026-11-25",
+      "status": "extraction diagnostic, not Aeneas-compatible pin"
+    },
+    "aeneas": {
+      "tag": "nightly-2026.12.16-ab0f217",
+      "source_commit": "ab0f2177190919e93e9ad19ede397c239ab229eb",
+      "required_charon": "bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9",
+      "lean": "4.36.0",
+      "url": "https://github.com/AeneasVerif/aeneas/releases/download/nightly-2026.12.16-ab0f217/aeneas-linux-x86_64.tar.gz",
+      "sha256": "dd4ca1e43f2a84225f413acf977bae5f101f0d7e5f250b62d6edf582a035b862",
+      "status": "not installed; exact matching Charon must be built or obtained"
+    },
+    "kani": {
+      "tag": "kani-0.68.0",
+      "url": "https://github.com/model-checking/kani/releases/download/kani-0.68.0/kani-0.68.0-x86_64-unknown-linux-gnu.tar.gz",
+      "sha256": "32e2b484d73ede0bbf64a2cf0879c4259422497d8aec4ee67d448de9ae7843d3",
+      "status": "not installed; use for bounded falsification when needed"
+    }
   }
 }

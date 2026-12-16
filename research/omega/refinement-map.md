@@ -16,3 +16,5 @@
 Initial inventory is not a full per-function audit. Existing historical formal models remain untouched.
 
 Structural inventory fetched from all 23 production/native Rust source files at the baseline. Observed boundaries: Arc/BTreeMap/BTreeSet storage and aliasing, exact num_bigint/num_integer contracts, AtomicBool/thread parallel cancellation, serde/sha2 canonical encoding, RUP i32 literals and budget accounting, symbolic circuit sharing, native PyO3/CLI I/O. Per-function semantic/feature compatibility audit remains open.
+
+Both actual fixed_width.rs files now contain machine-verified typed arithmetic dispatch and signed/unsigned ADD/SUB/MUL/DIV/REM. Reference uses checked primitives; optimized uses independent operators. Actual janus-ref Instr mapping and both Value/Fault adapters are not deductively verified. The extraction probe targets the whole actual janus-ref and janus-vm library crates, not only isolated scalar snippets; any unsupported constructs/opaque definitions remain recorded.
