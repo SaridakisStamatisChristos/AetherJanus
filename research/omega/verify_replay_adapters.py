@@ -243,6 +243,8 @@ proof fn trie_suffix_split(a: u32, b: u32, depth: u32)
         assert((((a << depth) as u32) == ((b << depth) as u32)) ==
             (((a & 1u32) == 1u32) == ((b & 1u32) == 1u32)))
             by(bit_vector) requires depth == 31 {}
+        assert(((a >> bit) as u32) == a) by(bit_vector) requires bit == 0 {}
+        assert(((b >> bit) as u32) == b) by(bit_vector) requires bit == 0 {}
         assert(trie_route(a,depth) == ((a & 1u32) == 1u32));
         assert(trie_route(b,depth) == ((b & 1u32) == 1u32));
     } else {
@@ -395,6 +397,8 @@ def verify_trie(args, out, manifest, save):
     proof {
         assert forall |query: u32| #[trigger] trie_read(next,query,0) ==
             (if key == query { value } else { trie_read(original,query,0) }) by {
+            assert(((key << 0u32) as u32) == key) by(bit_vector);
+            assert(((query << 0u32) as u32) == query) by(bit_vector);
             assert(trie_same_suffix(key,query,0) == (key == query));
         }
     }""")
@@ -407,7 +411,7 @@ def verify_trie(args, out, manifest, save):
     generated = ("use std::sync::Arc;\nuse vstd::prelude::*;\nverus! {\n"
                  + declaration + TRIE_SPECS + branch + lookup + clone_link + change + publish + "\n}\n")
     qualify(args, out, manifest, save, "trie-structural", generated,
-            ["trie_lookup", "trie_clone_link", "trie_change", "trie_replace_root"], 7,
+            ["trie_lookup", "trie_clone_link", "trie_change", "trie_replace_root"], 11,
             {"trie_lookup": ("trie_lookup(left, key, depth + 1)", "trie_lookup(right, key, depth + 1)"),
              "trie_clone_link": ("Some(Arc::clone(node))", "None"),
              "trie_change": ("if !right {", "if right {"),
@@ -506,3 +510,107 @@ def verify_recorder_bridge(args, out, manifest, save, summary_specs):
         raise SystemExit("recorder bridge proof failed or count drift (expected 6)")
     ev["positive"] = "PASS"
     save()
+
+
+MATERIALIZATION_SPECS = """
+spec fn dense_values<T>(root: Link<T>, depth: u32) -> Seq<T>
+    decreases 32int - depth as int,
+{
+    match root {
+        None => Seq::empty(),
+        Some(node) => match *node {
+            Node::Leaf(value) if depth == 32 => seq![value],
+            Node::Branch(a,b) if depth < 32 =>
+                dense_values(a,((depth as int + 1) as u32)) +
+                dense_values(b,((depth as int + 1) as u32)),
+            _ => Seq::empty(),
+        },
+    }
+}
+
+spec fn sparse_overlay<T>(root: Link<T>, prefix: u32, depth: u32, initial: Map<u32,T>) -> Map<u32,T>
+    decreases 32int - depth as int,
+{
+    match root {
+        None => initial,
+        Some(node) => match *node {
+            Node::Leaf(value) if depth == 32 => initial.insert(prefix,value),
+            Node::Branch(a,b) if depth < 32 =>
+                sparse_overlay(b, (prefix | (1u32 << ((31 - depth) as u32))) as u32,
+                    ((depth as int + 1) as u32),
+                    sparse_overlay(a,prefix,((depth as int + 1) as u32),initial)),
+            _ => initial,
+        },
+    }
+}
+"""
+
+
+def verify_materialization(args, out, manifest, save):
+    source = (ROOT / STORE).read_text()
+    for token in ("trie_append_dense(&self.registers.root, 0, &mut s.registers)",
+                  "trie_insert_sparse(&self.heap.root, 0, 0, &mut s.heap)",
+                  "trie_append_dense(&self.output.root, 0, &mut s.output)"):
+        if source.count(token) != 1:
+            raise ValueError(f"materialization caller drift: {token}")
+    start = source.index("type Link<T> =")
+    end = source.index("#[derive(Clone)]\nstruct Trie", start)
+    declaration = source[start:end]
+    # Reuse actual well-formedness spec without unrelated suffix proof.
+    wf_start = TRIE_SPECS.index("spec fn trie_wf<")
+    wf_end = TRIE_SPECS.index("spec fn trie_read<", wf_start)
+    wf = TRIE_SPECS[wf_start:wf_end]
+    sig, body = split_function(source, "right_prefix")
+    sig = sig.replace(" -> u32", " -> (out: u32)")
+    right = emit(sig, body, """    requires bit < 32,
+    ensures out == ((key | (1u32 << bit)) as u32),""")
+    sig, body = split_function(source, "trie_append_dense")
+    body = replace_once(body, "                out.push(copied);", """
+                proof {
+                    assert(vstd::pervasive::cloned(*value,copied));
+                    assert(copied == *value);
+                }
+                out.push(copied);""")
+    # Keep a checked sequence associativity witness around the actual recursion.
+    body = replace_once(body, "                trie_append_dense(left, depth + 1, out);\n                trie_append_dense(right, depth + 1, out);", """
+                let ghost initial = out@;
+                trie_append_dense(left, depth + 1, out);
+                trie_append_dense(right, depth + 1, out);
+                proof {
+                    let a = dense_values(*left,((depth as int + 1) as u32));
+                    let b = dense_values(*right,((depth as int + 1) as u32));
+                    assert((initial + a) + b =~= initial + (a + b));
+                }""")
+    dense = emit(sig, body, """
+    requires depth <= 32, trie_wf(*root,depth), obeys_clone_eq::<T>(),
+    ensures final(out)@ == old(out)@ + dense_values(*root,depth),
+    decreases 32int - depth as int,
+""")
+    sig, body = split_function(source, "trie_insert_sparse")
+    body = replace_once(body, "                out.insert(prefix, copied);", """
+                proof {
+                    assert(vstd::pervasive::cloned(*value,copied));
+                    assert(copied == *value);
+                }
+                out.insert(prefix, copied);""")
+    sparse = emit(sig, body, """
+    requires depth <= 32, trie_wf(*root,depth), obeys_clone_eq::<T>(),
+        obeys_cmp::<u32>(), obeys_cmp_concrete_eq::<u32>(),
+        borrowed_key_ordering_matches::<u32,u32>(), btree_map_inv(old(out)),
+    ensures btree_map_inv(final(out)),
+        final(out)@ == sparse_overlay(*root,prefix,depth,old(out)@),
+    decreases 32int - depth as int,
+""")
+    generated = ("""use std::sync::Arc;
+use std::collections::BTreeMap;
+use vstd::prelude::*;
+use vstd::laws_cmp::{obeys_cmp, obeys_cmp_concrete_eq};
+use vstd::pervasive::obeys_clone_eq;
+use vstd::std_specs::btree::{btree_map_inv, borrowed_key_ordering_matches};
+verus! {
+broadcast use vstd::std_specs::btree::group_btree_axioms;
+""" + declaration + wf + MATERIALIZATION_SPECS + right + dense + sparse + "\n}\n")
+    qualify(args, out, manifest, save, "trie-materialization", generated,
+            ["trie_append_dense", "trie_insert_sparse"], 4,
+            {"trie_append_dense": ("trie_append_dense(right, depth + 1, out);", "let _ = right;"),
+             "trie_insert_sparse": ("out.insert(prefix, copied);", "let _ = copied;")})

@@ -122,6 +122,43 @@ fn trie_replace_root<T>(root: &mut Link<T>, key: u32, value: Option<T>) -> usize
     allocated
 }
 
+// Materialization traverses the actual immutable roots in key order.
+fn trie_append_dense<T: Clone>(root: &Link<T>, depth: u32, out: &mut Vec<T>) {
+    if let Some(node) = root {
+        match &**node {
+            Node::Leaf(value) if depth == 32 => {
+                let copied = value.clone();
+                out.push(copied);
+            }
+            Node::Branch(left, right) if depth < 32 => {
+                trie_append_dense(left, depth + 1, out);
+                trie_append_dense(right, depth + 1, out);
+            }
+            _ => {}
+        }
+    }
+}
+
+fn trie_insert_sparse<T: Clone>(
+    root: &Link<T>,
+    prefix: u32,
+    depth: u32,
+    out: &mut BTreeMap<u32, T>,
+) {
+    if let Some(node) = root {
+        match &**node {
+            Node::Leaf(value) => {
+                let copied = value.clone();
+                out.insert(prefix, copied);
+            }
+            Node::Branch(left, right) => {
+                trie_insert_sparse(left, prefix, depth + 1, out);
+                trie_insert_sparse(right, right_prefix(prefix, 31 - depth), depth + 1, out);
+            }
+        }
+    }
+}
+
 impl<T: Clone + Eq + Payload> Trie<T> {
     fn get(&self, key: u32) -> Option<T> {
         trie_lookup(&self.root, key, 0).cloned()
@@ -334,11 +371,9 @@ impl PersistentState {
         let mut s = self.meta.clone();
         s.registers.reserve(self.register_len as usize);
         s.output.reserve(self.output_len as usize);
-        self.registers.each(|_, v| s.registers.push(v));
-        self.heap.each(|i, v| {
-            s.heap.insert(i, v);
-        });
-        self.output.each(|_, v| s.output.push(v));
+        trie_append_dense(&self.registers.root, 0, &mut s.registers);
+        trie_insert_sparse(&self.heap.root, 0, 0, &mut s.heap);
+        trie_append_dense(&self.output.root, 0, &mut s.output);
         s
     }
     pub fn derive(&self, next: &State) -> Result<(Self, usize), StoreError> {
