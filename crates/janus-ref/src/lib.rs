@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 use janus_ir::decode::{DecodeError, Reader};
-use janus_ir::{sha256, Instr, Value, VerifiedProgram};
+use janus_ir::{exact, sha256, Instr, Value, VerifiedProgram, EXACT_LIMITS, EXACT_VERSION};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -27,7 +27,7 @@ pub enum Status {
     AssertFailed,
     FuelExhausted,
 }
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 pub struct Item {
     pub channel: u32,
     pub value: Value,
@@ -105,10 +105,12 @@ pub struct Machine {
 }
 impl Machine {
     pub fn new(program: VerifiedProgram, tape: Vec<Item>) -> Result<Self, Error> {
-        if tape.len() > MAX_TAPE {
+        if tape.len() > MAX_TAPE || tape.iter().any(|t| !t.value.within_guest_limits()) || tape.iter().map(|t|t.value.dynamic_bytes()).sum::<usize>() > HISTORY_BYTES {
             return Err(Error::Limit);
         }
+        if program.program().format != EXACT_VERSION && tape.iter().any(|t|t.value.ty().is_exact()) { return Err(Error::InvalidInitial); }
         let bytes = encode_tape(&tape);
+        if bytes.len() > janus_ir::decode::MAX_BINARY { return Err(Error::Limit); }
         Ok(Self {
             program,
             tape,
@@ -136,15 +138,15 @@ impl Machine {
             || registers
                 .iter()
                 .zip(&p.registers)
-                .any(|(v, t)| v.ty() != *t)
+                .any(|(v, t)| v.ty() != *t || !v.within_guest_limits())
             || heap
                 .iter()
-                .any(|(k, v)| *k >= p.heap.capacity || v.ty() != p.heap.ty)
+                .any(|(k, v)| *k >= p.heap.capacity || v.ty() != p.heap.ty || !v.within_guest_limits())
         {
             return Err(Error::InvalidInitial);
         }
         heap.retain(|_, v| *v != p.heap.default);
-        Ok(State {
+        let state = State {
             program_digest: self.program.digest(),
             tape_digest: self.tape_digest,
             pc: 0,
@@ -159,7 +161,9 @@ impl Machine {
             } else {
                 Status::Running
             },
-        })
+        };
+        self.validate(&state)?;
+        Ok(state)
     }
     /// Initialize a controlled execution root.
     pub fn start(
@@ -204,7 +208,7 @@ impl Machine {
             || s.output.len() > MAX_OUTPUT
             || s.output
                 .iter()
-                .any(|o| p.channels.get(o.channel as usize).map(|c| c.ty) != Some(o.value.ty()))
+                .any(|o| p.channels.get(o.channel as usize).map(|c| c.ty) != Some(o.value.ty()) || !o.value.within_guest_limits())
             || s.fuel > MAX_FUEL
             || s.step.checked_add(s.fuel).is_none()
             || (s.status == Status::Running && s.fuel == 0)
@@ -213,6 +217,7 @@ impl Machine {
         {
             return Err(Error::Invariant);
         }
+        if s.dynamic_bytes() > 32 * 1024 * 1024 { return Err(Error::Limit); }
         Ok(())
     }
     /// Typed intervention: never changes metadata or mutates a retained state.
@@ -226,7 +231,8 @@ impl Machine {
         }
         let p = self.program.program();
         let mut seen = std::collections::BTreeSet::new();
-        for &(l, v) in edits {
+        for (l, v) in edits {
+            let l = *l;
             if !seen.insert(l) {
                 return Err(Error::InvalidInitial);
             }
@@ -235,24 +241,25 @@ impl Machine {
                 Location::Heap(i) => i < p.heap.capacity && v.ty() == p.heap.ty,
                 Location::Cursor => false,
             };
-            if !valid {
+            if !valid || !v.within_guest_limits() {
                 return Err(Error::InvalidInitial);
             }
         }
         let mut n = s.clone();
         for &(l, v) in edits {
             match l {
-                Location::Register(i) => n.registers[i as usize] = v,
+                Location::Register(i) => n.registers[i as usize] = v.clone(),
                 Location::Heap(i) => {
-                    if v == p.heap.default {
+                    if v == &p.heap.default {
                         n.heap.remove(&i);
                     } else {
-                        n.heap.insert(i, v);
+                        n.heap.insert(i, v.clone());
                     }
                 }
                 Location::Cursor => return Err(Error::InvalidInitial),
             }
         }
+        self.validate(&n)?;
         Ok(n)
     }
     /// Structural import, not a proof that a state is reachable. History/archive verification
@@ -347,20 +354,20 @@ impl Machine {
         macro_rules! read {
             ($r:expr) => {{
                 let r = $r;
-                let v = s.registers[r as usize];
-                e.reads.push((Location::Register(r), v));
+                let v = s.registers[r as usize].clone();
+                e.reads.push((Location::Register(r), v.clone()));
                 v
             }};
         }
         macro_rules! write {
             ($r:expr,$v:expr) => {{
                 let v = $v;
-                n.registers[$r as usize] = v;
+                n.registers[$r as usize] = v.clone();
                 e.writes.push((Location::Register($r), v));
             }};
         }
         use Instr::*;
-        match *i {
+        match i.clone() {
             Nop { .. } => {}
             Const { dst, value } => write!(dst, value),
             Mov { dst, src } => {
@@ -380,12 +387,11 @@ impl Machine {
                 }
             }
             Neg { dst, src } => {
-                let Value::I64(v) = read!(src) else {
-                    return Err(Error::Invariant);
-                };
-                match v.checked_neg() {
-                    Some(x) => write!(dst, Value::I64(x)),
-                    None => status = Status::Fault(Fault::Overflow),
+                match read!(src) {
+                    Value::I64(v) => match v.checked_neg() { Some(x)=>write!(dst,Value::I64(x)), None=>status=Status::Fault(Fault::Overflow) },
+                    Value::Bigint(v)=>write!(dst,Value::Bigint(v.neg(EXACT_LIMITS).map_err(exact_error)?)),
+                    Value::Rational(v)=>write!(dst,Value::Rational(v.neg(EXACT_LIMITS).map_err(exact_error)?)),
+                    _=>return Err(Error::Invariant),
                 }
             }
             And { dst, lhs, rhs } | Or { dst, lhs, rhs } | Xor { dst, lhs, rhs } => {
@@ -413,6 +419,7 @@ impl Machine {
                     Value::Bool(x) => Value::Bool(!x),
                     Value::I64(x) => Value::I64(!x),
                     Value::U64(x) => Value::U64(!x),
+                    _ => return Err(Error::Invariant),
                 };
                 write!(dst, v);
             }
@@ -441,12 +448,7 @@ impl Machine {
             | Ge { dst, lhs, rhs } => {
                 let a = read!(lhs);
                 let b = read!(rhs);
-                let cmp = match (a, b) {
-                    (Value::I64(a), Value::I64(b)) => a.cmp(&b),
-                    (Value::U64(a), Value::U64(b)) => a.cmp(&b),
-                    (Value::Bool(a), Value::Bool(b)) => a.cmp(&b),
-                    _ => return Err(Error::Invariant),
-                };
+                let cmp = a.compare(&b).map_err(exact_error)?;
                 let v = match i {
                     Eq { .. } => cmp.is_eq(),
                     Ne { .. } => !cmp.is_eq(),
@@ -473,8 +475,8 @@ impl Machine {
                     status = Status::Fault(Fault::Address);
                 } else {
                     let a = a as u32;
-                    let v = s.heap.get(&a).copied().unwrap_or(p.heap.default);
-                    e.reads.push((Location::Heap(a), v));
+                    let v = s.heap.get(&a).cloned().unwrap_or_else(||p.heap.default.clone());
+                    e.reads.push((Location::Heap(a), v.clone()));
                     write!(dst, v);
                 }
             }
@@ -490,7 +492,7 @@ impl Machine {
                     if v == p.heap.default {
                         n.heap.remove(&a);
                     } else {
-                        n.heap.insert(a, v);
+                        n.heap.insert(a, v.clone());
                     }
                     e.writes.push((Location::Heap(a), v));
                 }
@@ -506,7 +508,7 @@ impl Machine {
                         status = Status::Fault(Fault::TapeMismatch)
                     }
                     Some(t) => {
-                        write!(dst, t.value);
+                        write!(dst, t.value.clone());
                         n.cursor += 1;
                         e.writes.push((Location::Cursor, Value::U64(n.cursor)));
                     }
@@ -518,7 +520,7 @@ impl Machine {
                     return Err(Error::Limit);
                 }
                 let t = Item { channel, value: v };
-                n.output.push(t);
+                n.output.push(t.clone());
                 e.emitted = Some(t);
             }
             Jmp { target } => next_pc = target,
@@ -551,6 +553,7 @@ impl Machine {
             status
         };
         e.status = n.status;
+        if n.dynamic_bytes() > 32 * 1024 * 1024 { return Err(Error::Limit); }
         Ok((n, e))
     }
     pub fn run(&self, initial: State) -> Result<Trace, Error> {
@@ -571,7 +574,7 @@ impl Machine {
     ) -> Result<(Trace, Option<Error>), Error> {
         self.validate(&initial)?;
         fn size(s: &State) -> usize {
-            128 + s.registers.len() * 32 + s.heap.len() * 64 + s.output.len() * 32
+            128 + s.registers.len() * 32 + s.heap.len() * 64 + s.output.len() * 32 + s.dynamic_bytes()
         }
         let mut used = size(&initial);
         if used > budget {
@@ -586,7 +589,7 @@ impl Machine {
                 Ok(x) => x,
                 Err(e) => return Ok((t, Some(e))),
             };
-            used = match used.checked_add(size(&n) + 128 + (e.reads.len() + e.writes.len()) * 32) {
+            used = match used.checked_add(size(&n) + 128 + (e.reads.len() + e.writes.len()) * 32 + e.reads.iter().chain(&e.writes).map(|(_,v)|v.dynamic_bytes()).sum::<usize>() + e.emitted.as_ref().map_or(0, |i|i.value.dynamic_bytes())) {
                 Some(x) if x <= budget => x,
                 _ => return Ok((t, Some(Error::Limit))),
             };
@@ -595,6 +598,13 @@ impl Machine {
         }
         Ok((t, None))
     }
+}
+fn exact_error(e: exact::Error) -> Error { if e == exact::Error::Limit { Error::Limit } else { Error::Invariant } }
+fn exact_op(i:&Instr)->Result<exact::Op,Error>{
+    Ok(match i{ Instr::Add{..}=>exact::Op::Add, Instr::Sub{..}=>exact::Op::Sub, Instr::Mul{..}=>exact::Op::Mul, Instr::Div{..}=>exact::Op::Div, Instr::Rem{..}=>exact::Op::Rem,_=>return Err(Error::Invariant)})
+}
+fn exact_result<T>(r:Result<T,exact::Error>,wrap:impl FnOnce(T)->Value)->Result<Result<Value,Fault>,Error>{
+    match r { Ok(v)=>Ok(Ok(wrap(v))), Err(exact::Error::DivideByZero)=>Ok(Err(Fault::DivideByZero)), Err(e)=>Err(exact_error(e)) }
 }
 fn arithmetic(i: &Instr, a: Value, b: Value) -> Result<Result<Value, Fault>, Error> {
     macro_rules! checked {
@@ -617,17 +627,20 @@ fn arithmetic(i: &Instr, a: Value, b: Value) -> Result<Result<Value, Fault>, Err
     Ok(match (a, b) {
         (Value::I64(a), Value::I64(b)) => checked!(a, b, Value::I64),
         (Value::U64(a), Value::U64(b)) => checked!(a, b, Value::U64),
+        (Value::Bigint(a),Value::Bigint(b))=>return exact_result(a.binary(&b,exact_op(i)?,EXACT_LIMITS),Value::Bigint),
+        (Value::Rational(a),Value::Rational(b))=>return exact_result(a.binary(&b,exact_op(i)?,exact::Path::Reference,EXACT_LIMITS),Value::Rational),
         _ => return Err(Error::Invariant),
     })
 }
 
 impl Item {
-    fn encode(self, b: &mut Vec<u8>) {
+    fn encode(&self, b: &mut Vec<u8>) {
         b.extend(self.channel.to_be_bytes());
         self.value.encode(b);
     }
 }
 impl State {
+    pub fn dynamic_bytes(&self)->usize { self.registers.iter().chain(self.heap.values()).chain(self.output.iter().map(|i|&i.value)).map(Value::dynamic_bytes).sum() }
     pub fn context(&self) -> ([u8; 32], [u8; 32]) {
         (self.program_digest, self.tape_digest)
     }
@@ -679,7 +692,7 @@ impl State {
 pub fn encode_tape(tape: &[Item]) -> Vec<u8> {
     let mut b = b"janus:tape:v1\0".to_vec();
     b.extend((tape.len() as u64).to_be_bytes());
-    for &item in tape {
+    for item in tape {
         item.encode(&mut b);
     }
     b
