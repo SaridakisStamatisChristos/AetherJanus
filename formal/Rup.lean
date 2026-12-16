@@ -204,6 +204,33 @@ structure Wire where
   proof : List ProofRow
   deriving Lean.FromJson, Lean.ToJson
 
+-- Simple signed-literal interchange with the Rust certificate checker.
+structure RawUnit where
+  clause : List Int
+  literal : Int
+  deriving Lean.FromJson, Lean.ToJson
+
+structure RawRow where
+  clause : List Int
+  units : List RawUnit
+  conflictClause : List Int
+  deriving Lean.FromJson, Lean.ToJson
+
+structure RawWire where
+  formula : List (List Int)
+  proof : List RawRow
+  deriving Lean.FromJson, Lean.ToJson
+
+def decodeLit (x : Int) : Lit := (x.natAbs, x > 0)
+
+def decodeClause (c : List Int) : Clause := c.map decodeLit
+
+def RawWire.decode (w : RawWire) : Wire :=
+  ⟨w.formula.map decodeClause, w.proof.map fun r =>
+    ⟨decodeClause r.clause,
+      ⟨r.units.map (fun h => ⟨decodeClause h.clause, decodeLit h.literal⟩),
+        .clause (decodeClause r.conflictClause)⟩⟩⟩
+
 -- Tiny executable sanity fixture, checked in the kernel.
 def sampleFormula : Formula := [[(0,true)],[(0,false)]]
 def sampleProof : List ProofRow :=
@@ -224,9 +251,10 @@ def main (args : List String) : IO UInt32 := do
     return 0
   | [path] =>
     let input ← IO.FS.readFile path
-    match Lean.Json.parse input >>= Lean.fromJson? (α := JanusRup.Wire) with
+    match Lean.Json.parse input >>= Lean.fromJson? (α := JanusRup.RawWire) with
     | .error msg => IO.eprintln msg; return 2
-    | .ok wire =>
+    | .ok raw =>
+      let wire := raw.decode
       if JanusRup.checkProof wire.formula wire.proof then
         IO.println "LEAN_RUP_VERIFIED"; return 0
       else
