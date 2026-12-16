@@ -139,18 +139,22 @@ proof fn expansion_failure_sticky<S,T,E,X>(
 
 CORE_THEOREMS = """
 
+spec fn register_entry<T>(before:Seq<T>, after:Seq<T>, forward:bool) -> Seq<T> {
+    if forward { before } else { after }
+}
+
 proof fn register_diff_prefix<T>(before:Seq<T>, after:Seq<T>, n:int, forward:bool)
     requires before.len() == after.len(), 0 <= n <= before.len(),
     ensures
-        reg_fold(if forward { before } else { after },reg_diff(before,after,n),forward).0,
+        reg_fold(register_entry(before,after,forward),reg_diff(before,after,n),forward).0,
         forall |i:int| 0 <= i < before.len() ==>
-            #[trigger] reg_fold(if forward { before } else { after },reg_diff(before,after,n),forward).1[i]
+            #[trigger] reg_fold(register_entry(before,after,forward),reg_diff(before,after,n),forward).1[i]
                 == if i < n { if forward { after[i] } else { before[i] } }
                    else { if forward { before[i] } else { after[i] } },
-        reg_fold(if forward { before } else { after },reg_diff(before,after,n),forward).1.len() == before.len(),
+        reg_fold(register_entry(before,after,forward),reg_diff(before,after,n),forward).1.len() == before.len(),
     decreases n,
 {
-    let entry = if forward { before } else { after };
+    let entry = register_entry(before,after,forward);
     if n > 0 {
         register_diff_prefix(before,after,n-1,forward);
         let prior = reg_diff(before,after,n-1);
@@ -166,7 +170,7 @@ proof fn register_diff_prefix<T>(before:Seq<T>, after:Seq<T>, n:int, forward:boo
                 (true,previous.update(n-1,if forward { after[n-1] } else { before[n-1] })));
         }
         assert forall |i:int| 0 <= i < before.len() implies
-            reg_fold(entry,reg_diff(before,after,n),forward).1[i] ==
+            #[trigger] reg_fold(entry,reg_diff(before,after,n),forward).1[i] ==
                 if i < n { if forward { after[i] } else { before[i] } }
                 else { entry[i] } by {
             if i == n-1 {} else { assert(previous[i] == if i < n-1 {
