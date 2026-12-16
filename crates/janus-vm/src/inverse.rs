@@ -876,30 +876,29 @@ pub fn solve_parallel(
                         for i in lo..hi {
                             let choices = p.choices_at(rank + i as u128)?;
                             let key = p.bound(&choices)?;
-                            let (mut evaluation, mut replay_steps) = if let Some((e, root)) =
-                                &mut opt
-                            {
-                                let result = optimized_eval_cancellable(
-                                    p,
-                                    e,
-                                    root,
-                                    &choices,
-                                    limits.max_guest_steps,
-                                    Some(cancel),
-                                )?;
-                                (result, 0)
-                            } else {
-                                (
-                                    reference_eval_cancellable(
+                            let (mut evaluation, mut replay_steps) =
+                                if let Some((e, root)) = &mut opt {
+                                    let result = optimized_eval_cancellable(
                                         p,
-                                        &m,
+                                        e,
+                                        root,
                                         &choices,
                                         limits.max_guest_steps,
                                         Some(cancel),
-                                    )?,
-                                    0,
-                                )
-                            };
+                                    )?;
+                                    (result, 0)
+                                } else {
+                                    (
+                                        reference_eval_cancellable(
+                                            p,
+                                            &m,
+                                            &choices,
+                                            limits.max_guest_steps,
+                                            Some(cancel),
+                                        )?,
+                                        0,
+                                    )
+                                };
                             if opt.is_some() && matches!(evaluation.outcome, Outcome::Goal { .. }) {
                                 let checked = reference_eval_cancellable(
                                     p,
