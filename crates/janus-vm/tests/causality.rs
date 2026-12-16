@@ -330,7 +330,7 @@ fn actual_ancestry_and_all_history_backends() {
     let a = d.root_branch();
     let shared = d.step(a).unwrap();
     let b = d.fork(a, shared).unwrap();
-    d.intervene(b, &[edit]).unwrap();
+    d.intervene(b, std::slice::from_ref(&edit)).unwrap();
     d.step(b).unwrap();
     d.step(b).unwrap();
     d.step(a).unwrap();
