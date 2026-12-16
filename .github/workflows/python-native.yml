@@ -1,0 +1,37 @@
+name: Optional native Python
+on:
+  push:
+    branches: [feature/counterfactual-kernel]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+      - run: cargo generate-lockfile --manifest-path bindings/python-native/Cargo.toml
+      - name: Export dependency lock
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          raw=pathlib.Path('bindings/python-native/Cargo.lock').read_text()
+          for i in range(0,len(raw),1000):
+              print('JANUS_LOCK '+json.dumps([i//1000,raw[i:i+1000]]))
+          print('JANUS_LOCK_END '+str(len(raw)))
+          PY
+      - run: cargo build --locked --manifest-path bindings/python-native/Cargo.toml
+      - name: Install local extension and test
+        env:
+          JANUS_NATIVE: '1'
+        run: |
+          python3 - <<'PY'
+          import pathlib, shutil, sysconfig
+          src=pathlib.Path('bindings/python-native/target/debug/lib_aetherjanus_native.so')
+          shutil.copyfile(src,pathlib.Path('python') / ('_aetherjanus_native'+sysconfig.get_config_var('EXT_SUFFIX')))
+          PY
+          python3 -m unittest discover -s python -v
+      - run: cargo clippy --locked --manifest-path bindings/python-native/Cargo.toml --all-targets -- -D warnings
