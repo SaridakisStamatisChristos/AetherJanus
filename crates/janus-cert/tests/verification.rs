@@ -424,3 +424,103 @@ fn prefix_intervention_and_large_exact_cost() {
         Verdict::Verified(_)
     ));
 }
+
+#[test]
+fn streamed_large_partition_and_standalone_binary() {
+    use std::{fs, io::BufReader, process::Command, time::Instant};
+    let mut src = String::new();
+    for i in 0..12 {
+        src.push_str(&format!(".reg r{i} i64\n"));
+    }
+    src.push_str(".heap i64 0 0\nhalt");
+    let m = Machine::new(assembly::compile(&src).unwrap(), vec![]).unwrap();
+    let root = m.initial(None, BTreeMap::new(), 1).unwrap();
+    let b = Binding {
+        program: m.program().canonical_bytes(),
+        tape: encode_tape(m.tape()),
+        initial: root.canonical_bytes(),
+        anchor: root.canonical_bytes(),
+        manifest: Manifest {
+            prefix: vec![],
+            domains: (0..12)
+                .map(|i| Domain {
+                    step: 0,
+                    target: L::Register(i),
+                    choices: vec![
+                        Choice::NoChange,
+                        Choice::Set {
+                            value: V::I64(1),
+                            cost: 1,
+                        },
+                    ],
+                })
+                .collect(),
+            allowed: vec![Status::Halted],
+            goal: vec![Expr::Bool(false)],
+        },
+    };
+    let path = std::env::temp_dir().join(format!("janus-cert-stream-{}.bin", std::process::id()));
+    let file = fs::File::create(&path).unwrap();
+    let begin = Instant::now();
+    let mut writer = Writer::new(
+        std::io::BufWriter::new(file),
+        &b,
+        &Header {
+            claim: Claim::Infeasible,
+            witness: None,
+        },
+    )
+    .unwrap();
+    for rank in 0..4096u32 {
+        let prefix: Vec<_> = (0..12).rev().map(|j| (rank >> j) & 1).collect();
+        let assignments: Vec<_> = prefix
+            .iter()
+            .enumerate()
+            .filter(|(_, &v)| v == 1)
+            .map(|(i, _)| (L::Register(i as u32), V::I64(1)))
+            .collect();
+        let s = if assignments.is_empty() {
+            root.clone()
+        } else {
+            m.intervene(&root, &assignments).unwrap()
+        };
+        let end = m.step(&s).unwrap().0;
+        writer
+            .record(&Record {
+                prefix,
+                bound: Key {
+                    cost: u128::from(rank.count_ones()),
+                    rank: u128::from(rank),
+                },
+                leaf: Leaf::Evaluated(Outcome::Rejected {
+                    digest: end.digest(),
+                    status: end.status,
+                }),
+            })
+            .unwrap();
+    }
+    drop(writer.finish().unwrap());
+    let generation_ns = begin.elapsed().as_nanos();
+    let bytes = fs::metadata(&path).unwrap().len();
+    let begin = Instant::now();
+    let result = verify(
+        BufReader::new(fs::File::open(&path).unwrap()),
+        Limits::default(),
+        Some(&b),
+    );
+    let verification_ns = begin.elapsed().as_nanos();
+    let output = Command::new(env!("CARGO_BIN_EXE_janus-verify"))
+        .arg(&path)
+        .output()
+        .unwrap();
+    fs::remove_file(&path).unwrap();
+    let Verdict::Verified(v) = result else {
+        panic!("streamed certificate rejected");
+    };
+    assert_eq!(v.records, 4096);
+    assert_eq!(v.evaluated, 4096);
+    assert_eq!(v.guest_steps, 4096);
+    assert!(output.status.success());
+    assert!(String::from_utf8_lossy(&output.stdout).contains("verified Infeasible"));
+    println!("I5 records=4096 bytes={bytes} generation_ns={generation_ns} verification_ns={verification_ns}");
+}
