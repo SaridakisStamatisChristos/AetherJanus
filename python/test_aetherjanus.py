@@ -14,7 +14,7 @@ class NativeClientTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        self.cli = Client(os.environ["JANUS_BIN"], timeout=60)
+        self.cli = Client(native=True) if os.environ.get("JANUS_NATIVE") == "1" else Client(os.environ["JANUS_BIN"], timeout=60)
         self.program = ROOT / "examples" / "assertion.json"
 
     def test_roundtrip_fork_recovery(self):
