@@ -1,0 +1,273 @@
+﻿2026-12-16T13:43:26.3102438Z Current runner version: '2.338.2'
+2026-12-16T13:43:26.3119411Z ##[group]Runner Image Provisioner
+2026-12-16T13:43:26.3120100Z Hosted Compute Agent
+2026-12-16T13:43:26.3120521Z Version: 20261111.635
+2026-12-16T13:43:26.3121008Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-16T13:43:26.3121547Z Build Date: 2026-11-11T01:49:01Z
+2026-12-16T13:43:26.3122322Z Worker ID: {6d968a77-18d7-4cad-a898-d7da9ba61788}
+2026-12-16T13:43:26.3122846Z Region: us-west-2
+2026-12-16T13:43:26.3123242Z Cloud: AWS
+2026-12-16T13:43:26.3123625Z ##[endgroup]
+2026-12-16T13:43:26.3124674Z ##[group]Operating System
+2026-12-16T13:43:26.3125115Z Ubuntu
+2026-12-16T13:43:26.3125468Z 24.04.5
+2026-12-16T13:43:26.3125853Z LTS
+2026-12-16T13:43:26.3126259Z ##[endgroup]
+2026-12-16T13:43:26.3126656Z ##[group]Runner Image
+2026-12-16T13:43:26.3127119Z Image: ubuntu-24.04
+2026-12-16T13:43:26.3127511Z Version: 20261129.29.1
+2026-12-16T13:43:26.3128472Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-16T13:43:26.3129630Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-16T13:43:26.3130312Z ##[endgroup]
+2026-12-16T13:43:26.3131157Z ##[group]GITHUB_TOKEN Permissions
+2026-12-16T13:43:26.3133042Z Contents: read
+2026-12-16T13:43:26.3133442Z Metadata: read
+2026-12-16T13:43:26.3133987Z ##[endgroup]
+2026-12-16T13:43:26.3135538Z Secret source: Actions
+2026-12-16T13:43:26.3136441Z Cache mode: write
+2026-12-16T13:43:26.3136936Z Prepare workflow directory
+2026-12-16T13:43:26.3362042Z Prepare all required actions
+2026-12-16T13:43:26.3412167Z Getting action download info
+2026-12-16T13:43:26.8070200Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-16T13:43:27.8625319Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-16T13:43:28.1730612Z Complete job name: scalar-proof
+2026-12-16T13:43:28.2301706Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-16T13:43:28.2302728Z with:
+2026-12-16T13:43:28.2303063Z   repository: SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:43:28.2305275Z   token: ***
+2026-12-16T13:43:28.2305549Z   ssh-strict: true
+2026-12-16T13:43:28.2305818Z   ssh-user: git
+2026-12-16T13:43:28.2306106Z   persist-credentials: true
+2026-12-16T13:43:28.2306394Z   clean: true
+2026-12-16T13:43:28.2306661Z   sparse-checkout-cone-mode: true
+2026-12-16T13:43:28.2307027Z   fetch-depth: 1
+2026-12-16T13:43:28.2307299Z   fetch-tags: false
+2026-12-16T13:43:28.2307582Z   show-progress: true
+2026-12-16T13:43:28.2307859Z   lfs: false
+2026-12-16T13:43:28.2308112Z   submodules: false
+2026-12-16T13:43:28.2308413Z   set-safe-directory: true
+2026-12-16T13:43:28.2308712Z   allow-unsafe-pr-checkout: false
+2026-12-16T13:43:28.2309126Z ##[endgroup]
+2026-12-16T13:43:29.7696832Z Syncing repository: SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:43:29.7698629Z ##[group]Getting Git version info
+2026-12-16T13:43:29.7699070Z Working directory is '/home/runner/work/AetherJanus/AetherJanus'
+2026-12-16T13:43:29.7699849Z [command]/usr/bin/git version
+2026-12-16T13:43:29.9167245Z git version 2.56.1
+2026-12-16T13:43:29.9181621Z ##[endgroup]
+2026-12-16T13:43:29.9191678Z Temporarily overriding HOME='/home/runner/work/_temp/a510b8e2-6877-4e95-9045-fc6b77b286fb' before making global git config changes
+2026-12-16T13:43:29.9192733Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T13:43:29.9195859Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:43:29.9242657Z Deleting the contents of '/home/runner/work/AetherJanus/AetherJanus'
+2026-12-16T13:43:29.9245290Z ##[group]Initializing the repository
+2026-12-16T13:43:29.9248248Z [command]/usr/bin/git init /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:43:30.0530098Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-16T13:43:30.0531086Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-16T13:43:30.0531731Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-16T13:43:30.0532365Z hint: call:
+2026-12-16T13:43:30.0532690Z hint:
+2026-12-16T13:43:30.0533058Z hint: 	git config --global init.defaultBranch <name>
+2026-12-16T13:43:30.0533369Z hint:
+2026-12-16T13:43:30.0533816Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-16T13:43:30.0534303Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-16T13:43:30.0534692Z hint:
+2026-12-16T13:43:30.0534991Z hint: 	git branch -m <name>
+2026-12-16T13:43:30.0535269Z hint:
+2026-12-16T13:43:30.0535681Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-16T13:43:30.0538761Z Initialized empty Git repository in /home/runner/work/AetherJanus/AetherJanus/.git/
+2026-12-16T13:43:30.0549268Z [command]/usr/bin/git remote add origin https://github.com/SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:43:30.0594055Z ##[endgroup]
+2026-12-16T13:43:30.0594636Z ##[group]Disabling automatic garbage collection
+2026-12-16T13:43:30.0596587Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-16T13:43:30.0620312Z ##[endgroup]
+2026-12-16T13:43:30.0620968Z ##[group]Setting up auth
+2026-12-16T13:43:30.0625727Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T13:43:30.0652301Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T13:43:30.3967221Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T13:43:30.3991803Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T13:43:30.4140351Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T13:43:30.4164202Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T13:43:30.4312143Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-16T13:43:30.4338009Z ##[endgroup]
+2026-12-16T13:43:30.4338693Z ##[group]Fetching the repository
+2026-12-16T13:43:30.4347529Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +b33a900a78eb136a8fba2ba23fd87fda61eb14c9:refs/remotes/origin/research/omega-mechanical-verification
+2026-12-16T13:43:30.9595356Z From https://github.com/SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:43:30.9596216Z  * [new ref]         b33a900a78eb136a8fba2ba23fd87fda61eb14c9 -> origin/research/omega-mechanical-verification
+2026-12-16T13:43:30.9620503Z ##[endgroup]
+2026-12-16T13:43:30.9621100Z ##[group]Determining the checkout info
+2026-12-16T13:43:30.9621630Z ##[endgroup]
+2026-12-16T13:43:30.9622131Z [command]/usr/bin/git sparse-checkout disable
+2026-12-16T13:43:30.9662907Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-16T13:43:30.9678699Z ##[group]Checking out the ref
+2026-12-16T13:43:30.9689747Z [command]/usr/bin/git checkout --progress --force -B research/omega-mechanical-verification refs/remotes/origin/research/omega-mechanical-verification
+2026-12-16T13:43:30.9814753Z Switched to a new branch 'research/omega-mechanical-verification'
+2026-12-16T13:43:30.9821368Z branch 'research/omega-mechanical-verification' set up to track 'origin/research/omega-mechanical-verification'.
+2026-12-16T13:43:30.9825439Z ##[endgroup]
+2026-12-16T13:43:30.9854981Z [command]/usr/bin/git log -1 --format=%H
+2026-12-16T13:43:30.9872063Z b33a900a78eb136a8fba2ba23fd87fda61eb14c9
+2026-12-16T13:43:31.0037551Z ##[group]Run set -euxo pipefail
+2026-12-16T13:43:31.0037914Z [36;1mset -euxo pipefail[0m
+2026-12-16T13:43:31.0038281Z [36;1mmkdir -p omega-evidence[0m
+2026-12-16T13:43:31.0038864Z [36;1mpython3 -c 'import json; p=json.load(open("research/omega/toolchain.json"))["verus"]; print(p["url"]); print(p["sha256"]); print(p["rust"])' > omega-evidence/pin.txt[0m
+2026-12-16T13:43:31.0039444Z [36;1mmapfile -t pin < omega-evidence/pin.txt[0m
+2026-12-16T13:43:31.0039806Z [36;1mcurl --fail --location --retry 3 "${pin[0]}" -o verus.zip[0m
+2026-12-16T13:43:31.0040166Z [36;1mecho "${pin[1]}  verus.zip" | sha256sum --check[0m
+2026-12-16T13:43:31.0040563Z [36;1munzip -q verus.zip -d "$RUNNER_TEMP/omega-verus"[0m
+2026-12-16T13:43:31.0041080Z [36;1mrustup toolchain install "${pin[2]}" --profile minimal --component rustc-dev --component llvm-tools[0m
+2026-12-16T13:43:31.0041536Z [36;1mecho "RUSTUP_TOOLCHAIN=${pin[2]}" >> "$GITHUB_ENV"[0m
+2026-12-16T13:43:31.0042240Z [36;1mv="$(find "$RUNNER_TEMP/omega-verus" -type f -name verus -print -quit)"[0m
+2026-12-16T13:43:31.0042635Z [36;1mtest -n "$v"[0m
+2026-12-16T13:43:31.0042906Z [36;1mecho "OMEGA_VERUS=$v" >> "$GITHUB_ENV"[0m
+2026-12-16T13:43:31.4123766Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:43:31.4124328Z ##[endgroup]
+2026-12-16T13:43:31.4191535Z + mkdir -p omega-evidence
+2026-12-16T13:43:31.4201623Z + python3 -c 'import json; p=json.load(open("research/omega/toolchain.json"))["verus"]; print(p["url"]); print(p["sha256"]); print(p["rust"])'
+2026-12-16T13:43:31.4364358Z + mapfile -t pin
+2026-12-16T13:43:31.4365328Z + curl --fail --location --retry 3 https://github.com/verus-lang/verus/releases/download/release/0.2026.12.13.c2ee748/verus-0.2026.12.13.c2ee748-x86-linux.zip -o verus.zip
+2026-12-16T13:43:31.4400725Z   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+2026-12-16T13:43:31.4401272Z                                  Dload  Upload   Total   Spent    Left  Speed
+2026-12-16T13:43:31.4401664Z 
+2026-12-16T13:43:32.4874762Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-16T13:43:33.4796612Z   0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0
+2026-12-16T13:43:33.4797223Z   0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0
+2026-12-16T13:43:33.4797773Z   0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0
+2026-12-16T13:43:33.5190699Z 
+2026-12-16T13:43:33.6736415Z   0 38.4M    0  128k    0     0  63044      0  0:10:39  0:00:02  0:10:37 63044
+2026-12-16T13:43:33.6737156Z 100 38.4M  100 38.4M    0     0  17.2M      0  0:00:02  0:00:02 --:--:--  248M
+2026-12-16T13:43:33.6769846Z + echo '89abcab3d7c28414c3f6b8a438e67a5d1f45d4432e67a6f565130be60d76e865  verus.zip'
+2026-12-16T13:43:33.6770381Z + sha256sum --check
+2026-12-16T13:43:33.7054077Z verus.zip: OK
+2026-12-16T13:43:33.7055130Z + unzip -q verus.zip -d /home/runner/work/_temp/omega-verus
+2026-12-16T13:43:34.5526741Z + rustup toolchain install 1.100.1 --profile minimal --component rustc-dev --component llvm-tools
+2026-12-16T13:43:35.5286613Z info: syncing channel updates for 1.100.1-x86_64-unknown-linux-gnu
+2026-12-16T13:43:35.8256548Z info: latest update on 2026-11-27 for version 1.100.1 (20ddd0171 2026-11-25)
+2026-12-16T13:43:35.8257154Z info: downloading 5 components
+2026-12-16T13:43:51.5499864Z 
+2026-12-16T13:43:51.5552795Z   1.100.1-x86_64-unknown-linux-gnu installed - rustc 1.100.1 (20ddd0171 2026-11-25)
+2026-12-16T13:43:51.5553109Z 
+2026-12-16T13:43:51.5610158Z + echo RUSTUP_TOOLCHAIN=1.100.1
+2026-12-16T13:43:51.5613237Z ++ find /home/runner/work/_temp/omega-verus -type f -name verus -print -quit
+2026-12-16T13:43:51.5624250Z + v=/home/runner/work/_temp/omega-verus/verus-x86-linux/verus
+2026-12-16T13:43:51.5624768Z + test -n /home/runner/work/_temp/omega-verus/verus-x86-linux/verus
+2026-12-16T13:43:51.5625353Z + echo OMEGA_VERUS=/home/runner/work/_temp/omega-verus/verus-x86-linux/verus
+2026-12-16T13:43:51.5664814Z ##[group]Run set -euxo pipefail
+2026-12-16T13:43:51.5665248Z [36;1mset -euxo pipefail[0m
+2026-12-16T13:43:51.5665624Z [36;1m"$OMEGA_VERUS" --version | tee omega-evidence/verus-version.txt[0m
+2026-12-16T13:43:51.5666015Z [36;1mrustc -Vv | tee omega-evidence/rustc-version.txt[0m
+2026-12-16T13:43:51.5666464Z [36;1mpython3 research/omega/verify_guest.py --verus "$OMEGA_VERUS" --out omega-evidence/composed[0m
+2026-12-16T13:43:51.5694076Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:43:51.5694369Z env:
+2026-12-16T13:43:51.5694659Z   RUSTUP_TOOLCHAIN: 1.100.1
+2026-12-16T13:43:51.5695009Z   OMEGA_VERUS: /home/runner/work/_temp/omega-verus/verus-x86-linux/verus
+2026-12-16T13:43:51.5695334Z ##[endgroup]
+2026-12-16T13:43:51.5738979Z + /home/runner/work/_temp/omega-verus/verus-x86-linux/verus --version
+2026-12-16T13:43:51.5739512Z + tee omega-evidence/verus-version.txt
+2026-12-16T13:43:51.5870618Z Verus
+2026-12-16T13:43:51.5871012Z   Version: 0.2026.12.13.c2ee748
+2026-12-16T13:43:51.5871370Z   Profile: release
+2026-12-16T13:43:51.5871647Z   Platform: linux_x86_64
+2026-12-16T13:43:51.5872214Z   Toolchain: 1.100.1-x86_64-unknown-linux-gnu (overridden by environment variable RUSTUP_TOOLCHAIN)
+2026-12-16T13:43:51.5872551Z 
+2026-12-16T13:43:51.5877281Z + rustc -Vv
+2026-12-16T13:43:51.5877673Z + tee omega-evidence/rustc-version.txt
+2026-12-16T13:43:51.5947893Z rustc 1.100.1 (20ddd0171 2026-11-25)
+2026-12-16T13:43:51.5948179Z binary: rustc
+2026-12-16T13:43:51.5948450Z commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+2026-12-16T13:43:51.5948832Z commit-date: 2026-11-25
+2026-12-16T13:43:51.5949078Z host: x86_64-unknown-linux-gnu
+2026-12-16T13:43:51.5949333Z release: 1.100.1
+2026-12-16T13:43:51.5949688Z LLVM version: 23.1.5
+2026-12-16T13:43:51.5954736Z + python3 research/omega/verify_guest.py --verus /home/runner/work/_temp/omega-verus/verus-x86-linux/verus --out omega-evidence/composed
+2026-12-16T13:43:52.1798132Z optimized composed proof failed or count drift (expected 37)
+2026-12-16T13:43:52.1799540Z warning: field `value` has inconsistent type or visibility in different variants
+2026-12-16T13:43:52.1800526Z          ->value syntax will not be available for this field
+2026-12-16T13:43:52.1801337Z          use #[allow(inconsistent_fields)] on the struct to silence the warnign
+2026-12-16T13:43:52.1802255Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/composed/optimized_production.rs:345:1
+2026-12-16T13:43:52.1802798Z     |
+2026-12-16T13:43:52.1803054Z 345 | / pub enum Instr<V> {
+2026-12-16T13:43:52.1803397Z 346 | |     Nop {},
+2026-12-16T13:43:52.1803704Z 347 | |     Const {
+2026-12-16T13:43:52.1804010Z 348 | |         dst: u32,
+2026-12-16T13:43:52.1804277Z ...   |
+2026-12-16T13:43:52.1804517Z 476 | |     Halt {},
+2026-12-16T13:43:52.1804827Z 477 | | }
+2026-12-16T13:43:52.1805077Z     | |_^
+2026-12-16T13:43:52.1805220Z 
+2026-12-16T13:43:52.1805639Z error: function is marked `open` but not marked `pub`; for the body of a function to be visible, the function symbol must also be visible
+2026-12-16T13:43:52.1806447Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/composed/optimized_production.rs:497:1
+2026-12-16T13:43:52.1806954Z     |
+2026-12-16T13:43:52.1807284Z 497 | / pub(crate) enum BinaryOp {
+2026-12-16T13:43:52.1807605Z 498 | |     Arithmetic(Arithmetic),
+2026-12-16T13:43:52.1807938Z     | |_________________________^
+2026-12-16T13:43:52.1808114Z 
+2026-12-16T13:43:52.1808508Z error: function is marked `open` but not marked `pub`; for the body of a function to be visible, the function symbol must also be visible
+2026-12-16T13:43:52.1809282Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/composed/optimized_production.rs:497:1
+2026-12-16T13:43:52.1809814Z     |
+2026-12-16T13:43:52.1810098Z 497 | / pub(crate) enum BinaryOp {
+2026-12-16T13:43:52.1810451Z 498 | |     Arithmetic(Arithmetic),
+2026-12-16T13:43:52.1810852Z 499 | |     Bit(Bit),
+2026-12-16T13:43:52.1811142Z     | |___________^
+2026-12-16T13:43:52.1811280Z 
+2026-12-16T13:43:52.1812202Z error: function is marked `open` but not marked `pub`; for the body of a function to be visible, the function symbol must also be visible
+2026-12-16T13:43:52.1813241Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/composed/optimized_production.rs:497:1
+2026-12-16T13:43:52.1813855Z     |
+2026-12-16T13:43:52.1814203Z 497 | / pub(crate) enum BinaryOp {
+2026-12-16T13:43:52.1814565Z 498 | |     Arithmetic(Arithmetic),
+2026-12-16T13:43:52.1814919Z 499 | |     Bit(Bit),
+2026-12-16T13:43:52.1815289Z 500 | |     Shift(bool),
+2026-12-16T13:43:52.1815721Z     | |______________^
+2026-12-16T13:43:52.1815996Z 
+2026-12-16T13:43:52.1816589Z error: function is marked `open` but not marked `pub`; for the body of a function to be visible, the function symbol must also be visible
+2026-12-16T13:43:52.1817716Z    --> /home/runner/work/AetherJanus/AetherJanus/omega-evidence/composed/optimized_production.rs:497:1
+2026-12-16T13:43:52.1818407Z     |
+2026-12-16T13:43:52.1818724Z 497 | / pub(crate) enum BinaryOp {
+2026-12-16T13:43:52.1819172Z 498 | |     Arithmetic(Arithmetic),
+2026-12-16T13:43:52.1819660Z 499 | |     Bit(Bit),
+2026-12-16T13:43:52.1819966Z 500 | |     Shift(bool),
+2026-12-16T13:43:52.1820342Z 501 | |     Compare(Compare),
+2026-12-16T13:43:52.1820705Z     | |___________________^
+2026-12-16T13:43:52.1820881Z 
+2026-12-16T13:43:52.1821107Z error: aborting due to 4 previous errors; 1 warning emitted
+2026-12-16T13:43:52.1821400Z 
+2026-12-16T13:43:52.1871380Z ##[error]Process completed with exit code 1.
+2026-12-16T13:43:52.1935419Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-16T13:43:52.1935789Z with:
+2026-12-16T13:43:52.1936011Z   name: omega-scalar-proof
+2026-12-16T13:43:52.1936293Z   path: omega-evidence
+2026-12-16T13:43:52.1936566Z   if-no-files-found: warn
+2026-12-16T13:43:52.1936816Z   compression-level: 6
+2026-12-16T13:43:52.1937083Z   overwrite: false
+2026-12-16T13:43:52.1937309Z   include-hidden-files: false
+2026-12-16T13:43:52.1937569Z env:
+2026-12-16T13:43:52.1937794Z   RUSTUP_TOOLCHAIN: 1.100.1
+2026-12-16T13:43:52.1938134Z   OMEGA_VERUS: /home/runner/work/_temp/omega-verus/verus-x86-linux/verus
+2026-12-16T13:43:52.1938477Z ##[endgroup]
+2026-12-16T13:43:52.3194705Z (node:2274) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-16T13:43:52.3195277Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-16T13:43:52.3256475Z With the provided path, there will be 6 files uploaded
+2026-12-16T13:43:52.3259937Z Artifact name is valid!
+2026-12-16T13:43:52.3260431Z Root directory input is valid!
+2026-12-16T13:43:52.7219305Z Beginning upload of artifact content to blob storage
+2026-12-16T13:43:52.7771566Z (node:2274) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-16T13:43:53.1145893Z Uploaded bytes 6743
+2026-12-16T13:43:53.2022262Z Finished uploading artifact content to blob storage!
+2026-12-16T13:43:53.2022957Z SHA256 digest of uploaded artifact zip is 553e51fa9525fb42ec36c59a5abc7e974f9b888159569c32d2373d1e990779d2
+2026-12-16T13:43:53.2023720Z Finalizing artifact upload
+2026-12-16T13:43:53.5935338Z Artifact omega-scalar-proof.zip successfully finalized. Artifact ID 17004913153
+2026-12-16T13:43:53.5936202Z Artifact omega-scalar-proof has been successfully uploaded! Final size is 6743 bytes. Artifact ID is 17004913153
+2026-12-16T13:43:53.5939118Z Artifact download URL: https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49810772629/artifacts/17004913153
+2026-12-16T13:43:53.6102070Z Post job cleanup.
+2026-12-16T13:43:53.6753779Z [command]/usr/bin/git version
+2026-12-16T13:43:53.6783963Z git version 2.56.1
+2026-12-16T13:43:53.6808116Z Temporarily overriding HOME='/home/runner/work/_temp/24332bd4-73eb-4072-993a-bd13520e9704' before making global git config changes
+2026-12-16T13:43:53.6809226Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T13:43:53.6811266Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:43:53.6839770Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T13:43:53.6863600Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T13:43:53.7075799Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T13:43:53.7105194Z http.https://github.com/.extraheader
+2026-12-16T13:43:53.7108639Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-16T13:43:53.7129624Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T13:43:53.7291181Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T13:43:53.7313251Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T13:43:53.7586588Z Cleaning up orphan processes
+2026-12-16T13:43:53.7835958Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

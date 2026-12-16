@@ -1,0 +1,895 @@
+﻿2026-12-16T13:35:01.1722859Z Current runner version: '2.338.2'
+2026-12-16T13:35:01.1759646Z ##[group]Runner Image Provisioner
+2026-12-16T13:35:01.1761004Z Hosted Compute Agent
+2026-12-16T13:35:01.1762068Z Version: 20261111.635
+2026-12-16T13:35:01.1763130Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-16T13:35:01.1764404Z Build Date: 2026-11-11T01:49:01Z
+2026-12-16T13:35:01.1765935Z Worker ID: {3270615e-a5cc-4ddd-bfa7-2c5f14aefa6b}
+2026-12-16T13:35:01.1767406Z Region: centralus
+2026-12-16T13:35:01.1768535Z Cloud: Azure
+2026-12-16T13:35:01.1769581Z ##[endgroup]
+2026-12-16T13:35:01.1771996Z ##[group]Operating System
+2026-12-16T13:35:01.1773041Z Ubuntu
+2026-12-16T13:35:01.1773846Z 24.04.5
+2026-12-16T13:35:01.1775002Z LTS
+2026-12-16T13:35:01.1776001Z ##[endgroup]
+2026-12-16T13:35:01.1777088Z ##[group]Runner Image
+2026-12-16T13:35:01.1778312Z Image: ubuntu-24.04
+2026-12-16T13:35:01.1779342Z Version: 20261129.29.1
+2026-12-16T13:35:01.1781709Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-16T13:35:01.1784758Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-16T13:35:01.1786711Z ##[endgroup]
+2026-12-16T13:35:01.1789225Z ##[group]GITHUB_TOKEN Permissions
+2026-12-16T13:35:01.1792365Z Contents: read
+2026-12-16T13:35:01.1793360Z Metadata: read
+2026-12-16T13:35:01.1794712Z ##[endgroup]
+2026-12-16T13:35:01.1798146Z Secret source: Actions
+2026-12-16T13:35:01.1800055Z Cache mode: write
+2026-12-16T13:35:01.1801989Z Prepare workflow directory
+2026-12-16T13:35:01.2179942Z Prepare all required actions
+2026-12-16T13:35:01.2284421Z Getting action download info
+2026-12-16T13:35:01.6414990Z Download action repository 'actions/checkout@11d5960a326750d5838078e36cf38b85af677262' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-16T13:35:01.7814350Z Download action repository 'actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02' (SHA:ea165f8d65b6e75b540449e92b4886f43607fa02)
+2026-12-16T13:35:01.9977158Z Complete job name: translate-reference
+2026-12-16T13:35:02.0991309Z ##[group]Run actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+2026-12-16T13:35:02.0992383Z with:
+2026-12-16T13:35:02.0992914Z   repository: SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:35:02.0997375Z   token: ***
+2026-12-16T13:35:02.0997830Z   ssh-strict: true
+2026-12-16T13:35:02.0998281Z   ssh-user: git
+2026-12-16T13:35:02.0998741Z   persist-credentials: true
+2026-12-16T13:35:02.0999242Z   clean: true
+2026-12-16T13:35:02.0999704Z   sparse-checkout-cone-mode: true
+2026-12-16T13:35:02.1000428Z   fetch-depth: 1
+2026-12-16T13:35:02.1001182Z   fetch-tags: false
+2026-12-16T13:35:02.1001970Z   show-progress: true
+2026-12-16T13:35:02.1002784Z   lfs: false
+2026-12-16T13:35:02.1003501Z   submodules: false
+2026-12-16T13:35:02.1004253Z   set-safe-directory: true
+2026-12-16T13:35:02.1005318Z   allow-unsafe-pr-checkout: false
+2026-12-16T13:35:02.1006700Z ##[endgroup]
+2026-12-16T13:35:02.3641032Z Syncing repository: SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:35:02.3643608Z ##[group]Getting Git version info
+2026-12-16T13:35:02.3644679Z Working directory is '/home/runner/work/AetherJanus/AetherJanus'
+2026-12-16T13:35:02.3646472Z [command]/usr/bin/git version
+2026-12-16T13:35:02.3741028Z git version 2.56.1
+2026-12-16T13:35:02.3767250Z ##[endgroup]
+2026-12-16T13:35:02.3786112Z Temporarily overriding HOME='/home/runner/work/_temp/5a111100-8060-4317-8d00-bbc597c30b34' before making global git config changes
+2026-12-16T13:35:02.3789278Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T13:35:02.3794798Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:35:02.3859894Z Deleting the contents of '/home/runner/work/AetherJanus/AetherJanus'
+2026-12-16T13:35:02.3866978Z ##[group]Initializing the repository
+2026-12-16T13:35:02.3885100Z [command]/usr/bin/git init /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:35:02.4004205Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-16T13:35:02.4006200Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-16T13:35:02.4007251Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-16T13:35:02.4008022Z hint: call:
+2026-12-16T13:35:02.4008430Z hint:
+2026-12-16T13:35:02.4008953Z hint: 	git config --global init.defaultBranch <name>
+2026-12-16T13:35:02.4009575Z hint:
+2026-12-16T13:35:02.4010159Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-16T13:35:02.4011096Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-16T13:35:02.4011830Z hint:
+2026-12-16T13:35:02.4012348Z hint: 	git branch -m <name>
+2026-12-16T13:35:02.4013131Z hint:
+2026-12-16T13:35:02.4014150Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-16T13:35:02.4027998Z Initialized empty Git repository in /home/runner/work/AetherJanus/AetherJanus/.git/
+2026-12-16T13:35:02.4041419Z [command]/usr/bin/git remote add origin https://github.com/SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:35:02.4101684Z ##[endgroup]
+2026-12-16T13:35:02.4102928Z ##[group]Disabling automatic garbage collection
+2026-12-16T13:35:02.4105683Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-16T13:35:02.4144324Z ##[endgroup]
+2026-12-16T13:35:02.4145737Z ##[group]Setting up auth
+2026-12-16T13:35:02.4152704Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T13:35:02.4193176Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T13:35:02.4646381Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T13:35:02.4695755Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T13:35:02.4960848Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T13:35:02.5007770Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T13:35:02.5252229Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-16T13:35:02.5301922Z ##[endgroup]
+2026-12-16T13:35:02.5303301Z ##[group]Fetching the repository
+2026-12-16T13:35:02.5316332Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +2f5bfd76630e443f637658f88130ddf7c850c71f:refs/remotes/origin/research/omega-mechanical-verification
+2026-12-16T13:35:02.9721804Z From https://github.com/SaridakisStamatisChristos/AetherJanus
+2026-12-16T13:35:02.9724019Z  * [new ref]         2f5bfd76630e443f637658f88130ddf7c850c71f -> origin/research/omega-mechanical-verification
+2026-12-16T13:35:02.9727975Z ##[endgroup]
+2026-12-16T13:35:02.9729859Z ##[group]Determining the checkout info
+2026-12-16T13:35:02.9731266Z ##[endgroup]
+2026-12-16T13:35:02.9735069Z [command]/usr/bin/git sparse-checkout disable
+2026-12-16T13:35:02.9804076Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-16T13:35:02.9846360Z ##[group]Checking out the ref
+2026-12-16T13:35:02.9850514Z [command]/usr/bin/git checkout --progress --force -B research/omega-mechanical-verification refs/remotes/origin/research/omega-mechanical-verification
+2026-12-16T13:35:03.0042286Z Switched to a new branch 'research/omega-mechanical-verification'
+2026-12-16T13:35:03.0048566Z branch 'research/omega-mechanical-verification' set up to track 'origin/research/omega-mechanical-verification'.
+2026-12-16T13:35:03.0054968Z ##[endgroup]
+2026-12-16T13:35:03.0104474Z [command]/usr/bin/git log -1 --format=%H
+2026-12-16T13:35:03.0138777Z 2f5bfd76630e443f637658f88130ddf7c850c71f
+2026-12-16T13:35:03.0421034Z ##[group]Run set -euxo pipefail
+2026-12-16T13:35:03.0422378Z [36;1mset -euxo pipefail[0m
+2026-12-16T13:35:03.0423525Z [36;1mmkdir -p omega-aeneas[0m
+2026-12-16T13:35:03.0425114Z [36;1mgit rev-parse HEAD > omega-aeneas/source-commit.txt[0m
+2026-12-16T13:35:03.0428391Z [36;1mrustup toolchain install nightly-2026-11-25 --profile minimal --component rustc-dev --component llvm-tools --component rust-src --component miri[0m
+2026-12-16T13:35:03.0431747Z [36;1mecho "RUSTUP_TOOLCHAIN=nightly-2026-11-25" >> "$GITHUB_ENV"[0m
+2026-12-16T13:35:03.0433522Z [36;1mexport RUSTUP_TOOLCHAIN=nightly-2026-11-25[0m
+2026-12-16T13:35:03.0435126Z [36;1mgit init "$RUNNER_TEMP/charon-source"[0m
+2026-12-16T13:35:03.0437329Z [36;1mgit -C "$RUNNER_TEMP/charon-source" remote add origin https://github.com/AeneasVerif/charon.git[0m
+2026-12-16T13:35:03.0440419Z [36;1mgit -C "$RUNNER_TEMP/charon-source" fetch --depth 1 origin bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9[0m
+2026-12-16T13:35:03.0443110Z [36;1mgit -C "$RUNNER_TEMP/charon-source" checkout --detach FETCH_HEAD[0m
+2026-12-16T13:35:03.0445829Z [36;1mtest "$(git -C "$RUNNER_TEMP/charon-source" rev-parse HEAD)" = bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9[0m
+2026-12-16T13:35:03.0448543Z [36;1mgit -C "$RUNNER_TEMP/charon-source" submodule update --init --recursive[0m
+2026-12-16T13:35:03.0451513Z [36;1mtest "$(git -C "$RUNNER_TEMP/charon-source/crates/minirust" rev-parse HEAD)" = c0b555e5b15accc6c1366b1d911a1bfd49c3d9d0[0m
+2026-12-16T13:35:03.0455193Z [36;1mtest "$(git hash-object "$RUNNER_TEMP/charon-source/charon/Cargo.lock")" = 4d4271c91ffb28fdce0e4674d7047cb7ff6728b1[0m
+2026-12-16T13:35:03.0458331Z [36;1mgit -C "$RUNNER_TEMP/charon-source" rev-parse HEAD > omega-aeneas/charon-source.txt[0m
+2026-12-16T13:35:03.0461270Z [36;1mgit -C "$RUNNER_TEMP/charon-source" submodule status --recursive > omega-aeneas/charon-submodules.txt[0m
+2026-12-16T13:35:03.0464381Z [36;1msha256sum "$RUNNER_TEMP/charon-source/charon/Cargo.lock" > omega-aeneas/charon-lock.sha256[0m
+2026-12-16T13:35:03.0466729Z [36;1mrustc -Vv > omega-aeneas/rustc.txt[0m
+2026-12-16T13:35:03.0469920Z [36;1mcargo build --manifest-path "$RUNNER_TEMP/charon-source/charon/Cargo.toml" --locked --release --bin charon --bin charon-driver 2>&1 | tee omega-aeneas/charon-build.log[0m
+2026-12-16T13:35:03.0474245Z [36;1mtest "$(git hash-object "$RUNNER_TEMP/charon-source/charon/Cargo.lock")" = 4d4271c91ffb28fdce0e4674d7047cb7ff6728b1[0m
+2026-12-16T13:35:03.0477610Z [36;1mecho "OMEGA_CHARON=$RUNNER_TEMP/charon-source/charon/target/release/charon" >> "$GITHUB_ENV"[0m
+2026-12-16T13:35:03.0526507Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:35:03.0527625Z ##[endgroup]
+2026-12-16T13:35:03.0624832Z + mkdir -p omega-aeneas
+2026-12-16T13:35:03.0639597Z + git rev-parse HEAD
+2026-12-16T13:35:03.0659061Z + rustup toolchain install nightly-2026-11-25 --profile minimal --component rustc-dev --component llvm-tools --component rust-src --component miri
+2026-12-16T13:35:03.1108413Z info: syncing channel updates for nightly-2026-11-25-x86_64-unknown-linux-gnu
+2026-12-16T13:35:03.5358847Z info: latest update on 2026-11-25 for version 1.102.0-nightly (739adecd4 2026-11-24)
+2026-12-16T13:35:03.5360070Z info: downloading 7 components
+2026-12-16T13:35:22.7693106Z 
+2026-12-16T13:35:22.7763329Z   nightly-2026-11-25-x86_64-unknown-linux-gnu installed - rustc 1.102.0-nightly (739adecd4 2026-11-24)
+2026-12-16T13:35:22.7764267Z 
+2026-12-16T13:35:22.7888812Z + echo RUSTUP_TOOLCHAIN=nightly-2026-11-25
+2026-12-16T13:35:22.7889474Z + export RUSTUP_TOOLCHAIN=nightly-2026-11-25
+2026-12-16T13:35:22.7890024Z + RUSTUP_TOOLCHAIN=nightly-2026-11-25
+2026-12-16T13:35:22.7890549Z + git init /home/runner/work/_temp/charon-source
+2026-12-16T13:35:22.7922316Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-16T13:35:22.7923335Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-16T13:35:22.7924985Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-16T13:35:22.7925992Z hint: call:
+2026-12-16T13:35:22.7926321Z hint:
+2026-12-16T13:35:22.7926778Z hint: 	git config --global init.defaultBranch <name>
+2026-12-16T13:35:22.7927422Z hint:
+2026-12-16T13:35:22.7928398Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-16T13:35:22.7929065Z Initialized empty Git repository in /home/runner/work/_temp/charon-source/.git/
+2026-12-16T13:35:22.7930014Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-16T13:35:22.7931927Z hint:
+2026-12-16T13:35:22.7932360Z hint: 	git branch -m <name>
+2026-12-16T13:35:22.7932821Z hint:
+2026-12-16T13:35:22.7933423Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-16T13:35:22.7935042Z + git -C /home/runner/work/_temp/charon-source remote add origin https://github.com/AeneasVerif/charon.git
+2026-12-16T13:35:22.7953380Z + git -C /home/runner/work/_temp/charon-source fetch --depth 1 origin bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9
+2026-12-16T13:35:23.5264128Z From https://github.com/AeneasVerif/charon
+2026-12-16T13:35:23.5265121Z  * branch            bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9 -> FETCH_HEAD
+2026-12-16T13:35:23.5300789Z + git -C /home/runner/work/_temp/charon-source checkout --detach FETCH_HEAD
+2026-12-16T13:35:23.6288609Z HEAD is now at bea3fcc regenerate OCaml ASTs
+2026-12-16T13:35:23.6301549Z ++ git -C /home/runner/work/_temp/charon-source rev-parse HEAD
+2026-12-16T13:35:23.6318515Z + test bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9 = bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9
+2026-12-16T13:35:23.6320157Z + git -C /home/runner/work/_temp/charon-source submodule update --init --recursive
+2026-12-16T13:35:23.6557992Z Submodule 'crates/minirust' (https://github.com/Nadrieril/minirust) registered for path 'crates/minirust'
+2026-12-16T13:35:23.6583769Z Cloning into '/home/runner/work/_temp/charon-source/crates/minirust'...
+2026-12-16T13:35:24.1908180Z Submodule path 'crates/minirust': checked out 'c0b555e5b15accc6c1366b1d911a1bfd49c3d9d0'
+2026-12-16T13:35:24.1942297Z ++ git -C /home/runner/work/_temp/charon-source/crates/minirust rev-parse HEAD
+2026-12-16T13:35:24.1962473Z + test c0b555e5b15accc6c1366b1d911a1bfd49c3d9d0 = c0b555e5b15accc6c1366b1d911a1bfd49c3d9d0
+2026-12-16T13:35:24.1972011Z ++ git hash-object /home/runner/work/_temp/charon-source/charon/Cargo.lock
+2026-12-16T13:35:24.1986768Z + test 4d4271c91ffb28fdce0e4674d7047cb7ff6728b1 = 4d4271c91ffb28fdce0e4674d7047cb7ff6728b1
+2026-12-16T13:35:24.1987454Z + git -C /home/runner/work/_temp/charon-source rev-parse HEAD
+2026-12-16T13:35:24.2005038Z + git -C /home/runner/work/_temp/charon-source submodule status --recursive
+2026-12-16T13:35:24.2334897Z + sha256sum /home/runner/work/_temp/charon-source/charon/Cargo.lock
+2026-12-16T13:35:24.2358206Z + rustc -Vv
+2026-12-16T13:35:24.2482568Z + cargo build --manifest-path /home/runner/work/_temp/charon-source/charon/Cargo.toml --locked --release --bin charon --bin charon-driver
+2026-12-16T13:35:24.2484282Z + tee omega-aeneas/charon-build.log
+2026-12-16T13:35:24.2911627Z     Updating git repository `https://github.com/Nadrieril/specr`
+2026-12-16T13:35:24.6875361Z     Updating git repository `https://github.com/Nadrieril/serde_state`
+2026-12-16T13:35:24.9998959Z     Updating crates.io index
+2026-12-16T13:35:25.0003111Z     Updating git repository `https://github.com/Nadrieril/tracing-tree`
+2026-12-16T13:35:25.9906296Z  Downloading crates ...
+2026-12-16T13:35:26.1364062Z   Downloaded ahash v0.8.12
+2026-12-16T13:35:26.1400689Z   Downloaded anstyle v1.0.11
+2026-12-16T13:35:26.1550869Z   Downloaded anstream v0.6.20
+2026-12-16T13:35:26.1622471Z   Downloaded rustc-hash v2.1.2
+2026-12-16T13:35:26.1645286Z   Downloaded annotate-snippets v0.12.12
+2026-12-16T13:35:26.1682501Z   Downloaded aho-corasick v1.1.3
+2026-12-16T13:35:26.1738052Z   Downloaded cfg-if v1.0.1
+2026-12-16T13:35:26.1765737Z   Downloaded darling v0.20.11
+2026-12-16T13:35:26.1806144Z   Downloaded ext-trait v1.0.1
+2026-12-16T13:35:26.1823254Z   Downloaded fastrand v2.3.0
+2026-12-16T13:35:26.1837131Z   Downloaded darling_core v0.20.11
+2026-12-16T13:35:26.1904131Z   Downloaded clap_lex v0.7.5
+2026-12-16T13:35:26.1904805Z   Downloaded embedded-io v0.4.0
+2026-12-16T13:35:26.1923453Z   Downloaded equivalent v1.0.2
+2026-12-16T13:35:26.1933654Z   Downloaded powerfmt v0.2.0
+2026-12-16T13:35:26.1948613Z   Downloaded matchers v0.1.0
+2026-12-16T13:35:26.1963016Z   Downloaded anstyle-parse v0.2.7
+2026-12-16T13:35:26.1981591Z   Downloaded env_filter v0.1.3
+2026-12-16T13:35:26.1999026Z   Downloaded darling_macro v0.20.11
+2026-12-16T13:35:26.2007779Z   Downloaded heck v0.5.0
+2026-12-16T13:35:26.2026357Z   Downloaded itoa v1.0.15
+2026-12-16T13:35:26.2044964Z   Downloaded enum-as-inner v0.7.0
+2026-12-16T13:35:26.2068522Z   Downloaded either v1.15.0
+2026-12-16T13:35:26.2088207Z   Downloaded index_vec v0.1.4
+2026-12-16T13:35:26.2108077Z   Downloaded rand_xoshiro v0.6.0
+2026-12-16T13:35:26.2136074Z   Downloaded derive_generic_visitor v2.0.0
+2026-12-16T13:35:26.2154015Z   Downloaded doc-comment v0.3.3
+2026-12-16T13:35:26.2167229Z   Downloaded nonmax v0.5.5
+2026-12-16T13:35:26.2179485Z   Downloaded cobs v0.3.0
+2026-12-16T13:35:26.2194165Z   Downloaded difflib v0.4.0
+2026-12-16T13:35:26.2205950Z   Downloaded embedded-io v0.6.1
+2026-12-16T13:35:26.2218639Z   Downloaded env_home v0.1.0
+2026-12-16T13:35:26.2229000Z   Downloaded errno v0.3.13
+2026-12-16T13:35:26.2246585Z   Downloaded autocfg v1.5.0
+2026-12-16T13:35:26.2268791Z   Downloaded bitmaps v2.1.0
+2026-12-16T13:35:26.2282294Z   Downloaded indoc v2.0.6
+2026-12-16T13:35:26.2318227Z   Downloaded ppv-lite86 v0.2.21
+2026-12-16T13:35:26.2334062Z   Downloaded derive_generic_visitor_macros v2.0.0
+2026-12-16T13:35:26.2348528Z   Downloaded predicates-tree v1.0.12
+2026-12-16T13:35:26.2358860Z   Downloaded quote v1.0.40
+2026-12-16T13:35:26.2384474Z   Downloaded regex-automata v0.1.10
+2026-12-16T13:35:26.2451519Z   Downloaded rustc_version v0.4.1
+2026-12-16T13:35:26.2469420Z   Downloaded num-conv v0.1.0
+2026-12-16T13:35:26.2482126Z   Downloaded ident_case v1.0.1
+2026-12-16T13:35:26.2493638Z   Downloaded is_terminal_polyfill v1.70.1
+2026-12-16T13:35:26.2515364Z   Downloaded predicates-core v1.0.9
+2026-12-16T13:35:26.2520918Z   Downloaded ext-trait-proc_macros v1.0.1
+2026-12-16T13:35:26.2527201Z   Downloaded hash32 v0.2.1
+2026-12-16T13:35:26.2542263Z   Downloaded colorchoice v1.0.4
+2026-12-16T13:35:26.2552494Z   Downloaded extension-traits v1.0.1
+2026-12-16T13:35:26.2559129Z   Downloaded fnv v1.0.7
+2026-12-16T13:35:26.2567714Z   Downloaded lazy_static v1.5.0
+2026-12-16T13:35:26.2584349Z   Downloaded rand_chacha v0.3.1
+2026-12-16T13:35:26.2595104Z   Downloaded anstyle-query v1.1.4
+2026-12-16T13:35:26.2606195Z   Downloaded nu-ansi-term v0.50.1
+2026-12-16T13:35:26.2629136Z   Downloaded num_threads v0.1.7
+2026-12-16T13:35:26.2638443Z   Downloaded pin-project-lite v0.2.16
+2026-12-16T13:35:26.2692908Z   Downloaded nu-ansi-term v0.46.0
+2026-12-16T13:35:26.2711790Z   Downloaded convert_case v0.6.0
+2026-12-16T13:35:26.2724187Z   Downloaded psm v0.1.26
+2026-12-16T13:35:26.2752323Z   Downloaded clap_derive v4.5.41
+2026-12-16T13:35:26.2772634Z   Downloaded foldhash v0.1.5
+2026-12-16T13:35:26.2784247Z   Downloaded stable_deref_trait v1.2.0
+2026-12-16T13:35:26.2791958Z   Downloaded lock_api v0.4.14
+2026-12-16T13:35:26.2803957Z   Downloaded predicates v3.1.3
+2026-12-16T13:35:26.2828969Z   Downloaded serde_spanned v0.6.9
+2026-12-16T13:35:26.2839112Z   Downloaded assert_cmd v2.0.17
+2026-12-16T13:35:26.2857326Z   Downloaded deranged v0.4.0
+2026-12-16T13:35:26.2870885Z   Downloaded getrandom v0.3.3
+2026-12-16T13:35:26.2902897Z   Downloaded num-integer v0.1.47
+2026-12-16T13:35:26.2918392Z   Downloaded overload v0.1.1
+2026-12-16T13:35:26.2930463Z   Downloaded parking_lot_core v0.9.12
+2026-12-16T13:35:26.2950177Z   Downloaded rand_core v0.6.4
+2026-12-16T13:35:26.2963176Z   Downloaded byteorder v1.5.0
+2026-12-16T13:35:26.2978273Z   Downloaded getrandom v0.2.16
+2026-12-16T13:35:26.3006167Z   Downloaded fixedbitset v0.5.7
+2026-12-16T13:35:26.3024114Z   Downloaded parking_lot v0.12.5
+2026-12-16T13:35:26.3048133Z   Downloaded termtree v0.5.1
+2026-12-16T13:35:26.3059201Z   Downloaded take_mut v0.2.2
+2026-12-16T13:35:26.3066757Z   Downloaded bitflags v2.9.1
+2026-12-16T13:35:26.3106274Z   Downloaded log v0.4.27
+2026-12-16T13:35:26.3127727Z   Downloaded num-traits v0.2.19
+2026-12-16T13:35:26.3152536Z   Downloaded once_cell v1.21.3
+2026-12-16T13:35:26.3176510Z   Downloaded postcard v1.1.3
+2026-12-16T13:35:26.3198642Z   Downloaded proc-macro2 v1.0.96
+2026-12-16T13:35:26.3223979Z   Downloaded serde_stacker v0.1.12
+2026-12-16T13:35:26.3237624Z   Downloaded anyhow v1.0.98
+2026-12-16T13:35:26.3276407Z   Downloaded clap v4.5.43
+2026-12-16T13:35:26.3362323Z   Downloaded env_logger v0.11.8
+2026-12-16T13:35:26.3385787Z   Downloaded minimal-lexical v0.2.1
+2026-12-16T13:35:26.3430103Z   Downloaded im v15.1.0
+2026-12-16T13:35:26.3468423Z   Downloaded memchr v2.7.5
+2026-12-16T13:35:26.3520233Z   Downloaded rand v0.8.8
+2026-12-16T13:35:26.3552087Z   Downloaded version_check v0.9.5
+2026-12-16T13:35:26.3564836Z   Downloaded heapless v0.7.17
+2026-12-16T13:35:26.3599992Z   Downloaded indexmap v2.10.0
+2026-12-16T13:35:26.3639139Z   Downloaded num-bigint v0.4.8
+2026-12-16T13:35:26.3685198Z   Downloaded utf8parse v0.2.2
+2026-12-16T13:35:26.3694775Z   Downloaded wait-timeout v0.2.1
+2026-12-16T13:35:26.3709433Z   Downloaded cc v1.2.32
+2026-12-16T13:35:26.3743400Z   Downloaded nom v7.1.3
+2026-12-16T13:35:26.3792311Z   Downloaded toml_write v0.1.2
+2026-12-16T13:35:26.3805036Z   Downloaded hashbrown v0.15.5
+2026-12-16T13:35:26.3852170Z   Downloaded itertools v0.13.0
+2026-12-16T13:35:26.3918388Z   Downloaded clap_builder v4.5.43
+2026-12-16T13:35:26.3978570Z   Downloaded itertools v0.14.0
+2026-12-16T13:35:26.4046498Z   Downloaded strsim v0.11.1
+2026-12-16T13:35:26.4058964Z   Downloaded time-core v0.1.4
+2026-12-16T13:35:26.4069162Z   Downloaded regex v1.11.1
+2026-12-16T13:35:26.4201345Z   Downloaded toml_datetime v0.6.11
+2026-12-16T13:35:26.4212283Z   Downloaded thiserror-impl v2.0.18
+2026-12-16T13:35:26.4226635Z   Downloaded semver v1.0.26
+2026-12-16T13:35:26.4248998Z   Downloaded thiserror v2.0.18
+2026-12-16T13:35:26.4311265Z   Downloaded regex-syntax v0.6.29
+2026-12-16T13:35:26.4369772Z   Downloaded shlex v1.3.0
+2026-12-16T13:35:26.4381573Z   Downloaded thread_local v1.1.9
+2026-12-16T13:35:26.4396697Z   Downloaded bstr v1.12.0
+2026-12-16T13:35:26.4471626Z   Downloaded rustc_apfloat v0.2.3+llvm-462a31f5a5ab
+2026-12-16T13:35:26.4498109Z   Downloaded stacker v0.1.21
+2026-12-16T13:35:26.4516949Z   Downloaded tracing-log v0.2.0
+2026-12-16T13:35:26.4530180Z   Downloaded regex-automata v0.4.9
+2026-12-16T13:35:26.4674021Z   Downloaded scopeguard v1.2.0
+2026-12-16T13:35:26.4686177Z   Downloaded which v7.0.3
+2026-12-16T13:35:26.4700708Z   Downloaded jiff v0.2.15
+2026-12-16T13:35:26.4846177Z   Downloaded libc v0.2.175
+2026-12-16T13:35:26.5106420Z   Downloaded petgraph v0.8.3
+2026-12-16T13:35:26.5313753Z   Downloaded tempfile v3.20.0
+2026-12-16T13:35:26.5340868Z   Downloaded thin-vec v0.2.21
+2026-12-16T13:35:26.5355503Z   Downloaded sized-chunks v0.6.5
+2026-12-16T13:35:26.5381302Z   Downloaded toml v0.8.23
+2026-12-16T13:35:26.5404377Z   Downloaded unicode-ident v1.0.18
+2026-12-16T13:35:26.5431492Z   Downloaded ryu v1.0.20
+2026-12-16T13:35:26.5461520Z   Downloaded spin v0.9.8
+2026-12-16T13:35:26.5484242Z   Downloaded serde_core v1.0.228
+2026-12-16T13:35:26.5511306Z   Downloaded time-macros v0.2.22
+2026-12-16T13:35:26.5532692Z   Downloaded tracing-attributes v0.1.30
+2026-12-16T13:35:26.5558444Z   Downloaded smallvec v1.15.1
+2026-12-16T13:35:26.5579044Z   Downloaded tracing-core v0.1.34
+2026-12-16T13:35:26.5604751Z   Downloaded sharded-slab v0.1.7
+2026-12-16T13:35:26.5637019Z   Downloaded serde_derive v1.0.228
+2026-12-16T13:35:26.5666739Z   Downloaded linux-raw-sys v0.9.4
+2026-12-16T13:35:26.6140167Z   Downloaded serde v1.0.228
+2026-12-16T13:35:26.6173674Z   Downloaded toml_edit v0.22.27
+2026-12-16T13:35:26.6216391Z   Downloaded tracing v0.1.41
+2026-12-16T13:35:26.6253571Z   Downloaded typenum v1.20.1
+2026-12-16T13:35:26.6288763Z   Downloaded unicode-segmentation v1.12.0
+2026-12-16T13:35:26.6317257Z   Downloaded time v0.3.41
+2026-12-16T13:35:26.6394827Z   Downloaded serde_json v1.0.142
+2026-12-16T13:35:26.6465296Z   Downloaded winnow v0.7.12
+2026-12-16T13:35:26.6552459Z   Downloaded tracing-subscriber v0.3.19
+2026-12-16T13:35:26.6627834Z   Downloaded syn v1.0.109
+2026-12-16T13:35:26.6718692Z   Downloaded zerocopy v0.8.27
+2026-12-16T13:35:26.6966846Z   Downloaded unicode-width v0.2.2
+2026-12-16T13:35:26.7024158Z   Downloaded syn v2.0.104
+2026-12-16T13:35:26.7125323Z   Downloaded regex-syntax v0.8.5
+2026-12-16T13:35:26.7191854Z   Downloaded rustix v1.0.8
+2026-12-16T13:35:26.7450058Z   Downloaded ustr v1.1.0
+2026-12-16T13:35:26.7499119Z   Downloaded tikv-jemalloc-sys v0.6.1+5.3.0-1-ge13ca993e8ccb9ba9847cc330696e02839f328f7
+2026-12-16T13:35:27.5603123Z    Compiling proc-macro2 v1.0.96
+2026-12-16T13:35:27.5604094Z    Compiling unicode-ident v1.0.18
+2026-12-16T13:35:27.5605162Z    Compiling libc v0.2.175
+2026-12-16T13:35:27.5616207Z    Compiling serde_core v1.0.228
+2026-12-16T13:35:27.6392868Z    Compiling cfg-if v1.0.1
+2026-12-16T13:35:27.6846093Z    Compiling serde v1.0.228
+2026-12-16T13:35:28.3717913Z    Compiling memchr v2.7.5
+2026-12-16T13:35:29.0887592Z    Compiling quote v1.0.40
+2026-12-16T13:35:29.2056377Z    Compiling shlex v1.3.0
+2026-12-16T13:35:29.3426249Z    Compiling syn v2.0.104
+2026-12-16T13:35:29.3452279Z    Compiling cc v1.2.32
+2026-12-16T13:35:29.7055598Z    Compiling syn v1.0.109
+2026-12-16T13:35:29.8795546Z    Compiling zerocopy v0.8.27
+2026-12-16T13:35:30.2065800Z    Compiling version_check v0.9.5
+2026-12-16T13:35:30.4895955Z    Compiling once_cell v1.21.3
+2026-12-16T13:35:31.4875685Z    Compiling getrandom v0.2.16
+2026-12-16T13:35:31.6865504Z    Compiling rand_core v0.6.4
+2026-12-16T13:35:31.9248454Z    Compiling aho-corasick v1.1.3
+2026-12-16T13:35:33.4055682Z    Compiling autocfg v1.5.0
+2026-12-16T13:35:33.7455678Z    Compiling regex-syntax v0.8.5
+2026-12-16T13:35:34.8736698Z    Compiling serde_derive v1.0.228
+2026-12-16T13:35:36.4735803Z    Compiling regex-automata v0.4.9
+2026-12-16T13:35:38.7512160Z    Compiling tracing-attributes v0.1.30
+2026-12-16T13:35:39.1626004Z    Compiling num-traits v0.2.19
+2026-12-16T13:35:39.2616335Z    Compiling semver v1.0.26
+2026-12-16T13:35:39.3955619Z    Compiling anstyle v1.0.11
+2026-12-16T13:35:39.7525809Z    Compiling ppv-lite86 v0.2.21
+2026-12-16T13:35:40.0305682Z    Compiling tracing-core v0.1.34
+2026-12-16T13:35:40.1685690Z    Compiling scopeguard v1.2.0
+2026-12-16T13:35:40.2219868Z    Compiling smallvec v1.15.1
+2026-12-16T13:35:40.4715552Z    Compiling either v1.15.0
+2026-12-16T13:35:40.7027679Z    Compiling typenum v1.20.1
+2026-12-16T13:35:41.0716025Z    Compiling itoa v1.0.15
+2026-12-16T13:35:41.1835685Z    Compiling lock_api v0.4.14
+2026-12-16T13:35:41.4485698Z    Compiling rand_chacha v0.3.1
+2026-12-16T13:35:41.9536000Z    Compiling bitmaps v2.1.0
+2026-12-16T13:35:42.2652656Z    Compiling im v15.1.0
+2026-12-16T13:35:42.3665565Z    Compiling strsim v0.11.1
+2026-12-16T13:35:42.6416427Z    Compiling log v0.4.27
+2026-12-16T13:35:42.7729650Z    Compiling ident_case v1.0.1
+2026-12-16T13:35:42.8406260Z    Compiling pin-project-lite v0.2.16
+2026-12-16T13:35:42.8555704Z    Compiling foldhash v0.1.5
+2026-12-16T13:35:42.8955575Z    Compiling fnv v1.0.7
+2026-12-16T13:35:42.9176170Z    Compiling utf8parse v0.2.2
+2026-12-16T13:35:42.9393009Z    Compiling serde_json v1.0.142
+2026-12-16T13:35:42.9746019Z    Compiling anstyle-parse v0.2.7
+2026-12-16T13:35:43.0306156Z    Compiling hashbrown v0.15.5
+2026-12-16T13:35:43.0485809Z    Compiling darling_core v0.20.11
+2026-12-16T13:35:43.1655704Z    Compiling tracing v0.1.41
+2026-12-16T13:35:43.5136535Z    Compiling sized-chunks v0.6.5
+2026-12-16T13:35:43.8215760Z    Compiling num-integer v0.1.47
+2026-12-16T13:35:44.0055621Z    Compiling rustc_version v0.4.1
+2026-12-16T13:35:44.2585625Z    Compiling rand v0.8.8
+2026-12-16T13:35:44.4265667Z    Compiling regex v1.11.1
+2026-12-16T13:35:45.2465772Z    Compiling rand_xoshiro v0.6.0
+2026-12-16T13:35:45.9491555Z    Compiling psm v0.1.26
+2026-12-16T13:35:45.9936641Z    Compiling rustix v1.0.8
+2026-12-16T13:35:46.0256727Z    Compiling colorchoice v1.0.4
+2026-12-16T13:35:46.0846517Z    Compiling bitflags v2.9.1
+2026-12-16T13:35:46.1005537Z    Compiling regex-syntax v0.6.29
+2026-12-16T13:35:46.4222683Z    Compiling byteorder v1.5.0
+2026-12-16T13:35:46.4485432Z    Compiling parking_lot_core v0.9.12
+2026-12-16T13:35:46.6725620Z    Compiling is_terminal_polyfill v1.70.1
+2026-12-16T13:35:46.7295520Z    Compiling anstyle-query v1.1.4
+2026-12-16T13:35:46.7815026Z    Compiling equivalent v1.0.2
+2026-12-16T13:35:46.8072606Z    Compiling ryu v1.0.20
+2026-12-16T13:35:46.8366127Z    Compiling lazy_static v1.5.0
+2026-12-16T13:35:46.9098430Z    Compiling thiserror v2.0.18
+2026-12-16T13:35:47.1495696Z    Compiling indexmap v2.10.0
+2026-12-16T13:35:48.3195710Z    Compiling regex-automata v0.1.10
+2026-12-16T13:35:50.8505919Z    Compiling itertools v0.13.0
+2026-12-16T13:35:51.1735653Z    Compiling anstream v0.6.20
+2026-12-16T13:35:52.1418411Z    Compiling darling_macro v0.20.11
+2026-12-16T13:35:52.6386226Z    Compiling num-bigint v0.4.8
+2026-12-16T13:35:52.6820919Z    Compiling heapless v0.7.17
+2026-12-16T13:35:52.8156289Z    Compiling gccompat-derive v0.1.2 (https://github.com/Nadrieril/specr?branch=bump-toolchain#2b8cc695)
+2026-12-16T13:35:53.1185849Z    Compiling thiserror-impl v2.0.18
+2026-12-16T13:35:53.6925700Z    Compiling stacker v0.1.21
+2026-12-16T13:35:53.8166088Z    Compiling tikv-jemalloc-sys v0.6.1+5.3.0-1-ge13ca993e8ccb9ba9847cc330696e02839f328f7
+2026-12-16T13:35:54.0836148Z    Compiling ahash v0.8.12
+2026-12-16T13:35:54.1969843Z    Compiling rustc-hash v2.1.2
+2026-12-16T13:35:54.3626593Z    Compiling powerfmt v0.2.0
+2026-12-16T13:35:54.3852338Z    Compiling overload v0.1.1
+2026-12-16T13:35:54.4355719Z    Compiling unicode-segmentation v1.12.0
+2026-12-16T13:35:54.4776149Z    Compiling getrandom v0.3.3
+2026-12-16T13:35:54.5866063Z    Compiling doc-comment v0.3.3
+2026-12-16T13:35:54.6635833Z    Compiling predicates-core v1.0.9
+2026-12-16T13:35:54.7425700Z    Compiling heck v0.5.0
+2026-12-16T13:35:54.8075710Z    Compiling linux-raw-sys v0.9.4
+2026-12-16T13:35:54.8495670Z    Compiling convert_case v0.6.0
+2026-12-16T13:35:54.9476083Z    Compiling libspecr v0.1.41 (https://github.com/Nadrieril/specr?branch=bump-toolchain#2b8cc695)
+2026-12-16T13:35:55.1545672Z    Compiling deranged v0.4.0
+2026-12-16T13:35:56.6615972Z    Compiling nu-ansi-term v0.46.0
+2026-12-16T13:35:58.0871272Z    Compiling darling v0.20.11
+2026-12-16T13:35:58.4309178Z    Compiling matchers v0.1.0
+2026-12-16T13:35:58.5375674Z    Compiling sharded-slab v0.1.7
+2026-12-16T13:35:58.5995571Z    Compiling hash32 v0.2.1
+2026-12-16T13:35:58.7675874Z    Compiling tracing-log v0.2.0
+2026-12-16T13:35:59.0809763Z    Compiling spin v0.9.8
+2026-12-16T13:35:59.2926136Z    Compiling toml_datetime v0.6.11
+2026-12-16T13:35:59.5257576Z    Compiling serde_spanned v0.6.9
+2026-12-16T13:35:59.6375707Z    Compiling ext-trait-proc_macros v1.0.1
+2026-12-16T13:35:59.6790287Z    Compiling thread_local v1.1.9
+2026-12-16T13:35:59.8680655Z    Compiling assert_cmd v2.0.17
+2026-12-16T13:35:59.8765394Z    Compiling time-core v0.1.4
+2026-12-16T13:35:59.9371214Z    Compiling num-conv v0.1.0
+2026-12-16T13:35:59.9594828Z    Compiling stable_deref_trait v1.2.0
+2026-12-16T13:35:59.9886458Z    Compiling anyhow v1.0.98
+2026-12-16T13:36:00.0444726Z    Compiling num_threads v0.1.7
+2026-12-16T13:36:00.1189050Z    Compiling rustc_apfloat v0.2.3+llvm-462a31f5a5ab
+2026-12-16T13:36:00.1823736Z    Compiling difflib v0.4.0
+2026-12-16T13:36:00.2262854Z    Compiling toml_write v0.1.2
+2026-12-16T13:36:00.5074234Z    Compiling termtree v0.5.1
+2026-12-16T13:36:00.5811611Z    Compiling clap_lex v0.7.5
+2026-12-16T13:36:01.5365587Z    Compiling winnow v0.7.12
+2026-12-16T13:36:01.8959074Z    Compiling rustc_trait_elaboration v0.1.0 (/home/runner/work/_temp/charon-source/charon/rustc_trait_elaboration)
+2026-12-16T13:36:02.8635679Z    Compiling clap_builder v4.5.43
+2026-12-16T13:36:04.4055439Z    Compiling toml_edit v0.22.27
+2026-12-16T13:36:14.7695860Z    Compiling predicates-tree v1.0.12
+2026-12-16T13:36:15.3695677Z    Compiling predicates v3.1.3
+2026-12-16T13:36:16.0665554Z    Compiling time v0.3.41
+2026-12-16T13:36:17.0776138Z    Compiling ext-trait v1.0.1
+2026-12-16T13:36:17.1208127Z    Compiling tracing-subscriber v0.3.19
+2026-12-16T13:36:17.5511278Z    Compiling parking_lot v0.12.5
+2026-12-16T13:36:18.4858785Z    Compiling derive_generic_visitor_macros v2.0.0
+2026-12-16T13:36:20.8556572Z    Compiling cobs v0.3.0
+2026-12-16T13:36:20.9888937Z    Compiling minirust-rs v0.1.0 (/home/runner/work/_temp/charon-source/crates/minirust-rs)
+2026-12-16T13:36:21.2945740Z    Compiling clap_derive v4.5.41
+2026-12-16T13:36:23.2637160Z    Compiling rustc_bodysnatcher v0.1.0 (/home/runner/work/_temp/charon-source/charon/rustc_bodysnatcher)
+2026-12-16T13:36:24.1405961Z    Compiling env_filter v0.1.3
+2026-12-16T13:36:25.1536715Z    Compiling itertools v0.14.0
+2026-12-16T13:36:25.8815639Z    Compiling bstr v1.12.0
+2026-12-16T13:36:27.5186859Z    Compiling serde_state_perfect_derive_derive v1.0.0 (https://github.com/Nadrieril/serde_state#beea3ede)
+2026-12-16T13:36:27.6190253Z    Compiling wait-timeout v0.2.1
+2026-12-16T13:36:28.0797019Z    Compiling nu-ansi-term v0.50.1
+2026-12-16T13:36:28.6005992Z    Compiling minimal-lexical v0.2.1
+2026-12-16T13:36:28.9217111Z    Compiling charon v0.1.343 (/home/runner/work/_temp/charon-source/charon)
+2026-12-16T13:36:29.0815636Z    Compiling jiff v0.2.15
+2026-12-16T13:36:29.2906272Z    Compiling env_home v0.1.0
+2026-12-16T13:36:29.3525766Z    Compiling fixedbitset v0.5.7
+2026-12-16T13:36:30.4705762Z    Compiling fastrand v2.3.0
+2026-12-16T13:36:30.7426354Z    Compiling unicode-width v0.2.2
+2026-12-16T13:36:30.9906223Z    Compiling annotate-snippets v0.12.12
+2026-12-16T13:36:31.5935541Z    Compiling tempfile v3.20.0
+2026-12-16T13:36:33.6705572Z    Compiling petgraph v0.8.3
+2026-12-16T13:36:36.6465599Z    Compiling env_logger v0.11.8
+2026-12-16T13:36:37.3675686Z    Compiling which v7.0.3
+2026-12-16T13:36:37.6756115Z    Compiling serde_state_perfect_derive v1.0.0 (https://github.com/Nadrieril/serde_state#beea3ede)
+2026-12-16T13:36:37.9016184Z    Compiling nom v7.1.3
+2026-12-16T13:36:37.9331707Z    Compiling tracing-tree v0.4.0 (https://github.com/Nadrieril/tracing-tree#841286bf)
+2026-12-16T13:36:40.1744985Z    Compiling derive_generic_visitor v2.0.0
+2026-12-16T13:36:40.3366017Z    Compiling miniutil v0.1.0 (/home/runner/work/_temp/charon-source/crates/miniutil)
+2026-12-16T13:36:40.5999022Z    Compiling rustc_const_uneval v0.1.0 (/home/runner/work/_temp/charon-source/charon/rustc_const_uneval)
+2026-12-16T13:36:41.4575608Z    Compiling clap v4.5.43
+2026-12-16T13:36:41.5025711Z    Compiling postcard v1.1.3
+2026-12-16T13:36:41.9559419Z    Compiling ustr v1.1.0
+2026-12-16T13:37:01.1655750Z    Compiling serde_stacker v0.1.12
+2026-12-16T13:37:01.3685818Z    Compiling extension-traits v1.0.1
+2026-12-16T13:37:02.7895409Z    Compiling toml v0.8.23
+2026-12-16T13:37:06.1498016Z    Compiling hax-adt-into v0.3.5 (/home/runner/work/_temp/charon-source/charon/adt-into)
+2026-12-16T13:37:06.7315738Z    Compiling enum-as-inner v0.7.0
+2026-12-16T13:37:07.0865767Z    Compiling nonmax v0.5.5
+2026-12-16T13:37:07.5755665Z    Compiling index_vec v0.1.4
+2026-12-16T13:37:08.0825732Z    Compiling thin-vec v0.2.21
+2026-12-16T13:37:08.4451647Z    Compiling charon-pretty-macro v0.1.0 (/home/runner/work/_temp/charon-source/charon/pretty-macro)
+2026-12-16T13:37:08.7175556Z    Compiling take_mut v0.2.2
+2026-12-16T13:37:08.7885771Z    Compiling indoc v2.0.6
+2026-12-16T13:39:52.4856473Z     Finished `release` profile [optimized] target(s) in 4m 28s
+2026-12-16T13:39:52.5702607Z ++ git hash-object /home/runner/work/_temp/charon-source/charon/Cargo.lock
+2026-12-16T13:39:52.5722215Z + test 4d4271c91ffb28fdce0e4674d7047cb7ff6728b1 = 4d4271c91ffb28fdce0e4674d7047cb7ff6728b1
+2026-12-16T13:39:52.5723659Z + echo OMEGA_CHARON=/home/runner/work/_temp/charon-source/charon/target/release/charon
+2026-12-16T13:39:52.5777473Z ##[group]Run set -euxo pipefail
+2026-12-16T13:39:52.5777803Z [36;1mset -euxo pipefail[0m
+2026-12-16T13:39:52.5778254Z [36;1mmkdir -p "$RUNNER_TEMP/aeneas"[0m
+2026-12-16T13:39:52.5779091Z [36;1mpython3 -c 'import json; p=json.load(open("research/omega/toolchain.json"))["compatibility_candidates"]["aeneas"]; print(p["url"]); print(p["sha256"]); print(p["required_charon"])' > omega-aeneas/aeneas-pin.txt[0m
+2026-12-16T13:39:52.5779950Z [36;1mmapfile -t pin < omega-aeneas/aeneas-pin.txt[0m
+2026-12-16T13:39:52.5780332Z [36;1mtest "${pin[2]}" = bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9[0m
+2026-12-16T13:39:52.5780814Z [36;1mcurl --fail --location --retry 3 "${pin[0]}" -o "$RUNNER_TEMP/aeneas.tar.gz"[0m
+2026-12-16T13:39:52.5781307Z [36;1mecho "${pin[1]}  $RUNNER_TEMP/aeneas.tar.gz" | sha256sum -c -[0m
+2026-12-16T13:39:52.5781754Z [36;1mtar -xzf "$RUNNER_TEMP/aeneas.tar.gz" -C "$RUNNER_TEMP/aeneas"[0m
+2026-12-16T13:39:52.5782269Z [36;1mbin="$(find "$RUNNER_TEMP/aeneas" -type f -name aeneas -print -quit)"[0m
+2026-12-16T13:39:52.5782652Z [36;1mtest -n "$bin"[0m
+2026-12-16T13:39:52.5782943Z [36;1m"$bin" -version | tee omega-aeneas/aeneas-version.txt[0m
+2026-12-16T13:39:52.5783298Z [36;1mecho "OMEGA_AENEAS=$bin" >> "$GITHUB_ENV"[0m
+2026-12-16T13:39:52.5783663Z [36;1mcargo miri setup 2>&1 | tee omega-aeneas/miri-setup.log[0m
+2026-12-16T13:39:52.5828118Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:39:52.5828367Z env:
+2026-12-16T13:39:52.5828583Z   RUSTUP_TOOLCHAIN: nightly-2026-11-25
+2026-12-16T13:39:52.5829001Z   OMEGA_CHARON: /home/runner/work/_temp/charon-source/charon/target/release/charon
+2026-12-16T13:39:52.5829400Z ##[endgroup]
+2026-12-16T13:39:52.5890424Z + mkdir -p /home/runner/work/_temp/aeneas
+2026-12-16T13:39:52.5905371Z + python3 -c 'import json; p=json.load(open("research/omega/toolchain.json"))["compatibility_candidates"]["aeneas"]; print(p["url"]); print(p["sha256"]); print(p["required_charon"])'
+2026-12-16T13:39:52.6132834Z + mapfile -t pin
+2026-12-16T13:39:52.6133563Z + test bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9 = bea3fcc27f625ee05ffe2a1acd1d761e8d2f32b9
+2026-12-16T13:39:52.6134956Z + curl --fail --location --retry 3 https://github.com/AeneasVerif/aeneas/releases/download/nightly-2026.12.16-ab0f217/aeneas-linux-x86_64.tar.gz -o /home/runner/work/_temp/aeneas.tar.gz
+2026-12-16T13:39:52.6209914Z   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+2026-12-16T13:39:52.6210674Z                                  Dload  Upload   Total   Spent    Left  Speed
+2026-12-16T13:39:52.6211186Z 
+2026-12-16T13:39:53.7106212Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-16T13:39:54.7118046Z   0     0    0     0    0     0      0      0 --:--:--  0:00:01 --:--:--     0
+2026-12-16T13:39:55.7129619Z   0     0    0     0    0     0      0      0 --:--:--  0:00:02 --:--:--     0
+2026-12-16T13:39:56.7141026Z   0     0    0     0    0     0      0      0 --:--:--  0:00:03 --:--:--     0
+2026-12-16T13:39:57.2293268Z   0     0    0     0    0     0      0      0 --:--:--  0:00:04 --:--:--     0
+2026-12-16T13:39:57.2294124Z   0     0    0     0    0     0      0      0 --:--:--  0:00:04 --:--:--     0
+2026-12-16T13:39:57.2295031Z   0     0    0     0    0     0      0      0 --:--:--  0:00:04 --:--:--     0
+2026-12-16T13:39:58.1668241Z 
+2026-12-16T13:39:58.4912154Z  68  152M   68  104M    0     0  18.8M      0  0:00:08  0:00:05  0:00:03 18.8M
+2026-12-16T13:39:58.4912907Z 100  152M  100  152M    0     0  26.0M      0  0:00:05  0:00:05 --:--:--  148M
+2026-12-16T13:39:58.4948385Z + echo 'dd4ca1e43f2a84225f413acf977bae5f101f0d7e5f250b62d6edf582a035b862  /home/runner/work/_temp/aeneas.tar.gz'
+2026-12-16T13:39:58.4950602Z + sha256sum -c -
+2026-12-16T13:39:58.6169522Z /home/runner/work/_temp/aeneas.tar.gz: OK
+2026-12-16T13:39:58.6172833Z + tar -xzf /home/runner/work/_temp/aeneas.tar.gz -C /home/runner/work/_temp/aeneas
+2026-12-16T13:40:01.5652506Z ++ find /home/runner/work/_temp/aeneas -type f -name aeneas -print -quit
+2026-12-16T13:40:01.5737139Z + bin=/home/runner/work/_temp/aeneas/aeneas
+2026-12-16T13:40:01.5737923Z + test -n /home/runner/work/_temp/aeneas/aeneas
+2026-12-16T13:40:01.5739741Z + /home/runner/work/_temp/aeneas/aeneas -version
+2026-12-16T13:40:01.5741914Z + tee omega-aeneas/aeneas-version.txt
+2026-12-16T13:40:01.8183821Z aeneas nightly-2026.12.16-ab0f217
+2026-12-16T13:40:01.8214454Z + echo OMEGA_AENEAS=/home/runner/work/_temp/aeneas/aeneas
+2026-12-16T13:40:01.8218107Z + cargo miri setup
+2026-12-16T13:40:01.8219580Z + tee omega-aeneas/miri-setup.log
+2026-12-16T13:40:01.8821563Z Preparing a sysroot for Miri (target: x86_64-unknown-linux-gnu)...
+2026-12-16T13:40:01.9264341Z     Updating crates.io index
+2026-12-16T13:40:02.0279626Z  Downloading crates ...
+2026-12-16T13:40:02.0888859Z   Downloaded cfg-if v1.0.4
+2026-12-16T13:40:02.1016213Z   Downloaded addr2line v0.27.1
+2026-12-16T13:40:02.1043581Z   Downloaded getopts v0.2.24
+2026-12-16T13:40:02.1070049Z   Downloaded foldhash v0.2.0
+2026-12-16T13:40:02.1090514Z   Downloaded adler2 v2.0.1
+2026-12-16T13:40:02.1187334Z   Downloaded rustc-literal-escaper v0.0.8
+2026-12-16T13:40:02.1301137Z   Downloaded rustc-demangle v0.1.28
+2026-12-16T13:40:02.1407905Z   Downloaded memchr v2.8.3
+2026-12-16T13:40:02.1462716Z   Downloaded miniz_oxide v0.9.1
+2026-12-16T13:40:02.1486789Z   Downloaded hashbrown v0.17.1
+2026-12-16T13:40:02.1571153Z   Downloaded object v0.39.1
+2026-12-16T13:40:02.1681408Z   Downloaded gimli v0.34.0
+2026-12-16T13:40:02.1755444Z   Downloaded libc v0.2.191
+2026-12-16T13:40:02.2495650Z    Compiling compiler_builtins v0.1.160 (/home/runner/.rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/compiler-builtins/compiler-builtins)
+2026-12-16T13:40:02.2497911Z    Compiling core v0.0.0 (/home/runner/.rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core)
+2026-12-16T13:40:02.2499255Z    Compiling libc v0.2.191
+2026-12-16T13:40:02.2499894Z    Compiling object v0.39.1
+2026-12-16T13:40:02.4027251Z    Compiling std v0.0.0 (/home/runner/.rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std)
+2026-12-16T13:40:02.4676228Z    Compiling test v0.0.0 (/home/runner/.rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/test)
+2026-12-16T13:40:12.4863078Z    Compiling rustc-std-workspace-core v1.99.0 (/home/runner/.rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/rustc-std-workspace-core)
+2026-12-16T13:40:12.4892428Z    Compiling alloc v0.0.0 (/home/runner/.rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/alloc)
+2026-12-16T13:40:12.5159614Z    Compiling adler2 v2.0.1
+2026-12-16T13:40:12.5362243Z    Compiling memchr v2.8.3
+2026-12-16T13:40:12.5766068Z    Compiling rustc-demangle v0.1.28
+2026-12-16T13:40:12.9445525Z    Compiling cfg-if v1.0.4
+2026-12-16T13:40:12.9745748Z    Compiling rustc-literal-escaper v0.0.8
+2026-12-16T13:40:13.4208885Z    Compiling unwind v0.0.0 (/home/runner/.rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/unwind)
+2026-12-16T13:40:14.2642270Z    Compiling rustc-std-workspace-alloc v1.99.0 (/home/runner/.rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/rustc-std-workspace-alloc)
+2026-12-16T13:40:14.2645538Z    Compiling panic_unwind v0.0.0 (/home/runner/.rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/panic_unwind)
+2026-12-16T13:40:14.2646716Z    Compiling panic_abort v0.0.0 (/home/runner/.rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/panic_abort)
+2026-12-16T13:40:14.2896502Z    Compiling gimli v0.34.0
+2026-12-16T13:40:14.3229323Z    Compiling std_detect v0.1.5 (/home/runner/.rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std_detect)
+2026-12-16T13:40:14.3286518Z    Compiling miniz_oxide v0.9.1
+2026-12-16T13:40:14.4354762Z    Compiling hashbrown v0.17.1
+2026-12-16T13:40:15.9995703Z    Compiling addr2line v0.27.1
+2026-12-16T13:40:18.3516456Z    Compiling rustc-std-workspace-std v1.99.0 (/home/runner/.rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/rustc-std-workspace-std)
+2026-12-16T13:40:18.3517810Z    Compiling proc_macro v0.0.0 (/home/runner/.rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/proc_macro)
+2026-12-16T13:40:18.3707812Z    Compiling getopts v0.2.24
+2026-12-16T13:40:19.0750370Z    Compiling sysroot v0.0.0 (/home/runner/.rustup/toolchains/nightly-2026-11-25-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/sysroot)
+2026-12-16T13:40:19.0954880Z    Compiling custom-local-sysroot v0.0.0 (/tmp/rustc-build-sysroot-R0dK2G)
+2026-12-16T13:40:19.1150837Z     Finished `custom_sysroot` profile [optimized] target(s) in 17.22s
+2026-12-16T13:40:19.1811050Z A sysroot for Miri is now available in `/home/runner/.cache/miri/nightly-2026-11-25-x86_64-unknown-linux-gnu`.
+2026-12-16T13:40:19.1853487Z ##[group]Run set -euxo pipefail
+2026-12-16T13:40:19.1853847Z [36;1mset -euxo pipefail[0m
+2026-12-16T13:40:19.1854191Z [36;1msha256sum Cargo.lock > omega-aeneas/cargo-lock.sha256[0m
+2026-12-16T13:40:19.1855123Z [36;1mfind crates/janus-ref/src -type f -name '*.rs' -print0 | sort -z | xargs -0 sha256sum > omega-aeneas/source.sha256[0m
+2026-12-16T13:40:19.1856116Z [36;1m"$OMEGA_CHARON" cargo --preset=aeneas --dest-file "$GITHUB_WORKSPACE/omega-aeneas/janus-ref.llbc" -- --locked -p janus-ref --lib 2>&1 | tee omega-aeneas/charon.log[0m
+2026-12-16T13:40:19.1856959Z [36;1mif grep -Fq 'falling back to rustc' omega-aeneas/charon.log; then exit 1; fi[0m
+2026-12-16T13:40:19.1857405Z [36;1msha256sum -c omega-aeneas/cargo-lock.sha256[0m
+2026-12-16T13:40:19.1857736Z [36;1msha256sum -c omega-aeneas/source.sha256[0m
+2026-12-16T13:40:19.1858254Z [36;1mpython3 research/omega/audit_llbc.py omega-aeneas/janus-ref.llbc --out omega-aeneas/inventory.json[0m
+2026-12-16T13:40:19.1900473Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:40:19.1900721Z env:
+2026-12-16T13:40:19.1900926Z   RUSTUP_TOOLCHAIN: nightly-2026-11-25
+2026-12-16T13:40:19.1901355Z   OMEGA_CHARON: /home/runner/work/_temp/charon-source/charon/target/release/charon
+2026-12-16T13:40:19.1901826Z   OMEGA_AENEAS: /home/runner/work/_temp/aeneas/aeneas
+2026-12-16T13:40:19.1902118Z ##[endgroup]
+2026-12-16T13:40:19.1963137Z + sha256sum Cargo.lock
+2026-12-16T13:40:19.1982889Z + find crates/janus-ref/src -type f -name '*.rs' -print0
+2026-12-16T13:40:19.1983773Z + sort -z
+2026-12-16T13:40:19.1985731Z + xargs -0 sha256sum
+2026-12-16T13:40:19.2025477Z + /home/runner/work/_temp/charon-source/charon/target/release/charon cargo --preset=aeneas --dest-file /home/runner/work/AetherJanus/AetherJanus/omega-aeneas/janus-ref.llbc -- --locked -p janus-ref --lib
+2026-12-16T13:40:19.2027642Z + tee omega-aeneas/charon.log
+2026-12-16T13:40:36.4972606Z    Compiling proc-macro2 v1.0.107
+2026-12-16T13:40:36.4973158Z    Compiling unicode-ident v1.0.27
+2026-12-16T13:40:36.4973750Z    Compiling version_check v0.9.5
+2026-12-16T13:40:36.4982807Z    Compiling quote v1.0.47
+2026-12-16T13:40:36.5659486Z    Compiling autocfg v1.5.2
+2026-12-16T13:40:36.6720918Z    Compiling typenum v1.20.1
+2026-12-16T13:40:36.7875854Z    Compiling generic-array v0.14.7
+2026-12-16T13:40:36.8925708Z    Compiling serde v1.0.219
+2026-12-16T13:40:37.0031854Z    Compiling num-traits v0.2.19
+2026-12-16T13:40:37.0855789Z    Compiling serde_json v1.0.140
+2026-12-16T13:40:37.4275660Z    Compiling syn v2.0.119
+2026-12-16T13:40:37.4770322Z    Compiling itoa v1.0.19
+2026-12-16T13:40:37.6105584Z    Compiling memchr v2.8.4
+2026-12-16T13:40:38.0565793Z    Compiling num-integer v0.1.46
+2026-12-16T13:40:38.3631874Z    Compiling num-bigint v0.4.6
+2026-12-16T13:40:38.3905758Z    Compiling block-buffer v0.10.4
+2026-12-16T13:40:38.4146639Z    Compiling crypto-common v0.1.7
+2026-12-16T13:40:38.4705974Z    Compiling digest v0.10.7
+2026-12-16T13:40:38.4742465Z    Compiling ryu v1.0.23
+2026-12-16T13:40:38.6197231Z    Compiling cfg-if v1.0.5
+2026-12-16T13:40:38.6427848Z    Compiling cpufeatures v0.2.17
+2026-12-16T13:40:38.6768567Z    Compiling sha2 v0.10.8
+2026-12-16T13:40:39.5862082Z    Compiling serde_derive v1.0.219
+2026-12-16T13:40:42.1469433Z    Compiling janus-exact v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-exact)
+2026-12-16T13:40:42.6364377Z    Compiling janus-ir v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-ir)
+2026-12-16T13:40:43.1881188Z    Compiling janus-ref v0.1.0 (/home/runner/work/AetherJanus/AetherJanus/crates/janus-ref)
+2026-12-16T13:40:44.0723229Z     Finished `dev` profile [unoptimized + debuginfo] target(s) in 7.63s
+2026-12-16T13:40:44.0759911Z + grep -Fq 'falling back to rustc' omega-aeneas/charon.log
+2026-12-16T13:40:44.0775766Z + sha256sum -c omega-aeneas/cargo-lock.sha256
+2026-12-16T13:40:44.0789916Z Cargo.lock: OK
+2026-12-16T13:40:44.0792701Z + sha256sum -c omega-aeneas/source.sha256
+2026-12-16T13:40:44.0807117Z crates/janus-ref/src/fixed_width.rs: OK
+2026-12-16T13:40:44.0807968Z crates/janus-ref/src/lib.rs: OK
+2026-12-16T13:40:44.0808436Z crates/janus-ref/src/metadata.rs: OK
+2026-12-16T13:40:44.0810334Z + python3 research/omega/audit_llbc.py omega-aeneas/janus-ref.llbc --out omega-aeneas/inventory.json
+2026-12-16T13:40:44.6927533Z {
+2026-12-16T13:40:44.6927942Z   "body_kinds": {
+2026-12-16T13:40:44.6928291Z     "Intrinsic": 5,
+2026-12-16T13:40:44.6928537Z     "Opaque": 271,
+2026-12-16T13:40:44.6928806Z     "Structured": 206
+2026-12-16T13:40:44.6929142Z   },
+2026-12-16T13:40:44.6929433Z   "charon_version": "0.1.343",
+2026-12-16T13:40:44.6929829Z   "crate": "janus_ref",
+2026-12-16T13:40:44.6930164Z   "function_entries": 743,
+2026-12-16T13:40:44.6930490Z   "has_errors": false,
+2026-12-16T13:40:44.6930809Z   "llbc_bytes": 20875153,
+2026-12-16T13:40:44.6931413Z   "llbc_sha256": "7428df49de51eedef514eff8be8caa9c39f896bf8f84cbf5678f956dd4b8f4fd",
+2026-12-16T13:40:44.6932057Z   "local_body_kinds": {
+2026-12-16T13:40:44.6932392Z     "Structured": 204
+2026-12-16T13:40:44.6932728Z   },
+2026-12-16T13:40:44.6932996Z   "local_successful": 204,
+2026-12-16T13:40:44.6933349Z   "other_declarations": {
+2026-12-16T13:40:44.6933713Z     "global_decls": {
+2026-12-16T13:40:44.6934040Z       "entries": 293,
+2026-12-16T13:40:44.6934378Z       "local_successful": 164,
+2026-12-16T13:40:44.6935015Z       "successful": 175
+2026-12-16T13:40:44.6935239Z     },
+2026-12-16T13:40:44.6935424Z     "trait_decls": {
+2026-12-16T13:40:44.6935624Z       "entries": 65,
+2026-12-16T13:40:44.6935835Z       "local_successful": 0,
+2026-12-16T13:40:44.6936069Z       "successful": 64
+2026-12-16T13:40:44.6936268Z     },
+2026-12-16T13:40:44.6936445Z     "trait_impls": {
+2026-12-16T13:40:44.6936643Z       "entries": 264,
+2026-12-16T13:40:44.6936854Z       "local_successful": 118,
+2026-12-16T13:40:44.6937083Z       "successful": 260
+2026-12-16T13:40:44.6937283Z     },
+2026-12-16T13:40:44.6937453Z     "type_decls": {
+2026-12-16T13:40:44.6937649Z       "entries": 138,
+2026-12-16T13:40:44.6937866Z       "local_successful": 42,
+2026-12-16T13:40:44.6938092Z       "successful": 119
+2026-12-16T13:40:44.6938287Z     }
+2026-12-16T13:40:44.6938465Z   },
+2026-12-16T13:40:44.6938642Z   "preset": "Aeneas",
+2026-12-16T13:40:44.6938990Z   "qualification": "extraction inventory only; no implementation proof credit",
+2026-12-16T13:40:44.6939397Z   "successful": 482,
+2026-12-16T13:40:44.6939608Z   "unsuccessful_reasons": {
+2026-12-16T13:40:44.6939830Z     "NotUsed": 260,
+2026-12-16T13:40:44.6940023Z     "Removed": 1
+2026-12-16T13:40:44.6940205Z   }
+2026-12-16T13:40:44.6940369Z }
+2026-12-16T13:40:44.7025349Z ##[group]Run set -euxo pipefail
+2026-12-16T13:40:44.7025709Z [36;1mset -euxo pipefail[0m
+2026-12-16T13:40:44.7025980Z [36;1mmkdir -p omega-aeneas/generated[0m
+2026-12-16T13:40:44.7026743Z [36;1m"$OMEGA_AENEAS" -backend lean -split-files -abort-on-error -dest "$GITHUB_WORKSPACE/omega-aeneas/generated" omega-aeneas/janus-ref.llbc 2>&1 | tee omega-aeneas/aeneas.log[0m
+2026-12-16T13:40:44.7027690Z [36;1mfind omega-aeneas/generated -type f -name '*.lean' -print | tee omega-aeneas/generated-files.txt[0m
+2026-12-16T13:40:44.7028413Z [36;1mtest -s omega-aeneas/generated-files.txt[0m
+2026-12-16T13:40:44.7028950Z [36;1mfind omega-aeneas/generated -type f -print0 | sort -z | xargs -0 sha256sum > omega-aeneas/generated.sha256[0m
+2026-12-16T13:40:44.7029654Z [36;1mecho 'Translation only: no Lean theorem, type checking, or implementation refinement claim.'[0m
+2026-12-16T13:40:44.7072295Z shell: /usr/bin/bash -e {0}
+2026-12-16T13:40:44.7072541Z env:
+2026-12-16T13:40:44.7072786Z   RUSTUP_TOOLCHAIN: nightly-2026-11-25
+2026-12-16T13:40:44.7073200Z   OMEGA_CHARON: /home/runner/work/_temp/charon-source/charon/target/release/charon
+2026-12-16T13:40:44.7073637Z   OMEGA_AENEAS: /home/runner/work/_temp/aeneas/aeneas
+2026-12-16T13:40:44.7073924Z ##[endgroup]
+2026-12-16T13:40:44.7136816Z + mkdir -p omega-aeneas/generated
+2026-12-16T13:40:44.7153819Z + /home/runner/work/_temp/aeneas/aeneas -backend lean -split-files -abort-on-error -dest /home/runner/work/AetherJanus/AetherJanus/omega-aeneas/generated omega-aeneas/janus-ref.llbc
+2026-12-16T13:40:44.7155381Z + tee omega-aeneas/aeneas.log
+2026-12-16T13:40:45.6839777Z [[92mInfo[39m ] Imported: omega-aeneas/janus-ref.llbc
+2026-12-16T13:40:46.0022155Z [?25lApplied prepasses:  [------------------------------------------------]   0/482 ⠋
+2026-12-16T13:40:46.0022640Z 
+2026-12-16T13:40:46.0480942Z Applied prepasses:  [------------------------------------------------]   1/482 ⠋
+2026-12-16T13:40:46.0481361Z 
+2026-12-16T13:40:46.0659415Z Applied prepasses:  [##----------------------------------------------]  21/482 ⠙
+2026-12-16T13:40:46.0660073Z 
+2026-12-16T13:40:46.0813055Z Applied prepasses:  [##----------------------------------------------]  26/482 ⠙
+2026-12-16T13:40:46.0813968Z [[91mError[39m] Early returns inside of loops are not supported yet
+2026-12-16T13:40:46.0815103Z Source: 'crates/janus-ref/src/lib.rs', lines 772:0-785:1
+2026-12-16T13:40:46.0815828Z Compiler source: PrePasses.ml, line 607
+2026-12-16T13:40:46.0816244Z 
+2026-12-16T13:40:46.0816877Z Applied prepasses:  [##----------------------------------------------]  27/482 ✔️
+2026-12-16T13:40:46.0820801Z [?25hFatal error: exception Failure("Early returns inside of loops are not supported yet\nSource: 'crates/janus-ref/src/lib.rs', lines 772:0-785:1\nCompiler source: PrePasses.ml, line 607")
+2026-12-16T13:40:46.0822273Z Raised at Aeneas__Errors.craise_opt_span in file "Errors.ml", line 124, characters 4-23
+2026-12-16T13:40:46.0823490Z Called from Aeneas__PrePasses.update_loops.object#update_statement.decompose_after in file "PrePasses.ml", line 614, characters 35-56
+2026-12-16T13:40:46.0825130Z Called from Aeneas__PrePasses.update_loops.object#update_statement.decompose_after in file "PrePasses.ml", line 614, characters 35-56
+2026-12-16T13:40:46.0826489Z Called from Aeneas__PrePasses.update_loops.object#update_statement in file "PrePasses.ml", line 616, characters 28-49
+2026-12-16T13:40:46.0827821Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 664, characters 31-65
+2026-12-16T13:40:46.0829150Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0830475Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0831758Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0833376Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0834852Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0836137Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0837472Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0839113Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0840512Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0841900Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0843297Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0844840Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0846228Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0847574Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0848893Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0850166Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0851451Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0852736Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0854023Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0855433Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0856717Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0858001Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0859270Z Called from Aeneas__PrePasses.update_loops.object#visit_block in file "PrePasses.ml", line 667, characters 34-57
+2026-12-16T13:40:46.0860488Z Called from VisitorsRuntime.map#visit_list in file "runtime/VisitorsRuntime.ml", line 264, characters 18-25
+2026-12-16T13:40:46.0862006Z Called from Charon__Generated_LlbcAst.map_statement_base#visit_Switch.(fun) in file "charon-ml/src/generated/Generated_LlbcAst.ml", lines 11-149, characters 0-6
+2026-12-16T13:40:46.0863836Z Called from Charon__Generated_LlbcAst.map_statement_base#visit_statement.(fun) in file "charon-ml/src/generated/Generated_LlbcAst.ml", lines 11-149, characters 0-6
+2026-12-16T13:40:46.0865576Z Called from Aeneas__PrePasses.update_loops.object#update_statement in file "PrePasses.ml", line 657, characters 18-47
+2026-12-16T13:40:46.0866937Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 664, characters 31-65
+2026-12-16T13:40:46.0868339Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0869728Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0871293Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0872692Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0874086Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0875616Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0877181Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0878567Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0879956Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0881349Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0882741Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0884128Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0885641Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0887027Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0888303Z Called from Aeneas__PrePasses.update_loops.object#visit_block in file "PrePasses.ml", line 667, characters 34-57
+2026-12-16T13:40:46.0889524Z Called from VisitorsRuntime.map#visit_list in file "runtime/VisitorsRuntime.ml", line 264, characters 18-25
+2026-12-16T13:40:46.0891023Z Called from Charon__Generated_LlbcAst.map_statement_base#visit_Switch.(fun) in file "charon-ml/src/generated/Generated_LlbcAst.ml", lines 11-149, characters 0-6
+2026-12-16T13:40:46.0892854Z Called from Charon__Generated_LlbcAst.map_statement_base#visit_statement.(fun) in file "charon-ml/src/generated/Generated_LlbcAst.ml", lines 11-149, characters 0-6
+2026-12-16T13:40:46.0894442Z Called from Aeneas__PrePasses.update_loops.object#update_statement in file "PrePasses.ml", line 657, characters 18-47
+2026-12-16T13:40:46.0895897Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 664, characters 31-65
+2026-12-16T13:40:46.0897231Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0898554Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0899888Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0901218Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0902541Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0903868Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0905351Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0906769Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0908148Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0909704Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0911101Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0912484Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0913871Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0915393Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0916977Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0918372Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0919762Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0921147Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0922530Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0923913Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0925463Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0926882Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0928223Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0929560Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0930857Z Called from Aeneas__PrePasses.update_loops.object#visit_block in file "PrePasses.ml", line 667, characters 34-57
+2026-12-16T13:40:46.0932083Z Called from VisitorsRuntime.map#visit_list in file "runtime/VisitorsRuntime.ml", line 264, characters 18-25
+2026-12-16T13:40:46.0933574Z Called from Charon__Generated_LlbcAst.map_statement_base#visit_Switch.(fun) in file "charon-ml/src/generated/Generated_LlbcAst.ml", lines 11-149, characters 0-6
+2026-12-16T13:40:46.0935534Z Called from Charon__Generated_LlbcAst.map_statement_base#visit_statement.(fun) in file "charon-ml/src/generated/Generated_LlbcAst.ml", lines 11-149, characters 0-6
+2026-12-16T13:40:46.0937124Z Called from Aeneas__PrePasses.update_loops.object#update_statement in file "PrePasses.ml", line 657, characters 18-47
+2026-12-16T13:40:46.0938454Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 664, characters 31-65
+2026-12-16T13:40:46.0939786Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0941111Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0942444Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0943794Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0945350Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0946738Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0948292Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0949700Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0951091Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0952487Z Called from Aeneas__PrePasses.update_loops.object#visit_block.update in file "PrePasses.ml", line 665, characters 21-32
+2026-12-16T13:40:46.0953837Z Called from Aeneas__PrePasses.update_loops.object#visit_block in file "PrePasses.ml", line 667, characters 34-57
+2026-12-16T13:40:46.0955339Z Called from Aeneas__PrePasses.update_loops in file "PrePasses.ml", line 699, characters 42-73
+2026-12-16T13:40:46.0956544Z Called from Aeneas__PrePasses.apply_passes.apply_function_pass in file "PrePasses.ml", line 2430, characters 14-26
+2026-12-16T13:40:46.0957666Z Called from Stdlib__List.fold_left in file "list.ml", line 125, characters 24-34
+2026-12-16T13:40:46.0958712Z Called from Aeneas__PrePasses.apply_passes.(fun) in file "PrePasses.ml", lines 2459-2461, characters 14-33
+2026-12-16T13:40:46.0959755Z Called from Stdlib__Result.map in file "result.ml", line 27, characters 32-37
+2026-12-16T13:40:46.0960885Z Called from Charon__Collections.MakeHashMap.map.(fun) in file "charon-ml/src/Collections.ml", line 521, characters 44-49
+2026-12-16T13:40:46.0962328Z Called from Charon__Collections.MakeHashMap.filter_map.(fun) in file "charon-ml/src/Collections.ml", line 517, characters 52-59
+2026-12-16T13:40:46.0963586Z Called from Stdlib__Hashtbl.iter.do_bucket in file "hashtbl.ml", line 161, characters 8-18
+2026-12-16T13:40:46.0964640Z Called from Stdlib__Hashtbl.iter in file "hashtbl.ml", line 167, characters 6-21
+2026-12-16T13:40:46.0965507Z Re-raised at Stdlib__Hashtbl.iter in file "hashtbl.ml", line 172, characters 4-13
+2026-12-16T13:40:46.0966624Z Called from Charon__Collections.MakeHashMap.filter_map in file "charon-ml/src/Collections.ml", line 517, characters 4-62
+2026-12-16T13:40:46.0968059Z Called from Progress_engine__Renderer.Make.Reporters.apply_all in file "src/progress/engine/renderer.ml", line 507, characters 54-59
+2026-12-16T13:40:46.0969218Z Called from Stdlib__Fun.protect in file "fun.ml", line 34, characters 8-15
+2026-12-16T13:40:46.0970021Z Re-raised at Stdlib__Fun.protect in file "fun.ml", line 39, characters 6-52
+2026-12-16T13:40:46.0970959Z Called from Aeneas__PrePasses.apply_passes in file "PrePasses.ml", lines 2451-2465, characters 4-26
+2026-12-16T13:40:46.0971894Z Called from Dune__exe__Main in file "Main.ml", line 756, characters 14-45
+2026-12-16T13:40:46.1028613Z ##[error]Process completed with exit code 2.
+2026-12-16T13:40:46.1107470Z ##[group]Run actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+2026-12-16T13:40:46.1107877Z with:
+2026-12-16T13:40:46.1108093Z   name: omega-matched-aeneas-reference
+2026-12-16T13:40:46.1108358Z   path: omega-aeneas
+2026-12-16T13:40:46.1108573Z   if-no-files-found: warn
+2026-12-16T13:40:46.1108800Z   compression-level: 6
+2026-12-16T13:40:46.1109005Z   overwrite: false
+2026-12-16T13:40:46.1109219Z   include-hidden-files: false
+2026-12-16T13:40:46.1109441Z env:
+2026-12-16T13:40:46.1109653Z   RUSTUP_TOOLCHAIN: nightly-2026-11-25
+2026-12-16T13:40:46.1110054Z   OMEGA_CHARON: /home/runner/work/_temp/charon-source/charon/target/release/charon
+2026-12-16T13:40:46.1110497Z   OMEGA_AENEAS: /home/runner/work/_temp/aeneas/aeneas
+2026-12-16T13:40:46.1110785Z ##[endgroup]
+2026-12-16T13:40:46.2851336Z (node:11762) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-16T13:40:46.2852711Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-16T13:40:46.3105379Z With the provided path, there will be 15 files uploaded
+2026-12-16T13:40:46.3122381Z Artifact name is valid!
+2026-12-16T13:40:46.3123232Z Root directory input is valid!
+2026-12-16T13:40:46.5896428Z Beginning upload of artifact content to blob storage
+2026-12-16T13:40:46.8539416Z (node:11762) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+2026-12-16T13:40:47.2244402Z Uploaded bytes 1433374
+2026-12-16T13:40:47.2740335Z Finished uploading artifact content to blob storage!
+2026-12-16T13:40:47.2741369Z SHA256 digest of uploaded artifact zip is a3b8a084e4f1b3ea5f05adf53dbbc6308fc84a00d750e17182a06503bfa7a16a
+2026-12-16T13:40:47.2742843Z Finalizing artifact upload
+2026-12-16T13:40:47.6755178Z Artifact omega-matched-aeneas-reference.zip successfully finalized. Artifact ID 17006960678
+2026-12-16T13:40:47.6756631Z Artifact omega-matched-aeneas-reference has been successfully uploaded! Final size is 1433374 bytes. Artifact ID is 17006960678
+2026-12-16T13:40:47.6762909Z Artifact download URL: https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49809141618/artifacts/17006960678
+2026-12-16T13:40:47.7095702Z Post job cleanup.
+2026-12-16T13:40:47.7960867Z [command]/usr/bin/git version
+2026-12-16T13:40:47.8007013Z git version 2.56.1
+2026-12-16T13:40:47.8081513Z Temporarily overriding HOME='/home/runner/work/_temp/0ecf8c65-8949-4f56-8ea4-9c1c468895a2' before making global git config changes
+2026-12-16T13:40:47.8082837Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-16T13:40:47.8088330Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/AetherJanus/AetherJanus
+2026-12-16T13:40:47.8133097Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-16T13:40:47.8184216Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-16T13:40:47.8477057Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-16T13:40:47.8515099Z http.https://github.com/.extraheader
+2026-12-16T13:40:47.8528056Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-16T13:40:47.8585522Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-16T13:40:47.8880295Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-16T13:40:47.8939637Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-16T13:40:47.9421770Z Cleaning up orphan processes
+2026-12-16T13:40:47.9847880Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@11d5960a326750d5838078e36cf38b85af677262, actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

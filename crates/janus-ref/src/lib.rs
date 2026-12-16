@@ -631,9 +631,9 @@ fn unary(op: UnaryOp, value: Value) -> Result<Result<Value, Fault>, Error> {
         return Ok(result);
     }
     match (op, value) {
-        (UnaryOp::Neg, Value::Bigint(v)) => Ok(Ok(Value::Bigint(
-            v.neg(EXACT_LIMITS).map_err(exact_error)?,
-        ))),
+        (UnaryOp::Neg, Value::Bigint(v)) => {
+            Ok(Ok(Value::Bigint(v.neg(EXACT_LIMITS).map_err(exact_error)?)))
+        }
         (UnaryOp::Neg, Value::Rational(v)) => Ok(Ok(Value::Rational(
             v.neg(EXACT_LIMITS).map_err(exact_error)?,
         ))),

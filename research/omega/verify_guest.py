@@ -252,9 +252,9 @@ for ty in ("i64", "u64"):
 def extract_guest(source, crate):
     imports = ("use crate::fixed_width::{arithmetic_i64, arithmetic_u64, Arithmetic};\n"
                "use crate::metadata::fixed_fault;\n"
-               + ("use crate::{Error, Fault, Status};\n" if crate == "janus-ref"
-                  else "use janus_ref::{Error, Fault, Status};\n")
-               + "use janus_ir::{Instr, Value};\n\n")
+               + ("use crate::{Error, Fault, Status};\nuse janus_ir::{Instr, Value};\n\n"
+                  if crate == "janus-ref" else
+                  "use janus_ir::{Instr, Value};\nuse janus_ref::{Error, Fault, Status};\n\n"))
     prefix = imports + ENUMS + "\n\n"
     if not source.startswith(prefix):
         raise ValueError("guest operation imports/enums drift")
@@ -383,6 +383,9 @@ def main():
                      "use vstd::arithmetic::mul::*;\nverus! {\n"
                      + old_arithmetic + "\n" + old_metadata + "\n" + projected + "\n\n"
                      + extract_guest(guest, crate) + "\n}\n")
+        # Verus's generated enum projection functions require public symbols.
+        # This widens visibility in the verification translation only.
+        generated = generated.replace("pub(crate) enum ", "pub enum ")
         target = out / f"{engine}_production.rs"
         target.write_text(generated)
         old_names = arithmetic.FUNCTIONS + arithmetic.DISPATCH

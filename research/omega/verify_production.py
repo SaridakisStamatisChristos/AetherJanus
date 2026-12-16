@@ -176,7 +176,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     paths = [PIN, SCRIPT]
     for crate in ENGINES.values():
-        paths.extend(f"crates/{crate}/src/{name}.rs" for name in ("fixed_width", "lib"))
+        paths.extend(f"crates/{crate}/src/{name}.rs" for name in ("fixed_width", "lib", "guest_ops"))
     for path in paths:
         if (ROOT / path).read_bytes() != git("show", "HEAD:" + path):
             raise ValueError(f"uncommitted source drift: {path}")
@@ -197,9 +197,11 @@ def main():
     for engine, crate in ENGINES.items():
         source = (ROOT / f"crates/{crate}/src/fixed_width.rs").read_text()
         dispatch = (ROOT / f"crates/{crate}/src/lib.rs").read_text()
-        if "mod fixed_width;" not in dispatch or any(
-            f"fixed_width::{name}(" not in dispatch for name in DISPATCH
-        ):
+        guest = (ROOT / f"crates/{crate}/src/guest_ops.rs").read_text()
+        if ("mod fixed_width;" not in dispatch or "mod guest_ops;" not in dispatch
+                or "guest_ops::binary_value(" not in dispatch
+                or "use crate::fixed_width::{arithmetic_i64, arithmetic_u64, Arithmetic};" not in guest
+                or any(f"{name}(" not in guest for name in DISPATCH)):
             raise ValueError("production dispatch link missing")
         generated = extract(source, engine)
         positive = out / f"{engine}_production.rs"

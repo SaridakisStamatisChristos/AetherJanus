@@ -120,7 +120,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     paths = [SCRIPT, "research/omega/verify_production.py", "research/omega/toolchain.json", REF]
     for crate in NAMES:
-        paths.extend(f"crates/{crate}/src/{n}.rs" for n in ("metadata", "fixed_width", "lib"))
+        paths.extend(f"crates/{crate}/src/{n}.rs" for n in ("metadata", "fixed_width", "lib", "guest_ops"))
     paths = sorted(set(paths))
     for p in paths:
         if (ROOT / p).read_bytes() != git("show", "HEAD:" + p):
@@ -139,9 +139,13 @@ def main():
         lib = (path / "lib.rs").read_text()
         if "mod metadata;" not in lib:
             raise ValueError("metadata module not linked")
+        guest = (path / "guest_ops.rs").read_text()
         for name in names:
-            token = "metadata::" + name
-            if token not in lib:
+            if name == "fixed_fault":
+                if ("use crate::metadata::fixed_fault;" not in guest
+                        or "fixed_fault(" not in guest or "guest_ops::binary_value(" not in lib):
+                    raise ValueError("missing fault adapter caller link")
+            elif "metadata::" + name not in lib:
                 raise ValueError(f"missing caller link: {name}")
         fault = enum_decl((path / "fixed_width.rs").read_text(), "ArithmeticFault")
         generated = extract((path / "metadata.rs").read_text(), crate, decls + "\n\n" + fault)

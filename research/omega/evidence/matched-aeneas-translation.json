@@ -1,0 +1,15 @@
+{
+  "revision": "2f5bfd76630e443f637658f88130ddf7c850c71f",
+  "run": 49809141618,
+  "job": 153461210914,
+  "artifact": 17006960678,
+  "artifact_sha256": "a3b8a084e4f1b3ea5f05adf53dbbc6308fc84a00d750e17182a06503bfa7a16a",
+  "charon_build": "success",
+  "miri_sysroot": "success",
+  "actual_llbc": "success",
+  "translation": "BLOCKED",
+  "error": "Early returns inside of loops are not supported yet",
+  "source": "crates/janus-ref/src/lib.rs lines 772:0-785:1",
+  "compiler_source": "PrePasses.ml line 607",
+  "conclusion": "Primary deductive Verus route retained. No generated Lean proof or qualified Aeneas linkage."
+}

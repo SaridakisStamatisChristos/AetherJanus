@@ -1,0 +1,10 @@
+{
+  "revision": "ba774b80491d02e159659039a9f8d9820a0adeb5",
+  "run": 49806376360,
+  "job": 153451449591,
+  "artifact": 17006262193,
+  "artifact_sha256": "b02bc3e279071c6ace1bf9e394fe6d68a738de2982e0e346e652a0737e9bed8f",
+  "artifact_bytes": 84121952,
+  "conclusion": "success",
+  "scope": "actual VM crate LLBC extraction and JSON parse; body inventory and proof remain open"
+}

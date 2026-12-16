@@ -1,7 +1,7 @@
 use crate::fixed_width::{arithmetic_i64, arithmetic_u64, Arithmetic};
 use crate::metadata::fixed_fault;
-use janus_ref::{Error, Fault, Status};
 use janus_ir::{Instr, Value};
+use janus_ref::{Error, Fault, Status};
 
 #[derive(Clone, Copy)]
 pub(crate) enum Bit {
