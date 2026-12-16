@@ -1,4 +1,4 @@
-# AetherJanus continuation — A–I qualified; J final qualification pending
+# AetherJanus continuation — A–J qualified; K in progress
 
 Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711d2ed63accdf002c7797f9df9313117294` (README only). No merge or release authorization. License remains pending owner approval.
 
@@ -33,9 +33,12 @@ Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711
 | G1–G5 | VERIFIED (tested conservative model) | Versioned DDG, typed dependencies, slices, exact comparison, explicit intervention trials; 9 tests and 256 seeded histories |
 | H1–H5 | VERIFIED (tested scope) | Two finite inverse APIs; 19 tests, 384 seeded problems, 6656 exhaustive candidates; complete H and kernel CI green |
 | I1–I5 | VERIFIED (tested scope) | Separate reference-only checker, strict witness/prefix replay, canonical streaming partition, tamper rejection, bounded resources |
-| J1–J4 | IMPLEMENTED; prior qualification passed | Binary archive, semantic replay, full local CLI, optional native PyO3 and subprocess SDK; final aggregate-budget refinement awaiting CI |
-| J5 | QUALIFICATION_PENDING | Prior platform and native matrices passed; final non-mutating CLI/SDK matrix and byte reproducibility test queued |
-| K–L | NOT RUN | No implementation claim |
+| J1–J5 | VERIFIED (tested scope) | All eight final J checkpoint workflows green, including platform and native Python matrices |
+| K1–K2 | PARTIAL: scalar foundations verified | Exact Int/Rational library and independent oracle pass; guest value ownership migration and end-to-end integration remain |
+| K3 | IMPLEMENTED; initial qualification passed | Deterministic parallel reference/VFR rank batches; final cancellation and locked regression qualification pending |
+| K4 | OPTIONAL NOT SHIPPED | Bit-vector/SAT adapter deferred |
+| K5 | PARTIAL MODEL EVIDENCE | Bounded model checks and written invariants; no proof-assistant refinement |
+| L | NOT RUN | Scientific qualification remains |
 
 No formal implementation-refinement proof or full release claim; development measurements and certificate evidence are scoped below.
 
@@ -115,10 +118,18 @@ No formal implementation-refinement proof or full release claim; development mea
 - CLI implements validate, run, inspect, fork, edit, resume, compare, explain, solve, verify, archive verify/attach, and localized bench; output JSON and structured diagnostic exit codes; lock + same-directory sync/rename, no power-loss durability claim. Python tests cover assertion failure/repair, immutable views, comparison/slice, lock recovery, archive tamper, certificate dedup/wrong genesis, exact inverse witness, unknown and benchmark. Parallel workers >1 explicitly deferred to K3.
 - Latest source/doc commit `213e29bce5eae47317ed283cbb24b83a130612f6` adds aggregate history/certificate replay budget at encode, commits final formatting, and adds cross-language checksum and deterministic repeat archive test. Permanent [J matrix 49752075969](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49752075969), [native matrix 49752076019](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49752076019), [kernel 49752076042](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49752076042), other regressions queued when checkpointed. J final acceptance withheld until exact revision qualification reconciled. See ADR 0007 and README quickstart. No merge.
 
+## Campaign K evidence and J closure
+
+- Final J checkpoint `98a0ec180705bb571f04da1f32a2268d72946bdc`: all eight workflows SUCCESS, including [J 49752236979](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49752236979), [native Python 49752236941](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49752236941), [Kernel 49752236859](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49752236859), A/B 49752236993, F 49752237109, G 49752237030, H 49752237002, I 49752236872. A–J accepted, 50/60 gates.
+- K3 initial code `383b82ca854e4108cf0ef822fe6c8f7908e8cafd`: [K 49755379842](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49755379842) SUCCESS after formatter applied, 3 parallel tests, 24 seeded problems ×81 candidates, 1/2/4 workers ×2 backends, canonical results and ledgers exactly equal to exhaustive oracle, independent certificate acceptance. Global budget and pre-cancellation tested; 600-candidate cross-batch case. Parallel code preserves serial best-first, uses rank windows and worker-local caches (not parallel branch-and-bound), no speed claim. Later guest/segment cancellation checks and worker site-budget split pending qualification.
+- K1/K2 scalar code `c8e32eb11b87797d0b49c67e9729d4b2ea68996c`: [K 49755689189](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49755689189) SUCCESS. 5 scalar tests (8192 rational direct/reduced comparisons), 2016 independent Python int/Fraction oracle cases over widths 1,8,64,128,256,1024,4096 with zero mismatches; 3 parallel tests and strict Clippy also passed. Actual exact scalar types immutable Arc<BigInt> and normalized Rational, bounded canonical codec, width/work guards, exact signed quotient/remainder. Lockfile with pinned num-bigint 0.4.6, num-integer 0.1.46, num-traits 0.2.19 matches all entries of observed generated lock; no unrelated version changes. Exact formatter output committed. **Not yet integrated into guest Value**, so K1/K2 remain partial. No claim that VFR/archives/proofs already support these scalars.
+- K5 bounded model independently executed in local Python: 35,937 three-instruction Boolean programs, 701,348 admissible footprint substitutions, 168 mixed-radix partition cuts, zero assertion failures. Model and written proof obligations in research/model_checks.py and ADR 0008. Not proof-assistant verification or Rust refinement. K4 optional not shipped.
+- Latest source revision `e44c7cf99c10f3da0e93c1fad234b14b6ff501d8`: cancellation checked at guest/segment boundaries, explicit cancelled flag, CLI/native Python worker option tests, scalar lock, formatted scalar code, model checks, and proof obligations. [Final K run 49756644070](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49756644070), [kernel 49756644234](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49756644234), [J 49756644118](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49756644118), [native Python 49756644102](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49756644102) queued when checkpointed. Preserve all prior evidence; do not treat queued as green. K temporary formatter diagnostics do not replace permanent A/B fmt check. No merge.
+
 ## Next action
 
-1. Reconcile final J matrix, optional native Python matrix and full kernel/regression CI for exact latest source revision. Fix any genuine failures; close J1–J5 only after evidence.
-2. Proceed K1–K3 required BigInt, normalized rational and exact deterministic parallel search; K4 optional bit-vector solver and K5 formal model explicitly scoped. No merge without authorization.
+1. Reconcile K final CI, apply any exact formatter diagnostics and close K3 on observed results.
+2. Finish K1/K2 guest integration: non-Copy Value/Instr ownership migration through IR, ref, VM, persistent storage, history, VFR, provenance, both search engines, certificate and archive codecs, CLI/Python; independently test full traces, limits, exact proofs and old fixed-width goldens. No scalar-only gate closure. K4 optional and K5 formal gap explicitly tracked. Then L scientific qualification. No merge without authorization.
 
 Commands: `cargo test --workspace --locked`; `cargo run --locked -p janus-cli -- validate examples/assertion.json`; `cargo run --locked -p janus-cli -- run examples/assertion.json 10`.
 
