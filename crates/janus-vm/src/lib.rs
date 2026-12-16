@@ -115,7 +115,11 @@ fn arithmetic(op: Arithmetic, a: Value, b: Value) -> Result<Result<Value, Fault>
                             .map(Value::I64)
                             .ok_or(Fault::Overflow))
                     }
-                    Sub => i128::from(a) - i128::from(b),
+                    Sub => {
+                        return Ok(fixed_width::checked_sub_i64(a, b)
+                            .map(Value::I64)
+                            .ok_or(Fault::Overflow))
+                    }
                     Mul => i128::from(a) * i128::from(b),
                     Div => i128::from(a) / i128::from(b),
                     Rem => i128::from(a) % i128::from(b),
@@ -128,8 +132,6 @@ fn arithmetic(op: Arithmetic, a: Value, b: Value) -> Result<Result<Value, Fault>
         (Value::U64(a), Value::U64(b)) => {
             if matches!(op, Div | Rem) && b == 0 {
                 Err(Fault::DivideByZero)
-            } else if matches!(op, Sub) && a < b {
-                Err(Fault::Overflow)
             } else {
                 let v = match op {
                     Add => {
@@ -137,7 +139,11 @@ fn arithmetic(op: Arithmetic, a: Value, b: Value) -> Result<Result<Value, Fault>
                             .map(Value::U64)
                             .ok_or(Fault::Overflow))
                     }
-                    Sub => u128::from(a) - u128::from(b),
+                    Sub => {
+                        return Ok(fixed_width::checked_sub_u64(a, b)
+                            .map(Value::U64)
+                            .ok_or(Fault::Overflow))
+                    }
                     Mul => u128::from(a) * u128::from(b),
                     Div => u128::from(a) / u128::from(b),
                     Rem => u128::from(a) % u128::from(b),

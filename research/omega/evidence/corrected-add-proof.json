@@ -1,0 +1,12 @@
+{
+  "revision": "a294404ede8671db239ebb3ec6d67a1696f82aca",
+  "run": 49797618575,
+  "job": 153421119665,
+  "regression_job": 153421120431,
+  "artifact": 16998258948,
+  "artifact_sha256": "4a3b6759277d984592478ef882add5291c00adbf41ff0b78f7bbc5076d31ce85",
+  "positive": "2 verified, 0 errors",
+  "mutations": "2 rejected by postcondition",
+  "strict_regression": "success",
+  "scope": "optimized ADD helper bodies only; caller refinement open"
+}

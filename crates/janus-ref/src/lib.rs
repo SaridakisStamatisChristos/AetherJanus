@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+mod fixed_width;
 use janus_ir::decode::{DecodeError, Reader};
 use janus_ir::{exact, sha256, Instr, Value, VerifiedProgram, EXACT_LIMITS, EXACT_VERSION};
 use serde::{Deserialize, Serialize};
@@ -666,13 +667,13 @@ fn exact_result<T>(
 }
 fn arithmetic(i: &Instr, a: Value, b: Value) -> Result<Result<Value, Fault>, Error> {
     macro_rules! checked {
-        ($a:expr,$b:expr,$variant:path) => {{
+        ($a:expr,$b:expr,$variant:path,$add:path,$sub:path) => {{
             if matches!(i, Instr::Div { .. } | Instr::Rem { .. }) && $b == 0 {
                 Err(Fault::DivideByZero)
             } else {
                 let x = match i {
-                    Instr::Add { .. } => $a.checked_add($b),
-                    Instr::Sub { .. } => $a.checked_sub($b),
+                    Instr::Add { .. } => $add($a, $b),
+                    Instr::Sub { .. } => $sub($a, $b),
                     Instr::Mul { .. } => $a.checked_mul($b),
                     Instr::Div { .. } => $a.checked_div($b),
                     Instr::Rem { .. } => $a.checked_rem($b),
@@ -683,8 +684,20 @@ fn arithmetic(i: &Instr, a: Value, b: Value) -> Result<Result<Value, Fault>, Err
         }};
     }
     Ok(match (a, b) {
-        (Value::I64(a), Value::I64(b)) => checked!(a, b, Value::I64),
-        (Value::U64(a), Value::U64(b)) => checked!(a, b, Value::U64),
+        (Value::I64(a), Value::I64(b)) => checked!(
+            a,
+            b,
+            Value::I64,
+            fixed_width::checked_add_i64,
+            fixed_width::checked_sub_i64
+        ),
+        (Value::U64(a), Value::U64(b)) => checked!(
+            a,
+            b,
+            Value::U64,
+            fixed_width::checked_add_u64,
+            fixed_width::checked_sub_u64
+        ),
         (Value::Bigint(a), Value::Bigint(b)) => {
             return exact_result(a.binary(&b, exact_op(i)?, EXACT_LIMITS), Value::Bigint)
         }

@@ -2,28 +2,26 @@
   "schema": 1,
   "branch": "research/omega-mechanical-verification",
   "base": "bf09182437fe3226a785ecbea724be876e3f258e",
-  "verified_revision": "bacd8ced39d71005dace5920120a1c0007fe1774",
+  "verified_revision": "a294404ede8671db239ebb3ec6d67a1696f82aca",
   "prior_strict_revision": "4b71e7f947d397d7c88b28316c39dd8ad956cb1c",
   "prior_strict_run": 49788258386,
   "prior_strict_jobs": "6/6 completed success",
-  "phase": "M1 initial infrastructure and scalar proof submission",
-  "next_action": "Inspect run 49797618575 and all platform/strict regression jobs; finish full source audit and expand arithmetic proofs; preserve current verified evidence.",
+  "phase": "M1 verified representative ADD; expanded actual ADD/SUB bodies pending",
+  "next_action": "Inspect latest Omega CI for 4+4 positive proofs, eight mutations and strict regression; repair if necessary; finish complete M1 source and TCB audit before central theorems.",
   "merge_authorized": false,
   "release_authorized": false,
   "verified_scope": "exact signed and unsigned 64-bit addition function bodies; no callsite refinement or whole-VM theorem",
   "latest_source_revision": "a294404ede8671db239ebb3ec6d67a1696f82aca",
   "proof_evidence": {
-    "revision": "bacd8ced39d71005dace5920120a1c0007fe1774",
-    "run": 49797511566,
-    "job": 153420741185,
-    "artifact": 16999550656,
-    "artifact_sha256": "b745714fd8522db524bacbfe7919f0760148b3fd0065fa5200c6266ff000e4a4",
+    "revision": "a294404ede8671db239ebb3ec6d67a1696f82aca",
+    "run": 49797618575,
+    "job": 153421119665,
+    "regression_job": 153421120431,
+    "artifact": 16998258948,
+    "artifact_sha256": "4a3b6759277d984592478ef882add5291c00adbf41ff0b78f7bbc5076d31ce85",
     "positive": "2 verified, 0 errors",
-    "mutations": {
-      "u64": "postcondition not satisfied; 1 verified, 1 errors",
-      "i64": "postcondition not satisfied; 1 verified, 1 errors"
-    },
-    "scope": "exact signed and unsigned 64-bit addition function bodies; no callsite refinement or whole-VM theorem",
-    "regression": "first run failed rustfmt only; correction a294404ede8671db239ebb3ec6d67a1696f82aca; subsequent run not yet credited"
+    "mutations": "2 rejected by postcondition",
+    "strict_regression": "success",
+    "scope": "optimized ADD helper bodies only; caller refinement open"
   }
 }

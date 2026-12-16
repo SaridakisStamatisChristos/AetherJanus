@@ -8,9 +8,11 @@ import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = "crates/janus-vm/src/fixed_width.rs"
-DISPATCH = "crates/janus-vm/src/lib.rs"
 PIN = "research/omega/toolchain.json"
+SCRIPT = "research/omega/verify_production.py"
+ENGINES = {"optimized": "janus-vm", "reference": "janus-ref"}
+FUNCTIONS = [(op, ty) for op in ("add", "sub") for ty in ("u64", "i64")]
+HEADER = "// Production scalar helpers. Verification inserts contracts into these exact bodies."
 
 
 def digest(data):
@@ -22,26 +24,24 @@ def git(*args):
 
 
 def extract(source):
-    # Reject everything except the two plain functions and the fixed header.
-    # No proof assumptions, cfg branches, helper calls or macros are permitted.
-    pattern = r"pub\(crate\) fn checked_add_(u64|i64)\(a: \1, b: \1\) -> Option<\1> \{\n(.*?)\n\}"
-    header = "// Production scalar helpers. Verification inserts contracts into these exact bodies."
-    rest = source.removeprefix(header).strip()
+    pattern = r"pub\(crate\) fn checked_(add|sub)_(u64|i64)\(a: \2, b: \2\) -> Option<\2> \{\n(.*?)\n\}"
+    rest = source.removeprefix(HEADER).strip()
     found = list(re.finditer(pattern, rest, re.S))
-    if [m.group(1) for m in found] != ["u64", "i64"]:
+    if [m.group(1, 2) for m in found] != FUNCTIONS:
         raise ValueError("unexpected source function inventory")
     if rest != "\n\n".join(m.group(0) for m in found):
         raise ValueError("unexpected source outside function bodies")
     output = []
     for m in found:
-        ty, body = m.groups()
+        op, ty, body = m.groups()
         if re.search(r"\b(assume|admit|axiom|external_body|trusted|unsafe|proof|spec)\b|#|!", body):
             raise ValueError("unsupported proof or conditional source")
         lower = "0" if ty == "u64" else "i64::MIN as int"
         upper = f"{ty}::MAX as int"
-        total = "(a as int + b as int)"
+        sign = "+" if op == "add" else "-"
+        total = f"(a as int {sign} b as int)"
         contract = (
-            f"pub(crate) fn checked_add_{ty}(a: {ty}, b: {ty}) -> (out: Option<{ty}>)\n"
+            f"pub(crate) fn checked_{op}_{ty}(a: {ty}, b: {ty}) -> (out: Option<{ty}>)\n"
             "    ensures\n"
             f"        match out {{\n"
             f"            Some(v) => {lower} <= {total} && {total} <= {upper} && v as int == {total},\n"
@@ -62,6 +62,18 @@ def verify(verus, path, log):
     return p.returncode, p.stdout
 
 
+def mutate(generated, op, ty):
+    # Change exactly one function body; preserve its contract and all other functions.
+    start = generated.index(f"pub(crate) fn checked_{op}_{ty}(")
+    end = generated.index("\n}", start) + 2
+    function = generated[start:end]
+    body_start = function.index("\n{\n") + 3
+    mutant = function[:body_start] + "    Some(a)\n}"
+    if mutant == function:
+        raise ValueError("mutation did not alter body")
+    return generated[:start] + mutant + generated[end:]
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--verus", type=Path, required=True)
@@ -69,54 +81,56 @@ def main():
     args = parser.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
-    source = (ROOT / SOURCE).read_bytes()
-    dispatch = (ROOT / DISPATCH).read_bytes()
-    for path in (SOURCE, DISPATCH, PIN, "research/omega/verify_production.py"):
+    paths = [PIN, SCRIPT]
+    for crate in ENGINES.values():
+        paths.extend(f"crates/{crate}/src/{name}.rs" for name in ("fixed_width", "lib"))
+    for path in paths:
         if (ROOT / path).read_bytes() != git("show", "HEAD:" + path):
             raise ValueError(f"uncommitted source drift: {path}")
-    if b"mod fixed_width;" not in dispatch or any(
-        f"fixed_width::checked_add_{ty}(a, b)".encode() not in dispatch
-        for ty in ("u64", "i64")
-    ):
-        raise ValueError("production dispatch link missing")
-    generated = extract(source.decode("utf-8"))
-    positive = out / "production.rs"
-    positive.write_text(generated, encoding="utf-8")
     manifest = {
         "source_commit": git("rev-parse", "HEAD").decode().strip(),
-        "files": {p: digest((ROOT / p).read_bytes()) for p in
-                  (SOURCE, DISPATCH, PIN, "research/omega/verify_production.py")},
-        "generated_sha256": digest(positive.read_bytes()),
-        "scope": ["checked_add_u64", "checked_add_i64"],
+        "files": {p: digest((ROOT / p).read_bytes()) for p in paths},
+        "scope": {k: [f"checked_{op}_{ty}" for op, ty in FUNCTIONS] for k in ENGINES},
         "production_dispatch_refinement": "OPEN",
         "toolchain": json.loads((ROOT / PIN).read_text()),
-        "positive": "NOT_RUN",
-        "mutations": {},
+        "engines": {},
     }
     def save():
         (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     save()
-    code, log = verify(args.verus.resolve(), positive, out / "positive.log")
-    if code != 0 or not re.search(r"verification results::\s*2 verified,\s*0 errors", log):
-        manifest["positive"] = "FAIL"
+    for engine, crate in ENGINES.items():
+        source = (ROOT / f"crates/{crate}/src/fixed_width.rs").read_text()
+        dispatch = (ROOT / f"crates/{crate}/src/lib.rs").read_text()
+        if "mod fixed_width;" not in dispatch or any(
+            f"fixed_width::checked_{op}_{ty}" not in dispatch for op, ty in FUNCTIONS
+        ):
+            raise ValueError("production dispatch link missing")
+        generated = extract(source)
+        positive = out / f"{engine}_production.rs"
+        positive.write_text(generated, encoding="utf-8")
+        evidence = {"generated_sha256": digest(positive.read_bytes()),
+                    "positive": "NOT_RUN", "mutations": {}}
+        manifest["engines"][engine] = evidence
         save()
-        raise SystemExit("positive production proof failed or unexpected proof count")
-    manifest["positive"] = "PASS"
-    save()
-    for ty, wide in (("u64", "u128"), ("i64", "i128")):
-        old = f"let sum = a as {wide} + b as {wide};"
-        if generated.count(old) != 1:
-            raise ValueError("mutation site missing or ambiguous")
-        mutant = out / f"mutant_{ty}.rs"
-        mutant.write_text(generated.replace(old, f"let sum = a as {wide};"), encoding="utf-8")
-        code, log = verify(args.verus.resolve(), mutant, out / f"mutant_{ty}.log")
-        rejected = (code != 0 and "postcondition" in log.lower()
-                    and re.search(r"verification results::\s*\d+ verified,\s*[1-9]\d* errors", log))
-        manifest["mutations"][ty] = "REJECTED" if rejected else "FAIL"
+        code, log = verify(args.verus.resolve(), positive, out / f"{engine}_positive.log")
+        if code != 0 or not re.search(r"verification results::\s*4 verified,\s*0 errors", log):
+            evidence["positive"] = "FAIL"
+            save()
+            raise SystemExit(f"{engine} positive proof failed or unexpected proof count")
+        evidence["positive"] = "PASS"
         save()
-        if not rejected:
-            raise SystemExit(f"mutation {ty} did not fail a postcondition")
-    print("OMEGA production scalar proof and two semantic mutations checked")
+        for op, ty in FUNCTIONS:
+            key = f"{op}_{ty}"
+            mutant = out / f"{engine}_mutant_{key}.rs"
+            mutant.write_text(mutate(generated, op, ty), encoding="utf-8")
+            code, log = verify(args.verus.resolve(), mutant, out / f"{engine}_mutant_{key}.log")
+            rejected = (code != 0 and "postcondition" in log.lower()
+                        and re.search(r"verification results::\s*3 verified,\s*[1-9]\d* errors", log))
+            evidence["mutations"][key] = "REJECTED" if rejected else "FAIL"
+            save()
+            if not rejected:
+                raise SystemExit(f"mutation {engine}/{key} did not fail a postcondition")
+    print("OMEGA production scalar proofs and eight semantic mutations checked")
 
 
 if __name__ == "__main__":

@@ -9,3 +9,7 @@
 | all central Omega theorems | production refinement/composition | NOT_STARTED |
 
 Actual logs from job 153420741185 show 2 verified, 0 errors and both deliberate mutations rejected by postcondition failures. Existing Lean proofs are not production implementation refinement.
+
+## Expanded proof submission
+
+Four optimized and four reference production helpers (signed/unsigned ADD and SUB) submitted with identical mathematical result/overflow contracts, no preconditions. Results pending. Reference primitive checked-operation contracts are residual vstd trust.

@@ -14,3 +14,5 @@
 | janus-cli, native Python and Python adapter | host/serialization boundary | Open |
 
 Initial inventory is not a full per-function audit. Existing historical formal models remain untouched.
+
+Structural inventory fetched from all 23 production/native Rust source files at the baseline. Observed boundaries: Arc/BTreeMap/BTreeSet storage and aliasing, exact num_bigint/num_integer contracts, AtomicBool/thread parallel cancellation, serde/sha2 canonical encoding, RUP i32 literals and budget accounting, symbolic circuit sharing, native PyO3/CLI I/O. Per-function semantic/feature compatibility audit remains open.

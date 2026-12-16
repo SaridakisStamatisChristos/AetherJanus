@@ -9,3 +9,7 @@ Run on Linux x86_64 with the archive and Rust toolchain pinned in research/omega
 ## First observed proof evidence
 
 Run 49797511566, job 153420741185: 2 verified, 0 errors; each semantic mutation failed its postcondition (1 verified, 1 errors). Artifact 16999550656. Strict regression initially failed rustfmt module ordering; correction a294404ede8671db239ebb3ec6d67a1696f82aca. Proof credit is scoped to the exact source bodies at bacd8ced39d71005dace5920120a1c0007fe1774. No full interpreter theorem.
+
+## Second increment
+
+The corrected ADD-only source passed both Omega jobs in run 49797618575. The next revision routes signed and unsigned ADD/SUB through independently implemented reference and optimized helpers. Both sets are extracted verbatim and independently verified against mathematical contracts; each function is mutation-tested. New results pending. The reference uses standard checked arithmetic; the optimized implementation retains widening/guarded subtraction.

@@ -35,9 +35,21 @@
           },
           "scope": "exact signed and unsigned 64-bit addition function bodies; no callsite refinement or whole-VM theorem",
           "regression": "first run failed rustfmt only; correction a294404ede8671db239ebb3ec6d67a1696f82aca; subsequent run not yet credited"
+        },
+        {
+          "revision": "a294404ede8671db239ebb3ec6d67a1696f82aca",
+          "run": 49797618575,
+          "job": 153421119665,
+          "regression_job": 153421120431,
+          "artifact": 16998258948,
+          "artifact_sha256": "4a3b6759277d984592478ef882add5291c00adbf41ff0b78f7bbc5076d31ce85",
+          "positive": "2 verified, 0 errors",
+          "mutations": "2 rejected by postcondition",
+          "strict_regression": "success",
+          "scope": "optimized ADD helper bodies only; caller refinement open"
         }
       ],
-      "note": "Direct Verus exact-body annotation successfully executed; full Charon/Aeneas compatibility and translation trust audit open."
+      "note": "Direct Verus exact-body annotation reproduced on two revisions; Charon/Aeneas compatibility and translation trust audit open."
     },
     {
       "id": "M1.4",
@@ -57,9 +69,21 @@
           },
           "scope": "exact signed and unsigned 64-bit addition function bodies; no callsite refinement or whole-VM theorem",
           "regression": "first run failed rustfmt only; correction a294404ede8671db239ebb3ec6d67a1696f82aca; subsequent run not yet credited"
+        },
+        {
+          "revision": "a294404ede8671db239ebb3ec6d67a1696f82aca",
+          "run": 49797618575,
+          "job": 153421119665,
+          "regression_job": 153421120431,
+          "artifact": 16998258948,
+          "artifact_sha256": "4a3b6759277d984592478ef882add5291c00adbf41ff0b78f7bbc5076d31ce85",
+          "positive": "2 verified, 0 errors",
+          "mutations": "2 rejected by postcondition",
+          "strict_regression": "success",
+          "scope": "optimized ADD helper bodies only; caller refinement open"
         }
       ],
-      "note": "Representative two production helper bodies verified without preconditions; actual caller refinement and broader regression qualification remain open."
+      "note": "Two optimized ADD helper bodies verified and strict regression passed at corrected revision; additional reference/optimized ADD/SUB proofs submitted, pending."
     },
     {
       "id": "M1.5",
@@ -79,9 +103,21 @@
           },
           "scope": "exact signed and unsigned 64-bit addition function bodies; no callsite refinement or whole-VM theorem",
           "regression": "first run failed rustfmt only; correction a294404ede8671db239ebb3ec6d67a1696f82aca; subsequent run not yet credited"
+        },
+        {
+          "revision": "a294404ede8671db239ebb3ec6d67a1696f82aca",
+          "run": 49797618575,
+          "job": 153421119665,
+          "regression_job": 153421120431,
+          "artifact": 16998258948,
+          "artifact_sha256": "4a3b6759277d984592478ef882add5291c00adbf41ff0b78f7bbc5076d31ce85",
+          "positive": "2 verified, 0 errors",
+          "mutations": "2 rejected by postcondition",
+          "strict_regression": "success",
+          "scope": "optimized ADD helper bodies only; caller refinement open"
         }
       ],
-      "note": "Pinned proof CI and artifact generation observed successful; strict regression after formatting fix pending."
+      "note": "Pinned proof CI, mutation artifacts and strict regression passed on corrected revision; full coverage denominator, full platform rerun and additional tool pins open."
     },
     {
       "id": "M2.1",
@@ -137,9 +173,21 @@
           },
           "scope": "exact signed and unsigned 64-bit addition function bodies; no callsite refinement or whole-VM theorem",
           "regression": "first run failed rustfmt only; correction a294404ede8671db239ebb3ec6d67a1696f82aca; subsequent run not yet credited"
+        },
+        {
+          "revision": "a294404ede8671db239ebb3ec6d67a1696f82aca",
+          "run": 49797618575,
+          "job": 153421119665,
+          "regression_job": 153421120431,
+          "artifact": 16998258948,
+          "artifact_sha256": "4a3b6759277d984592478ef882add5291c00adbf41ff0b78f7bbc5076d31ce85",
+          "positive": "2 verified, 0 errors",
+          "mutations": "2 rejected by postcondition",
+          "strict_regression": "success",
+          "scope": "optimized ADD helper bodies only; caller refinement open"
         }
       ],
-      "note": "Optimized signed and unsigned addition helpers verified; subtraction and reference implementation/refinement remain open."
+      "note": "Optimized ADD helpers verified; eight source bodies covering both ADD/SUB paths submitted; dispatch refinement open."
     },
     {
       "id": "M3.3",
