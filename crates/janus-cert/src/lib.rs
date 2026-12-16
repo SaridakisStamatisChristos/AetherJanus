@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 //! Independent certificate verification. No optimized VM, search, VFR or cache dependency.
+pub mod symbolic_proof;
 use janus_ir::{Ty, Value, VerifiedProgram};
 use janus_ref::{decode_tape, Error as VmError, Item, Location, Machine, State, Status};
 use serde::{de::DeserializeOwned, Deserialize, Serialize};
@@ -149,6 +150,8 @@ pub enum Outcome {
 pub enum Leaf {
     Evaluated(Outcome),
     CostPruned,
+    /// A root-level RUP proof over independently reconstructed Boolean VM constraints.
+    SymbolicUnsat { additions: Vec<Vec<i32>> },
     Open,
 }
 /// A leaf of the canonical prefix partition. Leaves occur in increasing mixed-radix rank.
@@ -679,6 +682,7 @@ fn verify_inner<R: Read>(
     let mut evaluated = 0u64;
     let mut pruned = 0u128;
     let mut open = 0u128;
+    let mut symbolic_work = symbolic_proof::WORK;
     loop {
         let raw = input.frame()?;
         if raw.is_empty() {
@@ -704,6 +708,15 @@ fn verify_inner<R: Read>(
                 if witness.is_none_or(|w| key <= w) {
                     return Err(bad("invalid cost prune"));
                 }
+                pruned = pruned.checked_add(count).ok_or(bad("pruned overflow"))?;
+            }
+            Leaf::SymbolicUnsat { additions } => {
+                if !r.prefix.is_empty() || records != 0
+                    || !matches!(header.claim, Claim::Infeasible | Claim::Optimal)
+                {
+                    return Err(bad("symbolic proof requires complete root partition"));
+                }
+                symbolic_proof::check(&model, &r.prefix, witness, &additions, &mut symbolic_work)?;
                 pruned = pruned.checked_add(count).ok_or(bad("pruned overflow"))?;
             }
             Leaf::Open => {
