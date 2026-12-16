@@ -1,7 +1,7 @@
 //! Assembly is a front end only; its output passes the ordinary IR verifier.
 use super::{
     Channel, Heap, Instr, Program, Ty, Value, VerifiedProgram, MAX_CHANNELS, MAX_INSTRUCTIONS,
-    MAX_JSON, MAX_REGISTERS, VERSION,
+    MAX_JSON, MAX_REGISTERS, VERSION, EXACT_VERSION, EXACT_LIMITS, exact,
 };
 use std::collections::BTreeMap;
 
@@ -10,6 +10,8 @@ fn ty(s: &str) -> Result<Ty, String> {
         "bool" => Ok(Ty::Bool),
         "i64" => Ok(Ty::I64),
         "u64" => Ok(Ty::U64),
+        "bigint" => Ok(Ty::Bigint),
+        "rational" => Ok(Ty::Rational),
         _ => Err(format!("unknown type {s}")),
     }
 }
@@ -34,6 +36,8 @@ fn value(t: Ty, s: &str) -> Result<Value, String> {
             }
             Ok(Value::U64(v))
         }
+        Ty::Bigint => exact::Int::parse(s, EXACT_LIMITS).map(Value::Bigint).map_err(|e|format!("invalid bigint: {e:?}")),
+        Ty::Rational => { let (n,d)=s.split_once('/').ok_or("expected canonical numerator/denominator")?; exact::Rational::parse(n,d,EXACT_LIMITS).map(Value::Rational).map_err(|e|format!("invalid rational: {e:?}")) }
     }
 }
 fn identifier(s: &str) -> bool {
@@ -290,7 +294,7 @@ pub fn compile(source: &str) -> Result<VerifiedProgram, String> {
         instructions.push(result.map_err(|e| format!("line {line}: {e}"))?);
     }
     VerifiedProgram::verify(Program {
-        format: VERSION.into(),
+        format: if registers.iter().any(|t|t.is_exact()) || heap.ty.is_exact() || channels.iter().any(|c|c.ty.is_exact()) { EXACT_VERSION.into() } else { VERSION.into() },
         registers,
         heap,
         channels,
