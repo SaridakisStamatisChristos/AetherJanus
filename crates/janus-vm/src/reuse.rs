@@ -86,6 +86,7 @@ pub struct Engine {
     sites: BTreeMap<u32, Site>,
     stats: Stats,
     fingerprint: fn(&[u8]) -> Digest,
+    block_distances: Option<Vec<usize>>,
 }
 /// Logical retained-byte charge (includes indexes, owned keys and event payload estimates).
 /// It is not a hard RSS bound or an allocator measurement.
@@ -263,6 +264,41 @@ impl Engine {
     pub fn new(vm: Vm, cfg: Config) -> Result<Self, Error> {
         Self::with_hash(vm, cfg, sha256)
     }
+    /// Controlled B3 comparator: the same footprint cache, confined to static basic blocks.
+    /// No instruction semantics or history representation changes.
+    pub fn new_block_memo(vm: Vm, mut cfg: Config) -> Result<Self, Error> {
+        cfg.policy = Policy::Footprint;
+        let code = &vm.context.program().program().instructions;
+        let mut leaders = vec![false; code.len() + 1];
+        leaders[0] = true;
+        leaders[code.len()] = true;
+        for (i, instr) in code.iter().enumerate() {
+            match instr {
+                janus_ir::Instr::Jmp { target } => {
+                    leaders[*target as usize] = true;
+                    leaders[i + 1] = true;
+                }
+                janus_ir::Instr::Br { yes, no, .. } => {
+                    leaders[*yes as usize] = true;
+                    leaders[*no as usize] = true;
+                    leaders[i + 1] = true;
+                }
+                janus_ir::Instr::Halt {} => leaders[i + 1] = true,
+                _ => {}
+            }
+        }
+        let mut next = code.len();
+        let mut distances = vec![0; code.len()];
+        for i in (0..code.len()).rev() {
+            distances[i] = next - i;
+            if leaders[i] {
+                next = i;
+            }
+        }
+        let mut engine = Self::new(vm, cfg)?;
+        engine.block_distances = Some(distances);
+        Ok(engine)
+    }
     fn with_hash(vm: Vm, cfg: Config, fingerprint: fn(&[u8]) -> Digest) -> Result<Self, Error> {
         if cfg.segment_cap == 0
             || cfg.segment_cap > MAX_SEGMENT
@@ -282,6 +318,7 @@ impl Engine {
             sites: BTreeMap::new(),
             stats: Stats::default(),
             fingerprint,
+            block_distances: None,
         })
     }
     pub fn vm(&self) -> &Vm {
@@ -501,7 +538,8 @@ impl Engine {
             cap: cfg.segment_cap,
             ..Site::default()
         });
-        let cap = distance.min(site.cap).min(r.fuel() as usize);
+        let block_cap = self.block_distances.as_ref().map_or(usize::MAX, |v| v[pc as usize]);
+        let cap = distance.min(site.cap).min(r.fuel() as usize).min(block_cap);
         // Adaptive sites periodically probe again after a low-hit window; decisions use counts only.
         let cache = cfg.policy != Policy::Off
             && !(cfg.policy == Policy::Adaptive
