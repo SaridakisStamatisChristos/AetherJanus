@@ -151,13 +151,14 @@
   },
   "pending_candidate": {
     "base": "d8c7578b998a5a37b3f904b52249dfdfaee000cd",
-    "status": "UNQUALIFIED",
+    "status": "UNQUALIFIED; pinned vstd Map constructor and exact rustfmt diffs repaired",
     "submitted_production_targets": 111,
     "submitted_composition_obligations": 39,
     "concrete_audit_tests": "all opcode forms, alternate roots, sparse deletion, exact arithmetic, tape faults, distance rejection",
     "prior_failure": {
-      "run": 49892585068,
-      "reason": "quantifier trigger did not cover prior"
+      "run": 49894557032,
+      "strict": "two rustfmt differences",
+      "composition": "Map::new expects Set<K> rather than predicate"
     },
     "remaining": "Concrete universally quantified engine and persistent-state refinement; finite tests do not discharge this premise."
   },

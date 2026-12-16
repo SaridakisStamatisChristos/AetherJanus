@@ -881,11 +881,7 @@ mod replay_core_tests {
                             Value::I64(0),
                         ];
                         let root = vm
-                            .initial(
-                                Some(registers),
-                                BTreeMap::from([(0, Value::I64(5))]),
-                                16,
-                            )
+                            .initial(Some(registers), BTreeMap::from([(0, Value::I64(5))]), 16)
                             .unwrap();
                         let alternate = vm
                             .intervene(&root, &[(Location::Register(5), Value::I64(91))])
@@ -897,9 +893,7 @@ mod replay_core_tests {
                             vm.audit_replay(&alternate, &segment, cap).unwrap();
                             let replayed = vm.apply_final(&alternate, &segment, cap).unwrap();
                             assert_eq!(replayed.snapshot().registers[5], Value::I64(91));
-                            assert!(!vm
-                                .matches(&alternate, &segment, segment.len() - 1)
-                                .unwrap());
+                            assert!(!vm.matches(&alternate, &segment, segment.len() - 1).unwrap());
                         }
                     }
                 }

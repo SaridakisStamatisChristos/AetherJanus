@@ -196,7 +196,7 @@ proof fn replay_transition_refinement<S,T,E,X>(
 // The map view represents logical guest values; sparse deletion is projected
 // separately, because an absent heap cell denotes the declared default.
 spec fn replay_final_overlay<K,V>(entry:Map<K,V>, writes:Map<K,V>) -> Map<K,V> {
-    Map::new(|k:K| entry.dom().contains(k) || writes.dom().contains(k),
+    Map::new(entry.dom().union(writes.dom()),
              |k:K| if writes.dom().contains(k) { writes[k] } else { entry[k] })
 }
 
