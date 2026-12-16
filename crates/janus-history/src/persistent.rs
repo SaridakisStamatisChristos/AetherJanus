@@ -3,7 +3,7 @@ pub mod archive;
 use super::{Edit, Error, HistoryEvent, Limits, Schedule, Selector, Target};
 use janus_ir::{sha256, Value};
 use janus_ref::{Error as VmError, Event, Fault, Location, Machine, State, Status};
-use janus_store::{Accounting, PersistentState};
+use janus_store::{Accounting, PatchMeta, PersistentState};
 use std::{
     collections::{BTreeMap, BTreeSet},
     mem::size_of,
@@ -48,6 +48,7 @@ pub struct PersistentHistory {
     limits: Limits,
     charged: usize,
     hash: fn(&[u8]) -> [u8; 32],
+    scan_baseline: bool,
 }
 fn status_bytes(s: Status, b: &mut Vec<u8>) {
     match s {
@@ -176,6 +177,18 @@ impl PersistentHistory {
     ) -> Result<Self, Error> {
         Self::with_hash(machine, registers, heap, fuel, limits, sha256)
     }
+    /// Historical full-snapshot derivation baseline for paired performance tests.
+    pub fn new_scan_baseline(
+        machine: Machine,
+        registers: Option<Vec<Value>>,
+        heap: BTreeMap<u32, Value>,
+        fuel: u64,
+        limits: Limits,
+    ) -> Result<Self, Error> {
+        let mut h = Self::new(machine, registers, heap, fuel, limits)?;
+        h.scan_baseline = true;
+        Ok(h)
+    }
     fn with_hash(
         machine: Machine,
         registers: Option<Vec<Value>>,
@@ -214,6 +227,7 @@ impl PersistentHistory {
             limits,
             charged,
             hash,
+            scan_baseline: false,
         })
     }
     pub fn root_branch(&self) -> Branch {
@@ -372,11 +386,43 @@ impl PersistentHistory {
         if self.objects.len() >= self.limits.max_nodes {
             return Err(Error::Limit);
         }
-        let (state, cost) = self
-            .object(parent)?
-            .state
-            .derive(&next)
-            .map_err(|_| Error::Integrity)?;
+        let previous = &self.object(parent)?.state;
+        let (state, cost) = if self.scan_baseline {
+            previous.derive(&next).map_err(|_| Error::Integrity)?
+        } else {
+            // The caller supplies reference-checked effects. Still compare the complete
+            // reconstructed snapshot, including untouched cells and all metadata, before
+            // admitting a new object; this preserves the original exact collision contract.
+            let (writes, emitted): (Vec<_>, Vec<_>) = match &event {
+                Some(HistoryEvent::Guest(e)) => (
+                    e.writes.clone(),
+                    e.emitted.iter().cloned().collect(),
+                ),
+                Some(HistoryEvent::Intervention(edits)) => (
+                    edits.iter().map(|e| (
+                        match e.target {
+                            Target::Register(i) => Location::Register(i),
+                            Target::Heap(i) => Location::Heap(i),
+                        },
+                        e.value.clone(),
+                    )).collect(),
+                    Vec::new(),
+                ),
+                None => return Err(Error::Integrity),
+            };
+            let heap = &self.machine.program().program().heap;
+            let (state, cost) = previous.patch(
+                &writes,
+                &emitted,
+                heap.default.clone(),
+                heap.capacity,
+                PatchMeta { pc: next.pc, step: next.step, fuel: next.fuel, status: next.status },
+            ).map_err(|_| Error::Integrity)?;
+            if state.materialize() != next {
+                return Err(Error::Integrity);
+            }
+            (state, cost)
+        };
         let charged = self
             .charged
             .checked_add(cost)
