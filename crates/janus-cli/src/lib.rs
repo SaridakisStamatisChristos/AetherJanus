@@ -442,6 +442,45 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
     let cmd=raw.first().ok_or_else(||err(2,"usage: janus validate|run|inspect|fork|edit|resume|compare|explain|solve|verify|archive|bench"))?;
     let args = Args::new(&raw[1..])?;
     match cmd.as_str() {
+        "symbolic-export" | "symbolic-check" => {
+            use janus_vm::symbolic;
+            args.check(1, if cmd == "symbolic-export" { &[] } else { &["choices", "certificate"] })?;
+            let (m, initial, manifest) = load_problem(&args.pos[0])?;
+            let p = make_problem(&m, &initial, &manifest)?;
+            if cmd == "symbolic-export" {
+                let script = symbolic::encode(&p, symbolic::Limits::default(), None)
+                    .map_err(|e| err(3, e))?;
+                print(out, json!({"smtlib":script,"domains":p.manifest().domains.len(),"cardinality":p.cardinality().to_string(),"proof_policy":"untrusted_solver_witness_only"}))?;
+            } else {
+                let choices: Vec<usize> = parse(args.need("choices")?)?;
+                let witness = symbolic::check_candidate(&p, &choices, p.root().fuel)
+                    .map_err(|e| err(2, e))?;
+                if let Some(w) = witness {
+                    if let Some(path) = args.get("certificate") {
+                        let binding = certificates::inverse_binding(&p, &initial, manifest.prefix);
+                        let report = inv::Report {
+                            verdict: inv::Verdict::FeasibleNotProven,
+                            witness: Some(w.clone()),
+                            lower_bound: None,
+                            ledger: vec![],
+                            pending: vec![],
+                            remaining_from_rank: None,
+                            stats: inv::Stats::default(),
+                        };
+                        let bytes = certificates::write_inverse(Vec::new(), &p, &binding, &report, true).map_err(|e| err(3,e))?;
+                        if !matches!(cert::verify(bytes.as_slice(),cert::Limits::default(),Some(&binding)),cert::Verdict::Verified(v) if v.claim==cert::Claim::Witness) {
+                            return Err(err(4,"independent witness verification failed"));
+                        }
+                        let _lock = lock(Path::new(path))?;
+                        if Path::new(path).exists() { return Err(err(3,"output already exists")); }
+                        publish(Path::new(path), &bytes)?;
+                    }
+                    print(out,json!({"verdict":"FeasibleNotProven","choices":w.choices,"cost":w.key.cost.to_string(),"rank":w.key.rank.to_string(),"digest":hex(&w.digest),"reached":w.reached}))?;
+                } else {
+                    print(out,json!({"verdict":"Unknown","reason":"candidate did not independently replay to a goal"}))?;
+                }
+            }
+        }
         "validate" => {
             args.check(1, &["json"])?;
             let p = program(&args.pos[0])?;
