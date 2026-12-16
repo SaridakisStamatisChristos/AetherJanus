@@ -1,4 +1,4 @@
-# AetherJanus continuation — A–I qualified
+# AetherJanus continuation — A–I qualified; J final qualification pending
 
 Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711d2ed63accdf002c7797f9df9313117294` (README only). No merge or release authorization. License remains pending owner approval.
 
@@ -33,7 +33,9 @@ Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711
 | G1–G5 | VERIFIED (tested conservative model) | Versioned DDG, typed dependencies, slices, exact comparison, explicit intervention trials; 9 tests and 256 seeded histories |
 | H1–H5 | VERIFIED (tested scope) | Two finite inverse APIs; 19 tests, 384 seeded problems, 6656 exhaustive candidates; complete H and kernel CI green |
 | I1–I5 | VERIFIED (tested scope) | Separate reference-only checker, strict witness/prefix replay, canonical streaming partition, tamper rejection, bounded resources |
-| J–L | NOT RUN | No implementation claim |
+| J1–J4 | IMPLEMENTED; prior qualification passed | Binary archive, semantic replay, full local CLI, optional native PyO3 and subprocess SDK; final aggregate-budget refinement awaiting CI |
+| J5 | QUALIFICATION_PENDING | Prior platform and native matrices passed; final non-mutating CLI/SDK matrix and byte reproducibility test queued |
+| K–L | NOT RUN | No implementation claim |
 
 No formal implementation-refinement proof or full release claim; development measurements and certificate evidence are scoped below.
 
@@ -104,10 +106,19 @@ No formal implementation-refinement proof or full release claim; development mea
 - I5: streamed 4096-leaf infeasibility proof, 1025833 bytes, 4096 replayed guest steps; debug CI 49685955918 generation 268999498 ns, verification 279590139 ns. Independent prior run 49685878920: 88748924 ns generation, 133126285 ns verification. Standalone executable invoked and passed. A favorable exact bound proof covers 2^80 = 1208925819614629174706176 assignments in 81 records, 23047 bytes and 2 replayed guest steps (witness + evaluated leaf), not arbitrary exponential-search acceleration.
 - Proof checker retains header/model/current replay state/one framed record, not full proof tree. Producer adapters may materialize their existing ledgers; search adapter replays resolved leaves for omitted rejection digests. Header expected binding checked by exact equality when supplied; standalone self-contained mode verifies the stated embedded problem, not external identity. Limits return Unknown, not verified. See ADR 0006. Verification can be exponential; observed debug timings not scientific performance claims. Formal refinement and archive/CLI integration remain K/J.
 
+## Campaign J evidence
+
+- Recovered authoritative original specification sections 10, 12, 13, 22. Checkpoint `94c6c49f7817a3a9e02f1fd4bacfc8a65305f820`: all six workflows passed, including full Kernel CI 49686259303 and final I 49686259254. A–I remain accepted.
+- J archive/CLI semantic revision `dcabd1957809fb5d5ff0abfdd670673bbf344463`: [J qualification 49751461482](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49751461482) SUCCESS (formatter applied on runner, 4 archive tests, 3 Python subprocess tests, strict Clippy); [Kernel CI 49751461672](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49751461672) SUCCESS across Linux x86-64, ARM64, Windows, macOS. 101 workspace tests (97 prior + 4 archive), prior D/E and CLI fixtures preserved. [Native Python 49751461757](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49751461757) SUCCESS. Exact formatted output committed subsequently.
+- Locked optional native Python extension matrix at `6dee285f52eea0ed860ca6d6458dfc6028f1167b`: [49751684581](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49751684581) SUCCESS, Linux/Windows/macOS, all three SDK tests per platform. PyO3 0.23.5 separately locked; shares CLI library; releases GIL. Prior compilation ownership/naming errors fixed. Formatting-only failures on intermediate revisions not treated as passing.
+- Archive wire: typed big-endian canonical binary, history IDs retained, exact state/event replay for every child, genesis checked, ordered branches and pins, independently verified embedded certificates bound to exact program/tape/genesis. Forged state with recomputed history ID and checksum rejected. All truncations and 512 seeded mutations exercised. No imported cache; optimized resume expands and reference-checks every boundary before persistence.
+- CLI implements validate, run, inspect, fork, edit, resume, compare, explain, solve, verify, archive verify/attach, and localized bench; output JSON and structured diagnostic exit codes; lock + same-directory sync/rename, no power-loss durability claim. Python tests cover assertion failure/repair, immutable views, comparison/slice, lock recovery, archive tamper, certificate dedup/wrong genesis, exact inverse witness, unknown and benchmark. Parallel workers >1 explicitly deferred to K3.
+- Latest source/doc commit `213e29bce5eae47317ed283cbb24b83a130612f6` adds aggregate history/certificate replay budget at encode, commits final formatting, and adds cross-language checksum and deterministic repeat archive test. Permanent [J matrix 49752075969](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49752075969), [native matrix 49752076019](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49752076019), [kernel 49752076042](https://github.com/SaridakisStamatisChristos/AetherJanus/actions/runs/49752076042), other regressions queued when checkpointed. J final acceptance withheld until exact revision qualification reconciled. See ADR 0007 and README quickstart. No merge.
+
 ## Next action
 
-1. Reconcile final permanent I workflow and pending platform matrix; retain all verified baselines.
-2. Proceed J1–J5: portable archive, semantic import, complete CLI, Python bindings, cross-platform examples and recovery. Keep verifier independent; use strict versioned codecs and replay imports. No merge without authorization.
+1. Reconcile final J matrix, optional native Python matrix and full kernel/regression CI for exact latest source revision. Fix any genuine failures; close J1–J5 only after evidence.
+2. Proceed K1–K3 required BigInt, normalized rational and exact deterministic parallel search; K4 optional bit-vector solver and K5 formal model explicitly scoped. No merge without authorization.
 
 Commands: `cargo test --workspace --locked`; `cargo run --locked -p janus-cli -- validate examples/assertion.json`; `cargo run --locked -p janus-cli -- run examples/assertion.json 10`.
 
