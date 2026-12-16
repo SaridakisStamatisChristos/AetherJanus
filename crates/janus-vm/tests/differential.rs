@@ -293,7 +293,9 @@ fn mixed_loop_and_interventions() {
         let mut s = base.states[i].clone();
         let v = V::I64((rng.next() % 21) as i64 - 10);
         let root = vm.import(&s).unwrap();
-        let root = vm.intervene(&root, &[(Location::Register(1), v)]).unwrap();
+        let root = vm
+            .intervene(&root, &[(Location::Register(1), v.clone())])
+            .unwrap();
         s.registers[1] = v;
         assert_eq!(root.snapshot(), s);
         check_run(&reference, &vm, s, 1 + k % 16);
