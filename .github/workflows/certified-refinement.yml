@@ -56,6 +56,13 @@ jobs:
             lean -DwarningAsError=true "$p" 2>&1 | tee "$p.log"
             if grep -q 'sorryAx' "$p.log"; then exit 1; fi
           done
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: rustup toolchain install 1.85.1 --profile minimal
+      - run: cargo build --release --locked -p janus-cli -p janus-cert --bins
+      - run: python -m pip install z3-solver==4.13.3.0
+      - run: python research/lean_rup_crosscheck.py target/release/janus target/release/janus-verify
       - uses: actions/upload-artifact@v4
         if: always()
         with:
