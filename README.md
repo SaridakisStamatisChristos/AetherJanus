@@ -4,7 +4,7 @@ Compute not only what is, but what could have been.
 
 Native Rust counterfactual computing kernel, CPU-only. Work in progress, not a release. The v1.0 specification governs semantic behavior. No unrestricted host calls.
 
-Current tranche: typed bytecode, verification, canonical program identity, reference execution and initial CLI. See docs/CONTINUATION.md for evidence and outstanding gates.
+Current tranche: full counterfactual kernel, exact guest integration and scientific qualification on the experimental branch. See docs/CONTINUATION.md and research/checkpoint.json for evidence and outstanding gates.
 
 ```sh
 cargo test --workspace
@@ -12,7 +12,7 @@ cargo run -p janus-cli -- validate examples/assertion.json
 cargo run -p janus-cli -- run examples/assertion.json 10
 ```
 
-The initial CLI is a development interface, not the final archive-oriented CLI. License decision pending.
+The archive-oriented CLI is implemented; final release and license decision remain pending.
 
 
 ## Local quickstart (development branch)
@@ -65,3 +65,9 @@ cargo build --locked --manifest-path bindings/python-native/Cargo.toml
 Copy the resulting shared library from `bindings/python-native/target/debug` to `python/_aetherjanus_native` plus the Python interpreter's `sysconfig.get_config_var("EXT_SUFFIX")` (Linux source lib_aetherjanus_native.so, macOS lib_aetherjanus_native.dylib, Windows _aetherjanus_native.dll). Then use `Client(native=True)`. The native call releases the GIL. The subprocess client requires no extension. CI tests both paths. Final packaging and performance qualification remain later campaigns.
 
 Recovery: verify the original archive with `janus archive verify FILE --full`; only after confirming that no writer is active, remove a stale sibling lock or incomplete temp file. Never delete the only valid archive. Atomic rename is not a power-loss durability guarantee.
+
+## Exact guest types and scientific qualification
+
+Use `bigint` and `rational` register, heap and channel types in assembly, e.g. `const a, 340282366920938463463374607431768211456` or `const q, 1/3`. JSON values use `{"bigint":"18446744073709551616"}` and `{"rational":{"numerator":"1","denominator":"3"}}`. Exact programs use `janus-program-v2`; legacy fixed-width encodings are preserved. No implicit conversions; exact bitwise/shift and rational remainder are unsupported. Integer/rational widths, arithmetic work and dynamic payload are bounded, and host exhaustion is not a guest fault. CLI edit syntax supports `--set r0:bigint:18446744073709551616` and `--set r0:rational:1/3`.
+
+[Reproduction guide](docs/REPRODUCIBILITY.md) · [Preregistered experimental protocol](research/L_PREREGISTRATION.md) · [Prior-art comparison](research/L4_PRIOR_ART.md). No claim that trace-input matching is novel; no external benchmark victory or formal verification asserted.
