@@ -12,7 +12,10 @@ pub fn sha256(bytes: &[u8]) -> [u8; 32] {
 pub const VERSION: &str = "janus-program-v1";
 pub const EXACT_VERSION: &str = "janus-program-v2";
 /// Fixed exact-guest policy; changing it requires a new semantic version.
-pub const EXACT_LIMITS: exact::Limits = exact::Limits { max_bits: 65_536, max_work: 1 << 34 };
+pub const EXACT_LIMITS: exact::Limits = exact::Limits {
+    max_bits: 65_536,
+    max_work: 1 << 34,
+};
 pub const MAX_JSON: usize = 16 * 1024 * 1024;
 pub const MAX_REGISTERS: usize = 65536;
 pub const MAX_INSTRUCTIONS: usize = 1_000_000;
@@ -47,9 +50,15 @@ impl Ty {
             Self::Rational => 4,
         }
     }
-    fn numeric(self) -> bool { self != Self::Bool }
-    pub fn is_exact(self) -> bool { matches!(self, Self::Bigint | Self::Rational) }
-    fn bitwise(self) -> bool { matches!(self, Self::Bool | Self::I64 | Self::U64) }
+    fn numeric(self) -> bool {
+        self != Self::Bool
+    }
+    pub fn is_exact(self) -> bool {
+        matches!(self, Self::Bigint | Self::Rational)
+    }
+    fn bitwise(self) -> bool {
+        matches!(self, Self::Bool | Self::I64 | Self::U64)
+    }
 }
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -111,14 +120,20 @@ impl Value {
     pub fn dynamic_bytes(&self) -> usize {
         match self {
             Self::Bigint(x) => 64 + x.bits().div_ceil(8) as usize,
-            Self::Rational(x) => 128 + (x.numerator().bits().div_ceil(8) + x.denominator().bits().div_ceil(8)) as usize,
+            Self::Rational(x) => {
+                128 + (x.numerator().bits().div_ceil(8) + x.denominator().bits().div_ceil(8))
+                    as usize
+            }
             _ => 0,
         }
     }
     pub fn within_guest_limits(&self) -> bool {
         match self {
             Self::Bigint(x) => x.bits() <= EXACT_LIMITS.max_bits,
-            Self::Rational(x) => x.numerator().bits() <= EXACT_LIMITS.max_bits && x.denominator().bits() <= EXACT_LIMITS.max_bits,
+            Self::Rational(x) => {
+                x.numerator().bits() <= EXACT_LIMITS.max_bits
+                    && x.denominator().bits() <= EXACT_LIMITS.max_bits
+            }
             _ => true,
         }
     }
@@ -311,7 +326,10 @@ impl VerifiedProgram {
     }
     pub fn verify(p: Program) -> Result<Self, String> {
         if !matches!(p.format.as_str(), VERSION | EXACT_VERSION)
-            || (p.format == VERSION && (p.registers.iter().any(|t|t.is_exact()) || p.heap.ty.is_exact() || p.channels.iter().any(|c|c.ty.is_exact())))
+            || (p.format == VERSION
+                && (p.registers.iter().any(|t| t.is_exact())
+                    || p.heap.ty.is_exact()
+                    || p.channels.iter().any(|c| c.ty.is_exact())))
             || !p.heap.default.within_guest_limits()
             || p.registers.len() > MAX_REGISTERS
             || p.instructions.is_empty()
@@ -381,12 +399,16 @@ fn check(p: &Program, i: &Instr) -> Result<(), String> {
         Const { dst, value } => r(dst)? == value.ty() && value.within_guest_limits(),
         Mov { dst, src } => r(dst)? == r(src)?,
         Not { dst, src } => r(dst)? == r(src)? && r(dst)?.bitwise(),
-        Neg { dst, src } => r(dst)? == r(src)? && matches!(r(dst)?, Ty::I64 | Ty::Bigint | Ty::Rational),
+        Neg { dst, src } => {
+            r(dst)? == r(src)? && matches!(r(dst)?, Ty::I64 | Ty::Bigint | Ty::Rational)
+        }
         Add { dst, lhs, rhs }
         | Sub { dst, lhs, rhs }
         | Mul { dst, lhs, rhs }
         | Div { dst, lhs, rhs } => same3(dst, lhs, rhs)? && r(dst)?.numeric(),
-        Rem { dst, lhs, rhs } => same3(dst,lhs,rhs)? && matches!(r(dst)?, Ty::I64 | Ty::U64 | Ty::Bigint),
+        Rem { dst, lhs, rhs } => {
+            same3(dst, lhs, rhs)? && matches!(r(dst)?, Ty::I64 | Ty::U64 | Ty::Bigint)
+        }
         And { dst, lhs, rhs } | Or { dst, lhs, rhs } | Xor { dst, lhs, rhs } => {
             same3(dst, lhs, rhs)? && r(dst)?.bitwise()
         }
@@ -419,7 +441,11 @@ fn word(b: &mut Vec<u8>, x: u32) {
 impl Program {
     // Call only on verified/bounded program data when computing semantic identity.
     fn canonical_bytes(&self) -> Vec<u8> {
-        let mut b = if self.format == EXACT_VERSION { b"janus:program:v2\0".to_vec() } else { b"janus:program:v1\0".to_vec() };
+        let mut b = if self.format == EXACT_VERSION {
+            b"janus:program:v2\0".to_vec()
+        } else {
+            b"janus:program:v1\0".to_vec()
+        };
         word(&mut b, self.registers.len() as u32);
         b.extend(self.registers.iter().map(|t| t.tag()));
         b.push(self.heap.ty.tag());
