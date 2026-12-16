@@ -151,7 +151,7 @@
   },
   "pending_candidate": {
     "base": "dff63ac761caff4edf6d7bd9bd799d4f9c576b2d",
-    "status": "UNQUALIFIED Omega Closure repair",
+    "status": "UNQUALIFIED; final-bit partition repair submitted",
     "qualified_baseline": {
       "commit": "fc045ec267ee07640226035605a9c3871d8d0739",
       "run": 49895252874,
@@ -160,10 +160,13 @@
       "composition": 39
     },
     "prior_evidence": {
-      "run": 49898370632,
-      "exact_payload_fold": "PASS (positive and mutation)",
-      "materialization": "bit-vector errors",
-      "strict": "rustfmt"
+      "run": 49899086853,
+      "strict": "PASS",
+      "lean": "PASS",
+      "rational_refinement": "12 verified, 0 errors",
+      "core_composition": "39 verified, 0 errors",
+      "exact_payload_fold": "PASS",
+      "trie_materialization": "27 verified, 2 errors; shared depth-31 partition assertion"
     },
     "submitted_production_targets": 112,
     "submitted": "sparse and dense representation bridges, exact rational algebra and budget, actual validation defect repair",

@@ -633,9 +633,10 @@ proof fn sparse_child_partition(prefix:u32,query:u32,depth:u32)
     if depth==31 {
         assert(tail==0u32);
         assert(bit==0u32);
-        assert(flag==1u32 && mask==1u32) by(bit_vector)
-            requires bit==0u32, depth==31, flag==(1u32 << bit) as u32,
-                mask==(u32::MAX >> depth) as u32 {}
+        assert(flag==1u32 && mask==1u32
+            && mask==(tail | flag) as u32 && (tail & flag) as u32==0u32)
+            by(bit_vector) requires bit==0u32, depth==31, tail==0u32,
+                flag==(1u32 << bit) as u32, mask==(u32::MAX >> depth) as u32 {}
     } else {
         assert(next<32);
         assert(tail==(u32::MAX >> next) as u32);
@@ -754,9 +755,10 @@ proof fn dense_bit_index(query:u32,depth:u32)
     if depth==31 {
         assert(bit==0u32);
         assert(tail==0u32);
-        assert(flag==1u32 && mask==1u32) by(bit_vector)
-            requires bit==0u32, depth==31, flag==(1u32 << bit) as u32,
-                mask==(u32::MAX >> depth) as u32 {}
+        assert(flag==1u32 && mask==1u32
+            && mask==(tail | flag) as u32 && (tail & flag) as u32==0u32)
+            by(bit_vector) requires bit==0u32, depth==31, tail==0u32,
+                flag==(1u32 << bit) as u32, mask==(u32::MAX >> depth) as u32 {}
     } else {
         assert(next<32);
         assert(tail==(u32::MAX >> next) as u32);
