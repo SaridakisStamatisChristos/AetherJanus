@@ -77,8 +77,12 @@ dependencies = [
 name = "janus-cli"
 version = "0.1.0"
 dependencies = [
+ "janus-cert",
+ "janus-history",
  "janus-ir",
  "janus-ref",
+ "janus-vm",
+ "serde",
  "serde_json",
 ]
 
