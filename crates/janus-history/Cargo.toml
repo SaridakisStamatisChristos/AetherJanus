@@ -8,3 +8,4 @@ rust-version.workspace = true
 janus-ir.workspace = true
 janus-ref.workspace = true
 janus-store.workspace = true
+janus-cert.workspace = true
