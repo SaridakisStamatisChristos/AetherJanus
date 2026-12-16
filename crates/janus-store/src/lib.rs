@@ -179,6 +179,7 @@ impl PersistentState {
         }
         Ok(r)
     }
+    pub fn dynamic_bytes(&self)->usize { self.dynamic_bytes }
     pub fn register(&self, i: u32) -> Option<Value> {
         self.registers.get(i)
     }
