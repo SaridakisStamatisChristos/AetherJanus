@@ -398,8 +398,8 @@ impl History {
         let checkpoint = matches!(&event, HistoryEvent::Intervention(_))
             || n.step % self.limits.checkpoint_period == 0;
         let event_bytes = match &event {
-            HistoryEvent::Guest(e) => 128 + (e.reads.len() + e.writes.len()) * 64,
-            HistoryEvent::Intervention(e) => 128 + e.len() * 64,
+            HistoryEvent::Guest(e) => 128 + (e.reads.len() + e.writes.len()) * 64 + e.reads.iter().chain(&e.writes).map(|(_,v)|v.dynamic_bytes()).sum::<usize>() + e.emitted.as_ref().map_or(0,|i|i.value.dynamic_bytes()),
+            HistoryEvent::Intervention(e) => 128 + e.len() * 64 + e.iter().map(|e|e.value.dynamic_bytes()).sum::<usize>(),
         };
         let cost = 256 + delta.bytes() + event_bytes + if checkpoint { state_bytes(&n) } else { 0 };
         let next_used = self.used.checked_add(cost).ok_or(Error::Limit)?;
@@ -440,7 +440,7 @@ impl History {
                 Target::Register(i) => p.registers.get(i as usize).copied() == Some(e.value.ty()),
                 Target::Heap(i) => i < p.heap.capacity && p.heap.ty == e.value.ty(),
             };
-            if !valid {
+            if !valid || !e.value.within_guest_limits() {
                 return Err(Error::InvalidEdit);
             }
         }
@@ -518,5 +518,5 @@ impl History {
     }
 }
 fn state_bytes(s: &State) -> usize {
-    256 + s.registers.len() * 32 + s.heap.len() * 64 + s.output.len() * 32
+    256 + s.registers.len() * 32 + s.heap.len() * 64 + s.output.len() * 32 + s.dynamic_bytes()
 }
