@@ -95,11 +95,30 @@ fn segment_bytes(s: &Segment) -> usize {
             .iter()
             .map(|t| {
                 (t.event.reads.capacity() + t.event.writes.capacity())
-                    * size_of::<(Location, Value)>() + t.event.reads.iter().chain(&t.event.writes).map(|(_,v)|v.dynamic_bytes()).sum::<usize>() + t.event.emitted.as_ref().map_or(0,|i|i.value.dynamic_bytes())
+                    * size_of::<(Location, Value)>()
+                    + t.event
+                        .reads
+                        .iter()
+                        .chain(&t.event.writes)
+                        .map(|(_, v)| v.dynamic_bytes())
+                        .sum::<usize>()
+                    + t.event
+                        .emitted
+                        .as_ref()
+                        .map_or(0, |i| i.value.dynamic_bytes())
             })
             .sum::<usize>()
         + (s.footprint.len() + s.writes.len()) * 96
-        + s.output.capacity() * size_of::<janus_ref::Item>() + s.footprint.values().chain(s.writes.values()).map(Value::dynamic_bytes).sum::<usize>() + s.output.iter().map(|i|i.value.dynamic_bytes()).sum::<usize>()
+        + s.output.capacity() * size_of::<janus_ref::Item>()
+        + s.footprint
+            .values()
+            .chain(s.writes.values())
+            .map(Value::dynamic_bytes)
+            .sum::<usize>()
+        + s.output
+            .iter()
+            .map(|i| i.value.dynamic_bytes())
+            .sum::<usize>()
 }
 fn values_hash(hash: fn(&[u8]) -> Digest, values: impl IntoIterator<Item = Value>) -> Digest {
     let mut b = b"janus:footprint:v1\0".to_vec();
@@ -112,7 +131,8 @@ fn snapshot_bytes(s: &State) -> usize {
     size_of::<State>()
         + s.registers.capacity() * size_of::<Value>()
         + s.heap.len() * 96
-        + s.output.capacity() * size_of::<janus_ref::Item>() + s.dynamic_bytes()
+        + s.output.capacity() * size_of::<janus_ref::Item>()
+        + s.dynamic_bytes()
 }
 fn remove_id(b: &mut Buckets, h: Digest, id: u64) {
     if let Some(ids) = b.get_mut(&h) {
@@ -450,13 +470,13 @@ impl Engine {
                 Err(Error::Limit) if !s.is_empty() => break,
                 Err(e) => return Err(e),
             };
-            for (l,v) in &t.event.reads {
+            for (l, v) in &t.event.reads {
                 if !s.writes.contains_key(l) {
-                    s.footprint.entry(*l).or_insert_with(||v.clone());
+                    s.footprint.entry(*l).or_insert_with(|| v.clone());
                 }
             }
-            for (l,v) in &t.event.writes {
-                s.writes.insert(*l,v.clone());
+            for (l, v) in &t.event.writes {
+                s.writes.insert(*l, v.clone());
             }
             if let Some(i) = &t.event.emitted {
                 s.output.push(i.clone());
@@ -544,11 +564,12 @@ impl Engine {
                 return Err(Error::InvalidInitial);
             }
             let mut seen = std::collections::BTreeSet::new();
-            for (l,v) in edits {
-                let l=*l;
+            for (l, v) in edits {
+                let l = *l;
                 if l == Location::Cursor
                     || !seen.insert(l)
-                    || self.vm.value(initial, l)?.ty() != v.ty() || !v.within_guest_limits()
+                    || self.vm.value(initial, l)?.ty() != v.ty()
+                    || !v.within_guest_limits()
                 {
                     return Err(Error::InvalidInitial);
                 }
