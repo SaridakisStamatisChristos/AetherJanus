@@ -596,6 +596,127 @@ spec fn sparse_overlay<T>(root: Link<T>, prefix: u32, depth: u32, initial: Map<u
 """
 
 
+SPARSE_REFINEMENT = """
+spec fn remaining_mask(depth:u32) -> u32 {
+    if depth==32 { 0u32 } else { (u32::MAX >> depth) as u32 }
+}
+spec fn canonical_prefix(prefix:u32,depth:u32) -> bool {
+    (prefix & remaining_mask(depth)) as u32 == 0u32
+}
+spec fn has_prefix(prefix:u32,query:u32,depth:u32) -> bool {
+    (query & !remaining_mask(depth)) as u32 == prefix
+}
+spec fn sparse_at<T>(m:Map<u32,T>,query:u32) -> Option<T> {
+    if m.dom().contains(query) { Some(m[query]) } else { None }
+}
+
+proof fn sparse_child_partition(prefix:u32,query:u32,depth:u32)
+    requires depth<32, canonical_prefix(prefix,depth),
+    ensures
+        canonical_prefix(prefix,((depth as int+1) as u32)),
+        canonical_prefix((prefix | (1u32 << ((31-depth) as u32))) as u32,
+                         ((depth as int+1) as u32)),
+        has_prefix(prefix,query,((depth as int+1) as u32)) ==
+            (has_prefix(prefix,query,depth) && !trie_route(query,depth)),
+        has_prefix((prefix | (1u32 << ((31-depth) as u32))) as u32,
+                   query,((depth as int+1) as u32)) ==
+            (has_prefix(prefix,query,depth) && trie_route(query,depth)),
+{
+    let next=(depth as int+1) as u32;
+    let bit=(31-depth) as u32;
+    let flag=(1u32 << bit) as u32;
+    let mask=remaining_mask(depth);
+    let tail=remaining_mask(next);
+    assert(next==(depth+1u32) as u32);
+    assert(bit==(31u32-depth) as u32);
+    assert(mask==(u32::MAX >> depth) as u32);
+    if depth==31 {
+        assert(tail==0u32);
+        assert(flag==1u32);
+        assert(mask==1u32) by(bit_vector) requires mask==(u32::MAX >> depth) as u32, depth==31 {}
+    } else {
+        assert(next<32);
+        assert(tail==(u32::MAX >> next) as u32);
+        assert(mask==(tail | flag) as u32 && (tail & flag) as u32==0u32)
+            by(bit_vector) requires depth<31, next==(depth+1u32) as u32,
+                bit==(31u32-depth) as u32, mask==(u32::MAX >> depth) as u32,
+                tail==(u32::MAX >> next) as u32, flag==(1u32 << bit) as u32 {}
+    }
+    assert(mask==(tail | flag) as u32 && (tail & flag) as u32==0u32);
+    assert((prefix & mask) as u32==0u32);
+    assert((prefix & tail) as u32==0u32 && ((prefix | flag) & tail) as u32==0u32)
+        by(bit_vector) requires mask==(tail | flag) as u32,
+            (tail & flag) as u32==0u32, (prefix & mask) as u32==0u32 {}
+    assert(trie_route(query,depth) == ((((query >> bit) as u32) & 1u32)==1u32));
+    assert(((((query >> bit) as u32) & 1u32)==1u32) == ((query & flag) as u32!=0u32))
+        by(bit_vector) requires bit<32, flag==(1u32 << bit) as u32 {}
+    assert((query & flag) as u32==0u32 || (query & flag) as u32==flag)
+        by(bit_vector) requires bit<32, flag==(1u32 << bit) as u32 {}
+    assert(((query & !tail) as u32==prefix) ==
+           ((query & !mask) as u32==prefix && (query & flag) as u32==0u32))
+        by(bit_vector) requires mask==(tail | flag) as u32,
+            (tail & flag) as u32==0u32, (prefix & mask) as u32==0u32 {}
+    assert(((query & !tail) as u32==(prefix | flag) as u32) ==
+           ((query & !mask) as u32==prefix && (query & flag) as u32!=0u32))
+        by(bit_vector) requires mask==(tail | flag) as u32,
+            (tail & flag) as u32==0u32, (prefix & mask) as u32==0u32,
+            (query & flag) as u32==0u32 || (query & flag) as u32==flag {}
+}
+
+proof fn sparse_traversal_lookup<T>(
+    root:Link<T>,prefix:u32,depth:u32,initial:Map<u32,T>,query:u32,
+)
+    requires depth<=32, trie_wf(root,depth), canonical_prefix(prefix,depth),
+    ensures sparse_at(sparse_overlay(root,prefix,depth,initial),query) ==
+        if has_prefix(prefix,query,depth) {
+            match trie_read(root,query,depth) {
+                Some(value) => Some(value),
+                None => sparse_at(initial,query),
+            }
+        } else { sparse_at(initial,query) },
+    decreases 32int-depth as int,
+{
+    reveal_with_fuel(trie_wf,2);
+    reveal_with_fuel(trie_read,2);
+    reveal_with_fuel(sparse_overlay,2);
+    match root {
+        None => {},
+        Some(node) => match *node {
+            Node::Leaf(value) => {
+                assert(depth==32);
+                assert(has_prefix(prefix,query,depth)==(query==prefix));
+                if query==prefix {} else {}
+            },
+            Node::Branch(a,b) => {
+                assert(depth<32);
+                let next=(depth as int+1) as u32;
+                let right=(prefix | (1u32 << ((31-depth) as u32))) as u32;
+                sparse_child_partition(prefix,query,depth);
+                sparse_traversal_lookup(a,prefix,next,initial,query);
+                let left=sparse_overlay(a,prefix,next,initial);
+                sparse_traversal_lookup(b,right,next,left,query);
+                if has_prefix(prefix,query,depth) {
+                    if trie_route(query,depth) {} else {}
+                } else {}
+            },
+        },
+    }
+}
+
+// This is the root-level representation relation used by the actual
+// sparse traversal contract. An empty initial map contributes no cells.
+proof fn sparse_root_abstraction<T>(root:Link<T>,query:u32)
+    requires trie_wf(root,0),
+    ensures sparse_at(sparse_overlay(root,0,0,Map::empty()),query) ==
+        trie_read(root,query,0),
+{
+    assert(remaining_mask(0)==u32::MAX);
+    assert(has_prefix(0,query,0));
+    sparse_traversal_lookup(root,0,0,Map::empty(),query);
+}
+"""
+
+
 def verify_materialization(args, out, manifest, save):
     source = (ROOT / STORE).read_text()
     for token in ("trie_append_dense(&self.registers.root, 0, &mut s.registers)",
@@ -610,6 +731,9 @@ def verify_materialization(args, out, manifest, save):
     wf_start = TRIE_SPECS.index("spec fn trie_wf<")
     wf_end = TRIE_SPECS.index("spec fn trie_read<", wf_start)
     wf = TRIE_SPECS[wf_start:wf_end]
+    route = TRIE_SPECS[:TRIE_SPECS.index("spec fn trie_same_suffix(")]
+    read = TRIE_SPECS[wf_end:TRIE_SPECS.index("spec fn borrowed_payload<")]
+
     sig, body = split_function(source, "right_prefix")
     sig = sig.replace(" -> u32", " -> (out: u32)")
     right = emit(sig, body, """    requires bit < 32,
@@ -659,8 +783,9 @@ use vstd::pervasive::obeys_clone_eq;
 use vstd::std_specs::btree::{btree_map_inv, borrowed_key_ordering_matches};
 verus! {
 broadcast use vstd::std_specs::btree::group_btree_axioms;
-""" + declaration + wf + MATERIALIZATION_SPECS + right + dense + sparse + "\n}\n")
+""" + declaration + route + wf + read + MATERIALIZATION_SPECS + SPARSE_REFINEMENT
+                 + right + dense + sparse + "\n}\n")
     qualify(args, out, manifest, save, "trie-materialization", generated,
-            ["trie_append_dense", "trie_insert_sparse"], 4,
+            ["trie_append_dense", "trie_insert_sparse"], 8,
             {"trie_append_dense": ("trie_append_dense(right, depth + 1, out);", "let _ = right;"),
              "trie_insert_sparse": ("out.insert(prefix, copied);", "let _ = copied;")})

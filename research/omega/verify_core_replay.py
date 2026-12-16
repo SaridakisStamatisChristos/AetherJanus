@@ -137,6 +137,112 @@ proof fn expansion_failure_sticky<S,T,E,X>(
              "replay_budget_fits":("total <= limit","total < limit")})
 
 
+
+# The concrete slow path and its checked prefix fold.  The caller builds
+# one boundary marker per template; source-map population is separately
+# named in the assurance ledger, not inferred from these collection contracts.
+COST_SPEC = """
+spec fn cost_delta(bytes:usize, old:usize, replacement:usize) -> Result<usize,Error> {
+    if old > bytes || bytes as int-old as int+replacement as int > usize::MAX as int {
+        Err(Error::Invariant)
+    } else { Ok((bytes as int-old as int+replacement as int) as usize) }
+}
+spec fn cost_step<K>(
+    state:(Result<Option<usize>,Error>,Map<K,usize>),
+    cost:(Option<K>,usize,bool),limit:usize,
+) -> (Result<Option<usize>,Error>,Map<K,usize>) {
+    let (current,sizes)=state;
+    let (key,replacement,boundary)=cost;
+    match current {
+        Ok(Some(bytes)) => {
+            match key {
+                Some(key) => {
+                    if sizes.dom().contains(key) {
+                        match cost_delta(bytes,sizes[key],replacement) {
+                            Ok(next) => (Ok(Some(next)),sizes.insert(key,replacement)),
+                            Err(error) => (Err(error),sizes),
+                        }
+                    } else { (Err(Error::Invariant),sizes) }
+                },
+                None => {
+                    if boundary {
+                        (if bytes > limit { Ok(None) } else { Ok(Some(bytes)) },sizes)
+                    } else if bytes as int+replacement as int > usize::MAX as int {
+                        (Err(Error::Limit),sizes)
+                    } else { (Ok(Some((bytes as int+replacement as int) as usize)),sizes) }
+                },
+            }
+        },
+        other => (other,sizes),
+    }
+}
+spec fn cost_fold<K>(
+    initial:usize,sizes:Map<K,usize>,costs:Seq<(Option<K>,usize,bool)>,limit:usize,
+) -> (Result<Option<usize>,Error>,Map<K,usize>)
+    decreases costs.len(),
+{
+    if costs.len()==0 { (Ok(Some(initial)),sizes) }
+    else { cost_step(cost_fold(initial,sizes,costs.drop_last(),limit),costs.last(),limit) }
+}
+spec fn cost_out(current:Result<Option<usize>,Error>) -> Result<bool,Error> {
+    match current { Ok(Some(_)) => Ok(true), Ok(None) => Ok(false), Err(error) => Err(error) }
+}
+"""
+
+def verify_exact_payloads(args,out,manifest,save):
+    source=(ROOT / VM).read_text()
+    if source.count("replay_exact_payloads(r.state.dynamic_bytes(), sizes, &costs, 32 * 1024 * 1024)") != 1:
+        raise ValueError("exact replay cost caller drift")
+    sig,body=split_function(source,"replay_payload_delta")
+    sig=sig.replace(" -> Result<usize, Error>"," -> (out: Result<usize, Error>)")
+    delta=emit(sig,body,"    ensures out == cost_delta(bytes,previous,replacement),")
+    sig,body=split_function(source,"replay_exact_payloads")
+    sig=sig.replace(" -> Result<bool, Error>"," -> (out: Result<bool, Error>)")
+    body=replace_once(body,"    let mut sizes = sizes_at_entry;","    let ghost entry_sizes = sizes_at_entry@;\n    let mut sizes = sizes_at_entry;")
+    body=replace_once(body,"    while index < costs.len() {","""
+    while index < costs.len()
+        invariant index <= costs.len(), entry_sizes == sizes_at_entry@,
+            obeys_cmp::<K>(), obeys_cmp_concrete_eq::<K>(),
+            borrowed_key_ordering_matches::<K,K>(), btree_map_inv(&sizes),
+            cost_fold(initial,entry_sizes,costs@.take(index as int),limit) == (current,sizes@),
+        decreases costs.len() - index,
+    {""")
+    body=replace_once(body,"        let (key, replacement, boundary) = costs[index];","""
+        let ghost prior = (current,sizes@);
+        let ghost extended = costs@.take(index as int + 1);
+        let (key, replacement, boundary) = costs[index];
+        proof {
+            assert((key,replacement,boundary) == costs@[index as int]);
+            assert(extended.drop_last() =~= costs@.take(index as int));
+            assert(extended.last() == costs@[index as int]);
+            reveal_with_fuel(cost_fold,2);
+        }""")
+    body=replace_once(body,"        index += 1;","""
+        proof {
+            assert((current,sizes@) == cost_step(prior,extended.last(),limit));
+            assert(cost_fold(initial,entry_sizes,extended,limit) == (current,sizes@));
+        }
+        index += 1;""")
+    body=replace_once(body,"    match current {","""
+    proof { assert(costs@.take(costs@.len() as int) =~= costs@); }
+    match current {""")
+    fold=emit(sig,body,"""
+    requires obeys_cmp::<K>(), obeys_cmp_concrete_eq::<K>(),
+        borrowed_key_ordering_matches::<K,K>(), btree_map_inv(&sizes_at_entry),
+    ensures out == cost_out(cost_fold(initial,sizes_at_entry@,costs@,limit).0),
+""")
+    generated= ("""use std::collections::BTreeMap;
+use vstd::prelude::*;
+use vstd::laws_cmp::{obeys_cmp, obeys_cmp_concrete_eq};
+use vstd::std_specs::btree::{btree_map_inv, borrowed_key_ordering_matches};
+verus! {
+broadcast use vstd::std_specs::btree::group_btree_axioms;
+pub enum Error { InvalidInitial, Limit, Invariant, Terminal }
+""" + COST_SPEC + delta + fold + "\n}\n")
+    qualify(args,out,manifest,save,"replay-exact-payloads",generated,
+            ["replay_exact_payloads"],3,
+            {"replay_exact_payloads":("sizes.insert(key, replacement);","let _ = key;")})
+
 CORE_THEOREMS = """
 // The only quantified variable is the prefix length. The prior trace is
 // obtained from the expansion specification, not independently quantified.

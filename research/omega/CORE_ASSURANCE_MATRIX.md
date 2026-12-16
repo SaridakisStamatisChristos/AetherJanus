@@ -26,3 +26,9 @@ At ee99f3f, Omega run 49888547999 qualified 111 production bodies, 111 semantic 
 Next consolidated candidate replaces the invalid two-variable trigger with a single prefix-index predicate, adds extensional final-map and sparse-default correspondence, and runs the concrete audit in unit tests over the opcode inventory, arithmetic extremes, alternate untouched registers, heap deletion, tape faults, exact arithmetic and intervention distances. These are submitted, not yet verified. The exact-number algorithms, full concrete transition refinement and complete persistent traversal/caller proof remain open. No green-CI or finite-test claim discharges them.
 
 At 1f2c93a the strict gate stopped on two formatting differences, and the composition group stopped at a Map::new type mismatch. The next candidate uses the actual union of the two domains (Set<K>) and applies the exact rustfmt corrections. The new tests and proof conclusions still require qualification.
+
+## Omega Closure — successor to the qualified fc045ec baseline
+
+Baseline run 49895252874: 111/111 production bodies, 111/111 rejected semantic mutations, 39/39 composition obligations, both concrete replay audits passed. This campaign does not reclassify conditional proofs as unconditional.
+
+Submitted first consolidated closure candidate: sparse trie traversal-to-lookup abstraction using actual materialization contracts; concrete exact resource slow-path fold extracted from the implementation, with sticky rejection and overwrite accounting. The original fast path and independent reference interpreter remain unchanged. Exact resource-cost construction, dense sequence abstraction, full patch/materialize and interpreter/caller proofs remain open. No external dependency is added to the trusted base by this candidate.

@@ -305,6 +305,58 @@ fn replay_budget_fits(initial: usize, added: usize, limit: usize) -> bool {
     }
 }
 
+// Exact slow-path accounting. A cost is either a cell replacement
+// (Some(key)), an emission (None), or an instruction boundary (None, true).
+// Once rejected, the result is sticky, even if a later write would reduce
+// the payload below the cap.
+fn replay_exact_payloads<K: Ord + Copy>(
+    initial: usize,
+    sizes_at_entry: BTreeMap<K, usize>,
+    costs: &[(Option<K>, usize, bool)],
+    limit: usize,
+) -> Result<bool, Error> {
+    let mut sizes = sizes_at_entry;
+    let mut current = Ok(Some(initial));
+    let mut index = 0;
+    while index < costs.len() {
+        let (key, replacement, boundary) = costs[index];
+        current = match current {
+            Ok(Some(bytes)) => {
+                if let Some(key) = key {
+                    match sizes.get(&key) {
+                        Some(previous) => match replay_payload_delta(bytes, *previous, replacement) {
+                            Ok(next) => {
+                                sizes.insert(key, replacement);
+                                Ok(Some(next))
+                            }
+                            Err(error) => Err(error),
+                        },
+                        None => Err(Error::Invariant),
+                    }
+                } else if boundary {
+                    if bytes > limit {
+                        Ok(None)
+                    } else {
+                        Ok(Some(bytes))
+                    }
+                } else {
+                    match bytes.checked_add(replacement) {
+                        Some(next) => Ok(Some(next)),
+                        None => Err(Error::Limit),
+                    }
+                }
+            }
+            other => other,
+        };
+        index += 1;
+    }
+    match current {
+        Ok(Some(_)) => Ok(true),
+        Ok(None) => Ok(false),
+        Err(error) => Err(error),
+    }
+}
+
 struct Access<'a> {
     root: &'a Root,
     heap_default: Value,
@@ -697,12 +749,12 @@ impl Vm {
                 .try_fold(0usize, usize::checked_add)
                 .ok_or(Error::Limit)?;
             if !replay_budget_fits(r.state.dynamic_bytes(), added, 32 * 1024 * 1024) {
-                let mut bytes = r.state.dynamic_bytes();
                 let mut sizes = BTreeMap::new();
+                let mut costs = Vec::new();
                 let default = &self.context.program().program().heap.default;
                 for t in &s.templates {
                     for (l, v) in &t.event.writes {
-                        let old = *sizes.entry(*l).or_insert_with(|| match *l {
+                        sizes.entry(*l).or_insert_with(|| match *l {
                             Location::Register(i) => {
                                 r.state.register(i).map_or(0, |v| v.dynamic_bytes())
                             }
@@ -717,17 +769,16 @@ impl Vm {
                             is_heap && v == default,
                             v.dynamic_bytes(),
                         );
-                        bytes = replay_payload_delta(bytes, old, new)?;
-                        sizes.insert(*l, new);
+                        costs.push((Some(*l), new, false));
                     }
                     if let Some(item) = &t.event.emitted {
-                        bytes = bytes
-                            .checked_add(item.value.dynamic_bytes())
-                            .ok_or(Error::Limit)?;
+                        costs.push((None, item.value.dynamic_bytes(), false));
                     }
-                    if bytes > 32 * 1024 * 1024 {
-                        return Ok(false);
-                    }
+                    costs.push((None, 0, true));
+                }
+                if !replay_exact_payloads(r.state.dynamic_bytes(), sizes, &costs, 32 * 1024 * 1024)?
+                {
+                    return Ok(false);
                 }
             }
         }
@@ -933,6 +984,32 @@ mod replay_core_tests {
             let (_, segment) = vm.record(&root, 2).unwrap();
             vm.audit_replay(&root, &segment, 2).unwrap();
         }
+    }
+
+    #[test]
+    fn exact_replay_costs_preserve_first_rejection_and_overwrites() {
+        let sizes = BTreeMap::from([(0u32, 3usize)]);
+        let costs = [
+            (Some(0), 8, false),
+            (None, 0, true),
+            (Some(0), 1, false),
+            (None, 0, true),
+        ];
+        assert_eq!(replay_exact_payloads(3, sizes.clone(), &costs, 7), Ok(false));
+        assert_eq!(replay_exact_payloads(3, sizes.clone(), &costs, 8), Ok(true));
+        assert_eq!(
+            replay_exact_payloads(3, sizes, &[(Some(1), 0, false)], 8),
+            Err(Error::Invariant)
+        );
+        assert_eq!(
+            replay_exact_payloads(
+                usize::MAX,
+                BTreeMap::<u32, usize>::new(),
+                &[(None, 1, false)],
+                8
+            ),
+            Err(Error::Limit)
+        );
     }
 
     #[test]

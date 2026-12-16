@@ -150,17 +150,18 @@
     ]
   },
   "pending_candidate": {
-    "base": "d8c7578b998a5a37b3f904b52249dfdfaee000cd",
-    "status": "UNQUALIFIED; pinned vstd Map constructor and exact rustfmt diffs repaired",
-    "submitted_production_targets": 111,
-    "submitted_composition_obligations": 39,
-    "concrete_audit_tests": "all opcode forms, alternate roots, sparse deletion, exact arithmetic, tape faults, distance rejection",
-    "prior_failure": {
-      "run": 49894557032,
-      "strict": "two rustfmt differences",
-      "composition": "Map::new expects Set<K> rather than predicate"
+    "base": "fc045ec267ee07640226035605a9c3871d8d0739",
+    "status": "UNQUALIFIED Omega Closure candidate",
+    "qualified_baseline": {
+      "commit": "fc045ec267ee07640226035605a9c3871d8d0739",
+      "run": 49895252874,
+      "production": 111,
+      "mutations": 111,
+      "composition": 39
     },
-    "remaining": "Concrete universally quantified engine and persistent-state refinement; finite tests do not discharge this premise."
+    "submitted_production_targets": 112,
+    "submitted": "sparse traversal-to-lookup abstraction and actual exact replay resource fold",
+    "remaining": "dense root abstraction and whole storage patch, concrete opcode/refinement and exact arithmetic, recorder/admissibility caller closure and full theorem instantiation"
   },
   "active_objective": "Omega Core — consolidated three-batch candidate"
 }

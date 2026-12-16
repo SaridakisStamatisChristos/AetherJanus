@@ -1283,6 +1283,8 @@ def main():
     import verify_core_replay as core_replay
     groups["replay-expansion"] = lambda dest, record, persist: core_replay.verify_expansion(
         args, dest, record, persist)
+    groups["replay-exact-payloads"] = lambda dest, record, persist: core_replay.verify_exact_payloads(
+        args, dest, record, persist)
     groups["core-composition"] = lambda dest, record, persist: core_replay.verify_composition(
         args, dest, record, persist, REPLAY_LEMMAS, REPLAY_COMPOSITION, core_history.REG_SPECS,
         core_history.HEAP_SPECS)
