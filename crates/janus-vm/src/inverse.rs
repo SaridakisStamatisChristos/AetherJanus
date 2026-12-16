@@ -800,7 +800,8 @@ pub fn solve_parallel(
     }
     let start = Instant::now();
     let mut report = empty();
-    let bound = p.cardinality()
+    let bound = p
+        .cardinality()
         .min(u128::from(limits.max_candidates))
         .min(u128::from(limits.max_nodes))
         .min(limits.max_ledger as u128);
@@ -831,7 +832,9 @@ pub fn solve_parallel(
                             let vm = Vm::new(p.program.clone(), p.tape.clone())
                                 .map_err(|_| SchemaError::InvalidRoot)?;
                             let engine = Engine::new(vm, cfg).map_err(|_| SchemaError::Limit)?;
-                            let root = engine.vm().import(&p.root)
+                            let root = engine
+                                .vm()
+                                .import(&p.root)
                                 .map_err(|_| SchemaError::InvalidRoot)?;
                             Some((engine, root))
                         } else {
@@ -841,14 +844,18 @@ pub fn solve_parallel(
                         for i in lo..hi {
                             let choices = p.choices_at(rank + i as u128)?;
                             let key = p.bound(&choices)?;
-                            let (mut evaluation, mut replay_steps) = if let Some((e, root)) = &mut opt {
-                                let result = optimized_eval(p, e, root, &choices, limits.max_guest_steps)?;
+                            let (mut evaluation, mut replay_steps) = if let Some((e, root)) =
+                                &mut opt
+                            {
+                                let result =
+                                    optimized_eval(p, e, root, &choices, limits.max_guest_steps)?;
                                 (result, 0)
                             } else {
                                 (reference_eval(p, &m, &choices, limits.max_guest_steps)?, 0)
                             };
                             if opt.is_some() && matches!(evaluation.outcome, Outcome::Goal { .. }) {
-                                let checked = reference_eval(p, &m, &choices, limits.max_guest_steps)?;
+                                let checked =
+                                    reference_eval(p, &m, &choices, limits.max_guest_steps)?;
                                 replay_steps = checked.guest_steps;
                                 if checked != evaluation {
                                     evaluation.outcome = Outcome::Unknown(Error::Invariant);
@@ -860,7 +867,9 @@ pub fn solve_parallel(
                         Ok::<_, SchemaError>((rows, stats))
                     }));
                 }
-                handles.into_iter().map(|h| h.join().map_err(|_| SchemaError::Limit)?)
+                handles
+                    .into_iter()
+                    .map(|h| h.join().map_err(|_| SchemaError::Limit)?)
                     .collect::<Result<Vec<_>, _>>()
             })?;
             for (rows, stats) in results {
@@ -870,19 +879,37 @@ pub fn solve_parallel(
                     }
                     count(&mut report, &evaluation);
                     report.stats.nodes += 1;
-                    report.stats.reference_replay_steps = report.stats.reference_replay_steps.saturating_add(replay_steps);
+                    report.stats.reference_replay_steps = report
+                        .stats
+                        .reference_replay_steps
+                        .saturating_add(replay_steps);
                     if matches!(evaluation.outcome, Outcome::Unknown(_)) {
                         report.stats.unresolved += 1;
                     }
                     update(&mut report, key, &choices, &evaluation);
-                    report.ledger.push(Record { prefix: choices, bound: key, kind: RecordKind::Evaluated(evaluation.outcome) });
+                    report.ledger.push(Record {
+                        prefix: choices,
+                        bound: key,
+                        kind: RecordKind::Evaluated(evaluation.outcome),
+                    });
                     rank += 1;
                 }
                 let a = &mut report.stats.reuse;
                 macro_rules! sum {
                     ($($f:ident),*) => { $(a.$f = a.$f.saturating_add(stats.$f);)* };
                 }
-                sum!(interpreted, evaluation_attempts, reused, hits, misses, candidates, shape_probes, exact_checks, evictions, rejected_insertions);
+                sum!(
+                    interpreted,
+                    evaluation_attempts,
+                    reused,
+                    hits,
+                    misses,
+                    candidates,
+                    shape_probes,
+                    exact_checks,
+                    evictions,
+                    rejected_insertions
+                );
                 // Caches are dropped at the end of each batch; do not report retained bytes.
             }
         }
