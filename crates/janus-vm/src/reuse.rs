@@ -538,7 +538,10 @@ impl Engine {
             cap: cfg.segment_cap,
             ..Site::default()
         });
-        let block_cap = self.block_distances.as_ref().map_or(usize::MAX, |v| v[pc as usize]);
+        let block_cap = self
+            .block_distances
+            .as_ref()
+            .map_or(usize::MAX, |v| v[pc as usize]);
         let cap = distance.min(site.cap).min(r.fuel() as usize).min(block_cap);
         // Adaptive sites periodically probe again after a low-hit window; decisions use counts only.
         let cache = cfg.policy != Policy::Off
