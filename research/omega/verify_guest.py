@@ -7,7 +7,9 @@ No executable function body is substituted. Only contracts and checked proof
 hints are added. All earlier production obligations and mutations are retained.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
+import os
 from pathlib import Path
 import re
 
@@ -395,7 +397,7 @@ STORE_CONTRACTS = {
     "right_prefix": ("bit < 32,", "out == ((key | (1u32 << bit)) as u32),"),
 }
 STORE_MUTATIONS = {
-    "branch_right": ("!= 0", "== 0"),
+    "branch_right": ("key & (1 << bit) != 0", "key & (1 << bit) == 0"),
     "right_prefix": ("key | (1 << bit)", "key & (1 << bit)"),
 }
 
@@ -566,7 +568,7 @@ def main():
     def save():
         (out / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
     save()
-    for engine, crate in arithmetic.ENGINES.items():
+    def verify_engine(engine, crate, out, manifest, save):
         path = ROOT / f"crates/{crate}/src"
         lib = (path / "lib.rs").read_text()
         guest = (path / "guest_ops.rs").read_text()
@@ -631,8 +633,58 @@ def main():
             save()
             if not passed:
                 raise SystemExit(f"mutation not rejected at exactly one obligation: {engine}/{name}")
-    verify_store(args, out, manifest, save)
-    verify_exact_limits(args, out, manifest, save)
+    # Each independent boundary has isolated outputs and a partial manifest.
+    # A failed proof or mutation in one boundary must not prevent the others
+    # from running; the aggregate still fails closed on any missing evidence.
+    groups = {
+        engine: (lambda dest, record, persist, engine=engine, crate=crate:
+                 verify_engine(engine, crate, dest, record, persist))
+        for engine, crate in arithmetic.ENGINES.items()
+    }
+    groups["storage-routing"] = lambda dest, record, persist: verify_store(args, dest, record, persist)
+    groups["exact-limits"] = lambda dest, record, persist: verify_exact_limits(args, dest, record, persist)
+
+    def run_group(name, action):
+        dest = out / name
+        dest.mkdir(parents=True, exist_ok=True)
+        record = {"source_commit": manifest["source_commit"], "files": manifest["files"],
+                  "engines": {}}
+        def persist():
+            (dest / "manifest.json").write_text(json.dumps(record, indent=2) + "\n")
+        persist()
+        error = None
+        try:
+            action(dest, record, persist)
+        except (Exception, SystemExit) as exc:
+            error = f"{type(exc).__name__}: {exc}"
+        record["error"] = error
+        persist()
+        return record
+
+    workers = min(4, len(groups), os.cpu_count() or 1)
+    manifest["parallel_workers"] = workers
+    manifest["group_errors"] = {}
+    save()
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = {name: pool.submit(run_group, name, action)
+                   for name, action in groups.items()}
+        for name, future in futures.items():
+            record = future.result()
+            if set(record["engines"]) != {name}:
+                manifest["group_errors"][name] = "missing or unexpected group inventory"
+            if record["error"] is not None:
+                manifest["group_errors"][name] = record["error"]
+            manifest["engines"].update(record["engines"])
+            save()
+    if set(manifest["engines"]) != set(groups):
+        raise SystemExit("incomplete proof group inventory")
+    for name, ev in manifest["engines"].items():
+        if (ev["positive"] != "PASS" or set(ev["mutations"]) != set(ev["functions"])
+                or any(result != "REJECTED" for result in ev["mutations"].values())):
+            manifest["group_errors"].setdefault(name, "incomplete positive or mutation evidence")
+    save()
+    if manifest["group_errors"]:
+        raise SystemExit(f"OMEGA proof failures: {manifest['group_errors']}")
     total = sum(len(e["functions"]) for e in manifest["engines"].values())
     print(f"OMEGA composed: {total} production bodies verified, {total} semantic mutations rejected")
 
