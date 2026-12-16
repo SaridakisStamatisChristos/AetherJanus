@@ -2,7 +2,7 @@
 //! Exact scalar foundations. Integration into the guest Value/trace model is separate.
 use num_bigint::{BigInt, Sign};
 use num_integer::Integer;
-use num_traits::{One, Zero};
+use num_traits::Zero;
 use serde::{de::Error as _, Deserialize, Deserializer, Serialize, Serializer};
 use std::{cmp::Ordering, sync::Arc};
 
