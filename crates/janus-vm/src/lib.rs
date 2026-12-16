@@ -3,12 +3,14 @@
 pub mod causality;
 pub mod certificates;
 mod fixed_width;
+mod guest_ops;
 pub mod inverse;
 mod metadata;
 pub mod reuse;
 pub mod search;
 pub mod symbolic;
 use fixed_width::Arithmetic;
+use guest_ops::{BinaryOp, UnaryOp};
 use janus_ir::{exact, Instr, Value, VerifiedProgram, EXACT_LIMITS};
 use janus_ref::{
     Error, Event, Fault, Item, Location, Machine, State, Status, MAX_FUEL, MAX_OUTPUT,
@@ -93,48 +95,42 @@ fn exact_result<T>(
         Err(e) => Err(exact_error(e)),
     }
 }
-fn arithmetic(op: Arithmetic, a: Value, b: Value) -> Result<Result<Value, Fault>, Error> {
-    Ok(match (a, b) {
-        (Value::I64(a), Value::I64(b)) => fixed_width::arithmetic_i64(op, a, b)
-            .map(Value::I64)
-            .map_err(metadata::fixed_fault),
-        (Value::U64(a), Value::U64(b)) => fixed_width::arithmetic_u64(op, a, b)
-            .map(Value::U64)
-            .map_err(metadata::fixed_fault),
-        (Value::Bigint(a), Value::Bigint(b)) => {
-            return exact_result(a.binary(&b, exact_op(op), EXACT_LIMITS), Value::Bigint)
-        }
-        (Value::Rational(a), Value::Rational(b)) => {
-            return exact_result(
-                a.binary(&b, exact_op(op), exact::Path::Reduced, EXACT_LIMITS),
-                Value::Rational,
-            )
-        }
-        _ => return Err(Error::Invariant),
-    })
-}
-#[derive(Clone, Copy)]
-enum Bit {
-    And,
-    Or,
-    Xor,
-}
-fn bit(op: Bit, a: Value, b: Value) -> Result<Value, Error> {
-    macro_rules! apply {
-        ($a:expr,$b:expr) => {
-            match op {
-                Bit::And => $a & $b,
-                Bit::Or => $a | $b,
-                Bit::Xor => $a ^ $b,
-            }
-        };
+fn binary(op: BinaryOp, a: Value, b: Value) -> Result<Result<Value, Fault>, Error> {
+    if let Some(result) = guest_ops::binary_value(op, &a, &b) {
+        return Ok(result);
     }
-    Ok(match (a, b) {
-        (Value::Bool(a), Value::Bool(b)) => Value::Bool(apply!(a, b)),
-        (Value::I64(a), Value::I64(b)) => Value::I64(apply!(a, b)),
-        (Value::U64(a), Value::U64(b)) => Value::U64(apply!(a, b)),
-        _ => return Err(Error::Invariant),
-    })
+    match (op, a, b) {
+        (BinaryOp::Arithmetic(op), Value::Bigint(a), Value::Bigint(b)) => {
+            exact_result(a.binary(&b, exact_op(op), EXACT_LIMITS), Value::Bigint)
+        }
+        (BinaryOp::Arithmetic(op), Value::Rational(a), Value::Rational(b)) => exact_result(
+            a.binary(&b, exact_op(op), exact::Path::Reduced, EXACT_LIMITS),
+            Value::Rational,
+        ),
+        (BinaryOp::Compare(op), a, b) => {
+            let cmp = ordering(a, b)?;
+            Ok(Ok(Value::Bool(guest_ops::compare_order(
+                op,
+                cmp.is_lt(),
+                cmp.is_eq(),
+            ))))
+        }
+        _ => Err(Error::Invariant),
+    }
+}
+fn unary(op: UnaryOp, value: Value) -> Result<Result<Value, Fault>, Error> {
+    if let Some(result) = guest_ops::unary_value(op, &value) {
+        return Ok(result);
+    }
+    match (op, value) {
+        (UnaryOp::Neg, Value::Bigint(v)) => Ok(Ok(Value::Bigint(
+            v.neg(EXACT_LIMITS).map_err(exact_error)?,
+        ))),
+        (UnaryOp::Neg, Value::Rational(v)) => Ok(Ok(Value::Rational(
+            v.neg(EXACT_LIMITS).map_err(exact_error)?,
+        ))),
+        _ => Err(Error::Invariant),
+    }
 }
 fn ordering(a: Value, b: Value) -> Result<std::cmp::Ordering, Error> {
     Ok(match (a, b) {
@@ -335,95 +331,39 @@ impl Vm {
                 let v = a.reg(src)?;
                 a.write(dst, v);
             }
-            Add { dst, lhs, rhs }
-            | Sub { dst, lhs, rhs }
-            | Mul { dst, lhs, rhs }
-            | Div { dst, lhs, rhs }
-            | Rem { dst, lhs, rhs } => {
+            Add { .. }
+            | Sub { .. }
+            | Mul { .. }
+            | Div { .. }
+            | Rem { .. }
+            | And { .. }
+            | Or { .. }
+            | Xor { .. }
+            | Shl { .. }
+            | Shr { .. }
+            | Eq { .. }
+            | Ne { .. }
+            | Lt { .. }
+            | Le { .. }
+            | Gt { .. }
+            | Ge { .. } => {
+                let (op, dst, lhs, rhs) = guest_ops::decode_binary(&instr)?;
                 let x = a.reg(lhs)?;
                 let y = a.reg(rhs)?;
-                let op = match instr {
-                    Add { .. } => Arithmetic::Add,
-                    Sub { .. } => Arithmetic::Sub,
-                    Mul { .. } => Arithmetic::Mul,
-                    Div { .. } => Arithmetic::Div,
-                    _ => Arithmetic::Rem,
-                };
-                match arithmetic(op, x, y)? {
-                    Ok(v) => a.write(dst, v),
-                    Err(f) => status = Status::Fault(f),
+                let (write, next_status) = guest_ops::effect(dst, binary(op, x, y)?);
+                if let Some((r, v)) = write {
+                    a.write(r, v);
                 }
+                status = next_status;
             }
-            Neg { dst, src } => match a.reg(src)? {
-                Value::I64(x) if x == i64::MIN => status = Status::Fault(Fault::Overflow),
-                Value::I64(x) => a.write(dst, Value::I64(-x)),
-                Value::Bigint(x) => a.write(
-                    dst,
-                    Value::Bigint(x.neg(EXACT_LIMITS).map_err(exact_error)?),
-                ),
-                Value::Rational(x) => a.write(
-                    dst,
-                    Value::Rational(x.neg(EXACT_LIMITS).map_err(exact_error)?),
-                ),
-                _ => return Err(Error::Invariant),
-            },
-            And { dst, lhs, rhs } | Or { dst, lhs, rhs } | Xor { dst, lhs, rhs } => {
-                let x = a.reg(lhs)?;
-                let y = a.reg(rhs)?;
-                let op = match instr {
-                    And { .. } => Bit::And,
-                    Or { .. } => Bit::Or,
-                    _ => Bit::Xor,
-                };
-                a.write(dst, bit(op, x, y)?);
-            }
-            Not { dst, src } => {
-                let v = match a.reg(src)? {
-                    Value::Bool(x) => Value::Bool(!x),
-                    Value::I64(x) => Value::I64(!x),
-                    Value::U64(x) => Value::U64(!x),
-                    _ => return Err(Error::Invariant),
-                };
-                a.write(dst, v);
-            }
-            Shl { dst, value, count } | Shr { dst, value, count } => {
-                let v = a.reg(value)?;
-                let n = u64v(a.reg(count)?)?;
-                if n >= 64 {
-                    status = Status::Fault(Fault::InvalidShift);
-                } else {
-                    let left = matches!(instr, Shl { .. });
-                    let v = match v {
-                        Value::I64(x) => Value::I64(if left {
-                            ((x as u64) << n) as i64
-                        } else {
-                            x >> n
-                        }),
-                        Value::U64(x) => Value::U64(if left { x << n } else { x >> n }),
-                        _ => return Err(Error::Invariant),
-                    };
-                    a.write(dst, v);
+            Neg { .. } | Not { .. } => {
+                let (op, dst, src) = guest_ops::decode_unary(&instr)?;
+                let value = a.reg(src)?;
+                let (write, next_status) = guest_ops::effect(dst, unary(op, value)?);
+                if let Some((r, v)) = write {
+                    a.write(r, v);
                 }
-            }
-            Eq { dst, lhs, rhs }
-            | Ne { dst, lhs, rhs }
-            | Lt { dst, lhs, rhs }
-            | Le { dst, lhs, rhs }
-            | Gt { dst, lhs, rhs }
-            | Ge { dst, lhs, rhs } => {
-                let x = a.reg(lhs)?;
-                let y = a.reg(rhs)?;
-                let o = ordering(x, y)?;
-                use std::cmp::Ordering::{Equal, Greater, Less};
-                let yes = match instr {
-                    Eq { .. } => o == Equal,
-                    Ne { .. } => o != Equal,
-                    Lt { .. } => o == Less,
-                    Le { .. } => o != Greater,
-                    Gt { .. } => o == Greater,
-                    _ => o != Less,
-                };
-                a.write(dst, Value::Bool(yes));
+                status = next_status;
             }
             Select { dst, cond, yes, no } => {
                 let c = boolv(a.reg(cond)?)?;

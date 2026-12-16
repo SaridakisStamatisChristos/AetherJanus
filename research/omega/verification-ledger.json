@@ -557,14 +557,16 @@
     {
       "id": "M2.2",
       "title": "Registers, heap, tape, output and execution state",
-      "status": "NOT_STARTED",
-      "evidence": []
+      "status": "PROOF_PENDING",
+      "evidence": [],
+      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open."
     },
     {
       "id": "M2.3",
       "title": "Every guest instruction",
-      "status": "NOT_STARTED",
-      "evidence": []
+      "status": "PROOF_PENDING",
+      "evidence": [],
+      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open."
     },
     {
       "id": "M2.4",
@@ -602,8 +604,9 @@
     {
       "id": "M3.1",
       "title": "Boolean operations and typed comparisons",
-      "status": "NOT_STARTED",
-      "evidence": []
+      "status": "PROOF_PENDING",
+      "evidence": [],
+      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open."
     },
     {
       "id": "M3.2",
@@ -702,14 +705,16 @@
     {
       "id": "M3.4",
       "title": "Shifts, bitwise operations and overflow handling",
-      "status": "NOT_STARTED",
-      "evidence": []
+      "status": "PROOF_PENDING",
+      "evidence": [],
+      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open."
     },
     {
       "id": "M3.5",
       "title": "Full fixed-width production/semantics correspondence",
-      "status": "NOT_STARTED",
-      "evidence": []
+      "status": "PROOF_PENDING",
+      "evidence": [],
+      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open."
     },
     {
       "id": "M4.1",
@@ -744,14 +749,16 @@
     {
       "id": "M5.1",
       "title": "Extract or directly verify reference dispatch",
-      "status": "NOT_STARTED",
-      "evidence": []
+      "status": "PROOF_PENDING",
+      "evidence": [],
+      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open."
     },
     {
       "id": "M5.2",
       "title": "Register and control-flow refinement",
-      "status": "NOT_STARTED",
-      "evidence": []
+      "status": "PROOF_PENDING",
+      "evidence": [],
+      "note": "Batched scalar instruction decoding, typed evaluation, bitwise/shift/comparison/negation, effect decision submitted. Full state/guest IR refinement and resource obligations still open."
     },
     {
       "id": "M5.3",

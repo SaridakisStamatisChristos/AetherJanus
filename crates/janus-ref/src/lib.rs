@@ -1,6 +1,9 @@
 #![forbid(unsafe_code)]
 mod fixed_width;
+mod guest_ops;
 mod metadata;
+use fixed_width::Arithmetic;
+use guest_ops::{BinaryOp, UnaryOp};
 use janus_ir::decode::{DecodeError, Reader};
 use janus_ir::{exact, sha256, Instr, Value, VerifiedProgram, EXACT_LIMITS, EXACT_VERSION};
 use serde::{Deserialize, Serialize};
@@ -388,97 +391,39 @@ impl Machine {
                 let v = read!(src);
                 write!(dst, v);
             }
-            Add { dst, lhs, rhs }
-            | Sub { dst, lhs, rhs }
-            | Mul { dst, lhs, rhs }
-            | Div { dst, lhs, rhs }
-            | Rem { dst, lhs, rhs } => {
-                let a = read!(lhs);
-                let b = read!(rhs);
-                match arithmetic(i, a, b)? {
-                    Ok(v) => write!(dst, v),
-                    Err(f) => status = Status::Fault(f),
+            Add { .. }
+            | Sub { .. }
+            | Mul { .. }
+            | Div { .. }
+            | Rem { .. }
+            | And { .. }
+            | Or { .. }
+            | Xor { .. }
+            | Shl { .. }
+            | Shr { .. }
+            | Eq { .. }
+            | Ne { .. }
+            | Lt { .. }
+            | Le { .. }
+            | Gt { .. }
+            | Ge { .. } => {
+                let (op, dst, lhs, rhs) = guest_ops::decode_binary(i)?;
+                let x = read!(lhs);
+                let y = read!(rhs);
+                let (write, next_status) = guest_ops::effect(dst, binary(op, x, y)?);
+                if let Some((r, v)) = write {
+                    write!(r, v);
                 }
+                status = next_status;
             }
-            Neg { dst, src } => match read!(src) {
-                Value::I64(v) => match v.checked_neg() {
-                    Some(x) => write!(dst, Value::I64(x)),
-                    None => status = Status::Fault(Fault::Overflow),
-                },
-                Value::Bigint(v) => write!(
-                    dst,
-                    Value::Bigint(v.neg(EXACT_LIMITS).map_err(exact_error)?)
-                ),
-                Value::Rational(v) => write!(
-                    dst,
-                    Value::Rational(v.neg(EXACT_LIMITS).map_err(exact_error)?)
-                ),
-                _ => return Err(Error::Invariant),
-            },
-            And { dst, lhs, rhs } | Or { dst, lhs, rhs } | Xor { dst, lhs, rhs } => {
-                let a = read!(lhs);
-                let b = read!(rhs);
-                macro_rules! bit {
-                    ($a:expr,$b:expr) => {
-                        match i {
-                            And { .. } => $a & $b,
-                            Or { .. } => $a | $b,
-                            _ => $a ^ $b,
-                        }
-                    };
+            Neg { .. } | Not { .. } => {
+                let (op, dst, src) = guest_ops::decode_unary(i)?;
+                let value = read!(src);
+                let (write, next_status) = guest_ops::effect(dst, unary(op, value)?);
+                if let Some((r, v)) = write {
+                    write!(r, v);
                 }
-                let v = match (a, b) {
-                    (Value::Bool(a), Value::Bool(b)) => Value::Bool(bit!(a, b)),
-                    (Value::I64(a), Value::I64(b)) => Value::I64(bit!(a, b)),
-                    (Value::U64(a), Value::U64(b)) => Value::U64(bit!(a, b)),
-                    _ => return Err(Error::Invariant),
-                };
-                write!(dst, v);
-            }
-            Not { dst, src } => {
-                let v = match read!(src) {
-                    Value::Bool(x) => Value::Bool(!x),
-                    Value::I64(x) => Value::I64(!x),
-                    Value::U64(x) => Value::U64(!x),
-                    _ => return Err(Error::Invariant),
-                };
-                write!(dst, v);
-            }
-            Shl { dst, value, count } | Shr { dst, value, count } => {
-                let v = read!(value);
-                let Value::U64(c) = read!(count) else {
-                    return Err(Error::Invariant);
-                };
-                if c >= 64 {
-                    status = Status::Fault(Fault::InvalidShift);
-                } else {
-                    let left = matches!(i, Shl { .. });
-                    let v = match v {
-                        Value::I64(x) => Value::I64(if left { x << c } else { x >> c }),
-                        Value::U64(x) => Value::U64(if left { x << c } else { x >> c }),
-                        _ => return Err(Error::Invariant),
-                    };
-                    write!(dst, v);
-                }
-            }
-            Eq { dst, lhs, rhs }
-            | Ne { dst, lhs, rhs }
-            | Lt { dst, lhs, rhs }
-            | Le { dst, lhs, rhs }
-            | Gt { dst, lhs, rhs }
-            | Ge { dst, lhs, rhs } => {
-                let a = read!(lhs);
-                let b = read!(rhs);
-                let cmp = a.compare(&b).map_err(exact_error)?;
-                let v = match i {
-                    Eq { .. } => cmp.is_eq(),
-                    Ne { .. } => !cmp.is_eq(),
-                    Lt { .. } => cmp.is_lt(),
-                    Le { .. } => !cmp.is_gt(),
-                    Gt { .. } => cmp.is_gt(),
-                    _ => !cmp.is_lt(),
-                };
-                write!(dst, Value::Bool(v));
+                status = next_status;
             }
             Select { dst, cond, yes, no } => {
                 let Value::Bool(c) = read!(cond) else {
@@ -639,15 +584,14 @@ fn exact_error(e: exact::Error) -> Error {
         Error::Invariant
     }
 }
-fn exact_op(i: &Instr) -> Result<exact::Op, Error> {
-    Ok(match i {
-        Instr::Add { .. } => exact::Op::Add,
-        Instr::Sub { .. } => exact::Op::Sub,
-        Instr::Mul { .. } => exact::Op::Mul,
-        Instr::Div { .. } => exact::Op::Div,
-        Instr::Rem { .. } => exact::Op::Rem,
-        _ => return Err(Error::Invariant),
-    })
+fn exact_op(op: Arithmetic) -> exact::Op {
+    match op {
+        Arithmetic::Add => exact::Op::Add,
+        Arithmetic::Sub => exact::Op::Sub,
+        Arithmetic::Mul => exact::Op::Mul,
+        Arithmetic::Div => exact::Op::Div,
+        Arithmetic::Rem => exact::Op::Rem,
+    }
 }
 fn exact_result<T>(
     r: Result<T, exact::Error>,
@@ -659,36 +603,42 @@ fn exact_result<T>(
         Err(e) => Err(exact_error(e)),
     }
 }
-fn fixed_op(i: &Instr) -> Result<fixed_width::Arithmetic, Error> {
-    use fixed_width::Arithmetic;
-    Ok(match i {
-        Instr::Add { .. } => Arithmetic::Add,
-        Instr::Sub { .. } => Arithmetic::Sub,
-        Instr::Mul { .. } => Arithmetic::Mul,
-        Instr::Div { .. } => Arithmetic::Div,
-        Instr::Rem { .. } => Arithmetic::Rem,
-        _ => return Err(Error::Invariant),
-    })
+fn binary(op: BinaryOp, a: Value, b: Value) -> Result<Result<Value, Fault>, Error> {
+    if let Some(result) = guest_ops::binary_value(op, &a, &b) {
+        return Ok(result);
+    }
+    match (op, a, b) {
+        (BinaryOp::Arithmetic(op), Value::Bigint(a), Value::Bigint(b)) => {
+            exact_result(a.binary(&b, exact_op(op), EXACT_LIMITS), Value::Bigint)
+        }
+        (BinaryOp::Arithmetic(op), Value::Rational(a), Value::Rational(b)) => exact_result(
+            a.binary(&b, exact_op(op), exact::Path::Reference, EXACT_LIMITS),
+            Value::Rational,
+        ),
+        (BinaryOp::Compare(op), a, b) => {
+            let cmp = a.compare(&b).map_err(exact_error)?;
+            Ok(Ok(Value::Bool(guest_ops::compare_order(
+                op,
+                cmp.is_lt(),
+                cmp.is_eq(),
+            ))))
+        }
+        _ => Err(Error::Invariant),
+    }
 }
-fn arithmetic(i: &Instr, a: Value, b: Value) -> Result<Result<Value, Fault>, Error> {
-    Ok(match (a, b) {
-        (Value::I64(a), Value::I64(b)) => fixed_width::arithmetic_i64(fixed_op(i)?, a, b)
-            .map(Value::I64)
-            .map_err(metadata::fixed_fault),
-        (Value::U64(a), Value::U64(b)) => fixed_width::arithmetic_u64(fixed_op(i)?, a, b)
-            .map(Value::U64)
-            .map_err(metadata::fixed_fault),
-        (Value::Bigint(a), Value::Bigint(b)) => {
-            return exact_result(a.binary(&b, exact_op(i)?, EXACT_LIMITS), Value::Bigint)
-        }
-        (Value::Rational(a), Value::Rational(b)) => {
-            return exact_result(
-                a.binary(&b, exact_op(i)?, exact::Path::Reference, EXACT_LIMITS),
-                Value::Rational,
-            )
-        }
-        _ => return Err(Error::Invariant),
-    })
+fn unary(op: UnaryOp, value: Value) -> Result<Result<Value, Fault>, Error> {
+    if let Some(result) = guest_ops::unary_value(op, &value) {
+        return Ok(result);
+    }
+    match (op, value) {
+        (UnaryOp::Neg, Value::Bigint(v)) => Ok(Ok(Value::Bigint(
+            v.neg(EXACT_LIMITS).map_err(exact_error)?,
+        ))),
+        (UnaryOp::Neg, Value::Rational(v)) => Ok(Ok(Value::Rational(
+            v.neg(EXACT_LIMITS).map_err(exact_error)?,
+        ))),
+        _ => Err(Error::Invariant),
+    }
 }
 
 impl Item {

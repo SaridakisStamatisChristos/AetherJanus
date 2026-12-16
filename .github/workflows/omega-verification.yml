@@ -30,8 +30,7 @@ jobs:
           set -euxo pipefail
           "$OMEGA_VERUS" --version | tee omega-evidence/verus-version.txt
           rustc -Vv | tee omega-evidence/rustc-version.txt
-          python3 research/omega/verify_production.py --verus "$OMEGA_VERUS" --out omega-evidence
-          python3 research/omega/verify_metadata.py --verus "$OMEGA_VERUS" --out omega-evidence/metadata
+          python3 research/omega/verify_guest.py --verus "$OMEGA_VERUS" --out omega-evidence/composed
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
