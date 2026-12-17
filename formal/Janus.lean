@@ -873,6 +873,7 @@ def checked (path : Op → Int → Int → Int → Int → Pair) (op : Op)
   let x := path op a b c d
   if bits x.1 > 2*limit+1 ∨ bits x.2 > 2*limit+1 ∨
       max (bits x.1) 1 * max (bits x.2) 1 * 4 > work then .error .limit else
+  if x.2 = 0 then .error .divideByZero else
   let y := normalize x
   if bits y.1 > limit ∨ bits y.2 > limit then .error .limit else .ok y
 
@@ -890,7 +891,8 @@ theorem checked_equivalence (op : Op) (a b c d : Int) (limit work : Nat)
     have hc : op = .div → c ≠ 0 := fun e z => h ⟨e,z⟩
     let w := max (max (max (max (bits a) (bits b)) (bits c)) (bits d)) 1
     by_cases hw : w*w*64 > work
-    · simp only [hw, if_true]
+    · unfold w at hw
+      rw [if_pos hw, if_pos hw]
     have pre : w*w*64 ≤ work := by omega
     have hw' : 1 ≤ w := by unfold w; omega
     have lim : w ≤ limit := by unfold w; omega
@@ -906,7 +908,13 @@ theorem checked_equivalence (op : Op) (a b c d : Int) (limit work : Nat)
         max (bits x.1) 1 * max (bits x.2) 1 * 4 > work) := by
       unfold allowed at hx
       omega
-    simp only [hw, guard _ hD, guard _ hR, if_false, rational_equivalence op a b c d hb hd hc]
+    have hz : (direct op a b c d).2 = 0 ↔ (reduced op a b c d).2 = 0 := by
+      rw [hk']
+      change k * (reduced op a b c d).2 = 0 ↔ _
+      simp [Int.mul_eq_zero, show k ≠ 0 by omega]
+    unfold w at hw
+    rw [if_neg hw, if_neg hw, if_neg (guard _ hD), if_neg (guard _ hR)]
+    simp only [hz, rational_equivalence op a b c d hb hd hc]
 
 #print axioms checked_equivalence
 end Janus.Rational
