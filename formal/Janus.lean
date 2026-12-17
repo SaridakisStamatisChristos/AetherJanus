@@ -253,3 +253,412 @@ theorem concrete_trace_reuse (program : Nat → Op) (pcCell : Cell)
 
 
 end Janus
+
+/- Opcode-level simulation. Arithmetic is a shared parameter, including faults.
+   The domain is decoded operands and owned roots. The persistent representation
+   below is an executable overlay, independent of the Rust Arc layout. -/
+namespace Janus.Simulation
+
+inductive Val where
+  | word (n : Nat)
+  | flag (b : Bool)
+  | data (tag payload : Nat)
+  deriving DecidableEq
+
+inductive Loc where
+  | reg (n : Nat)
+  | heap (n : Nat)
+  | cursor
+  deriving DecidableEq
+
+inductive Status where
+  | running | halted | assertion | exhausted | address | emptyTape | mismatch
+  | arithmetic (code : Nat)
+  deriving DecidableEq
+
+inductive Err where
+  | limit | terminal | invariant
+  deriving DecidableEq
+
+abbrev Write := Loc × Val
+abbrev Item := Nat × Val
+abbrev Memory := Loc → Option Val
+
+structure Layout where
+  capacity : Nat
+  defaultVal : Val
+  kind : Val → Nat
+  fits : Val → Bool
+  outputLimit : Nat
+  tape : Nat → Option Item
+  channelType : Nat → Nat
+
+def check (l : Layout) (m : Memory) (w : Write) : Except Err (Option Val) :=
+  if !l.fits w.2 then .error .limit else
+  match w.1 with
+  | .reg i =>
+    match m (.reg i) with
+    | none => .error .invariant
+    | some old => if l.kind old = l.kind w.2 then .ok (some w.2) else .error .invariant
+  | .heap i =>
+    if i < l.capacity ∧ l.kind w.2 = l.kind l.defaultVal then
+      .ok (if w.2 = l.defaultVal then none else some w.2)
+    else .error .invariant
+  | .cursor =>
+    match w.2 with
+    | .word n => .ok (some (.word n))
+    | _ => .error .invariant
+
+structure Store where
+  base : Memory
+  log : List (Loc × Option Val)
+  revOutput : List Item
+
+def lookup (base : Memory) : List (Loc × Option Val) → Memory
+  | [] => base
+  | (key, v) :: xs => fun k => if k = key then v else lookup base xs k
+
+structure Flat where
+  mem : Memory
+  output : List Item
+
+def view (s : Store) : Flat := ⟨lookup s.base s.log, s.revOutput.reverse⟩
+
+def update (l : Layout) (s : Flat) (w : Write) : Except Err Flat :=
+  match check l s.mem w with
+  | .error e => .error e
+  | .ok v => .ok { s with mem := fun k => if k = w.1 then v else s.mem k }
+
+def push (l : Layout) (s : Store) (w : Write) : Except Err Store :=
+  match check l (lookup s.base s.log) w with
+  | .error e => .error e
+  | .ok v => .ok { s with log := (w.1, v) :: s.log }
+
+def project {α β : Type} (f : α → β) : Except Err α → Except Err β
+  | .error e => .error e
+  | .ok a => .ok (f a)
+
+theorem write_callback (l : Layout) (s : Store) (w : Write) :
+    project view (push l s w) = update l (view s) w := by
+  unfold push update view
+  cases check l (lookup s.base s.log) w <;> rfl
+
+def emitFlat (l : Layout) (s : Flat) (i : Item) : Except Err Flat :=
+  if l.fits i.2 then .ok {s with output := s.output ++ [i]} else .error .limit
+
+def emitStore (l : Layout) (s : Store) (i : Item) : Except Err Store :=
+  if l.fits i.2 then .ok {s with revOutput := i :: s.revOutput} else .error .limit
+
+theorem output_callback (l : Layout) (s : Store) (i : Item) :
+    project view (emitStore l s i) = emitFlat l (view s) i := by
+  simp only [emitStore, emitFlat]
+  split <;> simp [project, view]
+
+def walk {α β : Type} (f : α → β → Except Err α) :
+    Except Err α → List β → Except Err α
+  | s, [] => s
+  | .error e, _ :: _ => .error e
+  | .ok s, x :: xs => walk f (f s x) xs
+
+theorem walk_map {α β γ : Type} (v : α → β)
+    (f : α → γ → Except Err α) (g : β → γ → Except Err β)
+    (h : ∀ s x, project v (f s x) = g (v s) x)
+    (s : Except Err α) (xs : List γ) :
+    project v (walk f s xs) = walk g (project v s) xs := by
+  induction xs generalizing s with
+  | nil => cases s <;> rfl
+  | cons x xs ih =>
+    cases s with
+    | error => rfl
+    | ok a => exact (ih (f a x)).trans (congrArg (fun z => walk g z xs) (h a x))
+
+def patch (l : Layout) (s : Store) (ws : List Write) (os : List Item) :=
+  if s.revOutput.length + os.length > l.outputLimit then Except.error Err.limit
+  else walk (emitStore l) (walk (push l) (.ok s) ws) os
+
+def direct (l : Layout) (s : Flat) (ws : List Write) (os : List Item) :=
+  if s.output.length + os.length > l.outputLimit then Except.error Err.limit
+  else walk (emitFlat l) (walk (update l) (.ok s) ws) os
+
+theorem patch_refinement (l : Layout) (s : Store) (ws : List Write) (os : List Item) :
+    project view (patch l s ws os) = direct l (view s) ws os := by
+  have len : (view s).output.length = s.revOutput.length := List.length_reverse
+  unfold patch direct
+  rw [len]
+  split
+  · rfl
+  · rw [walk_map view _ _ (output_callback l), walk_map view _ _ (write_callback l)]
+    rfl
+
+inductive Bin where
+  | add | sub | mul | div | rem | band | bor | xor | shl | shr
+  | eq | ne | lt | le | gt | ge
+
+inductive Un where
+  | neg | bnot
+
+inductive Ins where
+  | nop
+  | const (d : Nat) (v : Val)
+  | mov (d a : Nat)
+  | binary (op : Bin) (d a b : Nat)
+  | unary (op : Un) (d a : Nat)
+  | select (d c a b : Nat)
+  | load (d i : Nat)
+  | store (i a : Nat)
+  | read (d ch : Nat)
+  | emit (ch a : Nat)
+  | jmp (target : Nat)
+  | br (c yes no : Nat)
+  | assertion (c : Nat)
+  | halt
+
+structure Env extends Layout where
+  code : Nat → Ins
+  binary : Bin → Val → Val → Except Nat Val
+  unary : Un → Val → Except Nat Val
+  bytes : Flat → Nat
+
+structure Meta where
+  pc : Nat
+  step : Nat
+  fuel : Nat
+  status : Status
+
+structure Event where
+  pc : Nat
+  reads : List Write
+  writes : List Write
+  emitted : Option Item
+  status : Status
+
+structure Template where
+  event : Event
+  nextPC : Nat
+
+def reg (s : Flat) (i : Nat) : Val := (s.mem (.reg i)).getD (.word 0)
+def word : Val → Nat | .word n => n | _ => 0
+def flag : Val → Bool | .flag b => b | _ => false
+def obs (s : Flat) (i : Nat) : Write := (.reg i, reg s i)
+
+def plan (m : Meta) (rs ws : List Write) (o : Option Item) (pc : Nat) (q : Status) :
+    Template := ⟨⟨m.pc, rs, ws, o, q⟩, if q = .running then pc else m.pc⟩
+
+def scalar (m : Meta) (rs : List Write) (d : Nat) (r : Except Nat Val) : Template :=
+  match r with
+  | .error f => plan m rs [] none (m.pc+1) (.arithmetic f)
+  | .ok v => plan m rs [(.reg d,v)] none (m.pc+1) .running
+
+def evaluate (p : Env) (s : Flat) (m : Meta) : Ins → Template
+  | .nop => plan m [] [] none (m.pc+1) .running
+  | .const d v => plan m [] [(.reg d,v)] none (m.pc+1) .running
+  | .mov d a => plan m [obs s a] [(.reg d,reg s a)] none (m.pc+1) .running
+  | .binary op d a b => scalar m [obs s a,obs s b] d (p.binary op (reg s a) (reg s b))
+  | .unary op d a => scalar m [obs s a] d (p.unary op (reg s a))
+  | .select d c a b =>
+    plan m [obs s c,obs s a,obs s b] [(.reg d,if flag (reg s c) then reg s a else reg s b)]
+      none (m.pc+1) .running
+  | .load d i =>
+    let k := word (reg s i)
+    if k < p.capacity then
+      let v := (s.mem (.heap k)).getD p.defaultVal
+      plan m [obs s i,(.heap k,v)] [(.reg d,v)] none (m.pc+1) .running
+    else plan m [obs s i] [] none (m.pc+1) .address
+  | .store i a =>
+    let k := word (reg s i)
+    if k < p.capacity then
+      plan m [obs s i,obs s a] [(.heap k,reg s a)] none (m.pc+1) .running
+    else plan m [obs s i,obs s a] [] none (m.pc+1) .address
+  | .read d ch =>
+    let k := word ((s.mem .cursor).getD (.word 0))
+    let rs : List Write := [(.cursor,.word k)]
+    match p.tape k with
+    | none => plan m rs [] none (m.pc+1) .emptyTape
+    | some (c,v) =>
+      if c = ch ∧ p.kind v = p.channelType ch then
+        plan m rs [(.reg d,v),(.cursor,.word (k+1))] none (m.pc+1) .running
+      else plan m rs [] none (m.pc+1) .mismatch
+  | .emit ch a => plan m [obs s a] [] (some (ch,reg s a)) (m.pc+1) .running
+  | .jmp target => plan m [] [] none target .running
+  | .br c yes no => plan m [obs s c] [] none (if flag (reg s c) then yes else no) .running
+  | .assertion c =>
+    plan m [obs s c] [] none (m.pc+1) (if flag (reg s c) then .running else .assertion)
+  | .halt => plan m [] [] none (m.pc+1) .halted
+
+abbrev Root := Store × Meta
+abbrev State := Flat × Meta
+def snapshot (r : Root) : State := (view r.1,r.2)
+def observe (r : Root × Event) : State × Event := (snapshot r.1,r.2)
+
+def finish (m : Meta) (t : Template) : Meta :=
+  let fuel := m.fuel - 1
+  let status := if t.event.status = .running ∧ fuel = 0 then Status.exhausted else t.event.status
+  ⟨t.nextPC,m.step+1,fuel,status⟩
+
+def applyVM (p : Env) (r : Root) (t : Template) : Except Err (Root × Event) :=
+  if r.2.step ≥ 2^64-1 then .error .limit else
+  match patch p.toLayout r.1 t.event.writes t.event.emitted.toList with
+  | .error e => .error e
+  | .ok s =>
+    if p.bytes (view s) > 33554432 then .error .limit else
+    let m := finish r.2 t
+    .ok ((s,m),{t.event with status := m.status})
+
+def commitRef (p : Env) (s : State) (rs ws : List Write) (o : Option Item)
+    (pc : Nat) (q : Status) : Except Err (State × Event) :=
+  if s.2.step ≥ 2^64-1 then .error .limit else
+  match direct p.toLayout s.1 ws o.toList with
+  | .error e => .error e
+  | .ok a =>
+    if p.bytes a > 33554432 then .error .limit else
+    let status := if q = .running ∧ s.2.fuel - 1 = 0 then Status.exhausted else q
+    let m : Meta := ⟨if q = .running then pc else s.2.pc,s.2.step+1,s.2.fuel-1,status⟩
+    .ok ((a,m),⟨s.2.pc,rs,ws,o,status⟩)
+
+theorem commit_eq (p : Env) (r : Root) (rs ws : List Write) (o : Option Item)
+    (pc : Nat) (q : Status) :
+    project observe (applyVM p r (plan r.2 rs ws o pc q)) =
+    commitRef p (snapshot r) rs ws o pc q := by
+  simp only [applyVM, commitRef, snapshot, plan, ← patch_refinement]
+  split
+  · rfl
+  · cases patch p.toLayout r.1 ws o.toList with
+    | error => rfl
+    | ok a =>
+      simp only [project]
+      split <;> rfl
+
+def refScalar (p : Env) (s : State) (rs : List Write) (d : Nat)
+    (x : Except Nat Val) : Except Err (State × Event) :=
+  match x with
+  | .ok v => commitRef p s rs [(.reg d,v)] none (s.2.pc+1) .running
+  | .error e => commitRef p s rs [] none (s.2.pc+1) (.arithmetic e)
+
+theorem scalar_eq (p : Env) (r : Root) (rs : List Write) (d : Nat) (x : Except Nat Val) :
+    project observe (applyVM p r (scalar r.2 rs d x)) = refScalar p (snapshot r) rs d x := by
+  cases x <;> apply commit_eq
+
+def dispatchRef (p : Env) (a : State) (i : Ins) : Except Err (State × Event) :=
+  let s := a.1
+  let next := a.2.pc + 1
+  let put := commitRef p a
+  match i with
+  | .nop => put [] [] none next .running
+  | .halt => put [] [] none next .halted
+  | .jmp k => put [] [] none k .running
+  | .br c y n => put [obs s c] [] none (if flag (reg s c) then y else n) .running
+  | .assertion c => put [obs s c] [] none next (if flag (reg s c) then .running else .assertion)
+  | .const d v => put [] [(.reg d,v)] none next .running
+  | .mov d x => put [obs s x] [(.reg d,reg s x)] none next .running
+  | .binary op d x y => refScalar p a [obs s x,obs s y] d (p.binary op (reg s x) (reg s y))
+  | .unary op d x => refScalar p a [obs s x] d (p.unary op (reg s x))
+  | .select d c y n =>
+    let v := if flag (reg s c) then reg s y else reg s n
+    put [obs s c,obs s y,obs s n] [(.reg d,v)] none next .running
+  | .emit c x => put [obs s x] [] (some (c,reg s x)) next .running
+  | .store x y =>
+    let k := word (reg s x)
+    let rs := [obs s x,obs s y]
+    if k < p.capacity then put rs [(.heap k,reg s y)] none next .running
+    else put rs [] none next .address
+  | .load d x =>
+    let k := word (reg s x)
+    if k < p.capacity then
+      let val := (s.mem (.heap k)).getD p.defaultVal
+      put [obs s x,(.heap k,val)] [(.reg d,val)] none next .running
+    else put [obs s x] [] none next .address
+  | .read d c =>
+    let pos := word ((s.mem .cursor).getD (.word 0))
+    let rs : List Write := [(.cursor,.word pos)]
+    match p.tape pos with
+    | none => put rs [] none next .emptyTape
+    | some (ch,v) =>
+      if ch = c ∧ p.kind v = p.channelType c then
+        put rs [(.reg d,v),(.cursor,.word (pos+1))] none next .running
+      else put rs [] none next .mismatch
+
+set_option maxHeartbeats 1000000 in
+theorem dispatch_equivalence (p : Env) (r : Root) (i : Ins) :
+    project observe (applyVM p r (evaluate p (view r.1) r.2 i)) =
+    dispatchRef p (snapshot r) i := by
+  cases i <;> simp only [evaluate, dispatchRef, snapshot] <;>
+    (repeat' first | apply commit_eq | apply scalar_eq | split)
+
+def vmStep (p : Env) (r : Root) : Except Err (Root × Event) :=
+  if r.2.status ≠ .running then .error .terminal else
+  if r.2.fuel = 0 then .error .invariant else
+  applyVM p r (evaluate p (view r.1) r.2 (p.code r.2.pc))
+
+def refStep (p : Env) (s : State) : Except Err (State × Event) :=
+  if s.2.status ≠ .running then .error .terminal else
+  if s.2.fuel = 0 then .error .invariant else
+  dispatchRef p s (p.code s.2.pc)
+
+theorem step_equivalence (p : Env) (r : Root) :
+    project observe (vmStep p r) = refStep p (snapshot r) := by
+  simp only [vmStep, refStep, snapshot]
+  split
+  · rfl
+  split
+  · rfl
+  exact dispatch_equivalence p r _
+
+def advance (p : Env) (r : Root) : Except Err (Root × Template) :=
+  let t := evaluate p (view r.1) r.2 (p.code r.2.pc)
+  match applyVM p r t with
+  | .error e => .error e
+  | .ok (next,_) => .ok (next,t)
+
+def expand (x : Root × Template) : State × Event :=
+  (snapshot x.1,{x.2.event with status := x.1.2.status})
+
+theorem recorder_callback (p : Env) (r : Root) (hr : r.2.status = .running)
+    (hf : r.2.fuel ≠ 0) :
+    project expand (advance p r) = refStep p (snapshot r) := by
+  rw [← step_equivalence]
+  simp only [advance, vmStep, hr, hf, ne_eq, not_true_eq_false, if_false, applyVM]
+  split
+  · rfl
+  split
+  · rfl
+  split <;> rfl
+
+def trace {α β : Type} (run : α → Except Err (α × β))
+    (stop : α → Bool) : Nat → α → Except Err (α × List β)
+  | 0, s => .ok (s,[])
+  | n+1, s =>
+    if stop s then .ok (s,[]) else
+    match run s with
+    | .error e => .error e
+    | .ok (next,v) =>
+      match trace run stop n next with
+      | .error e => .error e
+      | .ok (last,vs) => .ok (last,v::vs)
+
+def done (s : State) := decide (s.2.status ≠ Status.running)
+def observeTrace (x : Root × List Event) : State × List Event := (snapshot x.1,x.2)
+
+theorem trace_equivalence (p : Env) (n : Nat) (r : Root) :
+    project observeTrace (trace (vmStep p) (fun x => done (snapshot x)) n r) =
+    trace (refStep p) done n (snapshot r) := by
+  induction n generalizing r with
+  | zero => rfl
+  | succ n ih =>
+    rw [trace, trace]
+    split
+    · rfl
+    rw [← step_equivalence]
+    cases vmStep p r with
+    | error => rfl
+    | ok pair =>
+      obtain ⟨next,v⟩ := pair
+      simp only [project]
+      rw [← ih next]
+      cases trace (vmStep p) (fun x => done (snapshot x)) n next with
+      | error => rfl
+      | ok result => obtain ⟨last,vs⟩ := result; rfl
+
+#print axioms patch_refinement
+#print axioms recorder_callback
+#print axioms trace_equivalence
+end Janus.Simulation
