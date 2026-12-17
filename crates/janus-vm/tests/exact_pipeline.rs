@@ -191,3 +191,42 @@ fn near_cap_exact_reuse_preserves_valid_overwrites_and_rejects_growth() {
     assert!(!vm.matches(&end, &growth, 1).unwrap());
     assert!(vm.matches(&source, &growth, 1).unwrap());
 }
+
+#[test]
+fn oversized_exact_imports_reject_consistently() {
+    let p = assembly::compile(".reg a bigint\n.reg b bigint\n.heap bigint 1 0\nmov b, a\nhalt")
+        .unwrap();
+    let m = Machine::new(p.clone(), vec![]).unwrap();
+    let vm = Vm::new(p, vec![]).unwrap();
+    let initial = m.initial(None, BTreeMap::new(), 4).unwrap();
+    let oversized = Value::Bigint(
+        exact::Int::parse(
+            &"9".repeat(20_000),
+            exact::Limits {
+                max_bits: 131_072,
+                max_work: u64::MAX,
+            },
+        )
+        .unwrap(),
+    );
+    assert!(!oversized.within_guest_limits());
+    let mut bad_register = initial.clone();
+    bad_register.registers[0] = oversized.clone();
+    assert_eq!(m.validate(&bad_register), Err(janus_ref::Error::Invariant));
+    assert_eq!(
+        m.step(&bad_register).err(),
+        Some(janus_ref::Error::Invariant)
+    );
+    assert!(matches!(
+        vm.import(&bad_register),
+        Err(janus_ref::Error::Invariant)
+    ));
+    let mut bad_heap = initial;
+    bad_heap.heap.insert(0, oversized);
+    assert_eq!(m.validate(&bad_heap), Err(janus_ref::Error::Invariant));
+    assert_eq!(m.step(&bad_heap).err(), Some(janus_ref::Error::Invariant));
+    assert!(matches!(
+        vm.import(&bad_heap),
+        Err(janus_ref::Error::Invariant)
+    ));
+}
