@@ -525,8 +525,8 @@ theorem commit_eq (p : Env) (r : Root) (rs ws : List Write) (o : Option Item)
   · cases patch p.toLayout r.1 ws o.toList with
     | error => rfl
     | ok a =>
-      simp only [project]
-      split <;> rfl
+      by_cases h : p.bytes (view a) > 33554432 <;>
+        simp [h, project, observe, snapshot, finish]
 
 def refScalar (p : Env) (s : State) (rs : List Write) (d : Nat)
     (x : Except Nat Val) : Except Err (State × Event) :=
@@ -612,16 +612,38 @@ def advance (p : Env) (r : Root) : Except Err (Root × Template) :=
 def expand (x : Root × Template) : State × Event :=
   (snapshot x.1,{x.2.event with status := x.1.2.status})
 
+
+/- Observe each template at the fuel level of its own successor. -/
+def recordedStep (p : Env) (r : Root) : Except Err (Root × Event) :=
+  if r.2.status ≠ .running then .error .terminal else
+  if r.2.fuel = 0 then .error .invariant else
+  project (fun x => (x.1,(expand x).2)) (advance p r)
+
+theorem recorded_step_eq (p : Env) (r : Root) :
+    recordedStep p r = vmStep p r := by
+  unfold recordedStep vmStep
+  split
+  · rfl
+  split
+  · rfl
+  unfold advance
+  generalize evaluate p (view r.1) r.2 (p.code r.2.pc) = t
+  by_cases h : r.2.step ≥ 2^64-1
+  · simp [applyVM, h, project]
+  cases hp : patch p.toLayout r.1 t.event.writes t.event.emitted.toList with
+  | error e => simp [applyVM, h, hp, project]
+  | ok s =>
+    by_cases hb : p.bytes (view s) > 33554432 <;>
+      simp [applyVM, h, hp, hb, project, expand]
+
 theorem recorder_callback (p : Env) (r : Root) (hr : r.2.status = .running)
     (hf : r.2.fuel ≠ 0) :
     project expand (advance p r) = refStep p (snapshot r) := by
-  rw [← step_equivalence]
-  simp only [advance, vmStep, hr, hf, ne_eq, not_true_eq_false, if_false, applyVM]
-  split
-  · rfl
-  split
-  · rfl
-  split <;> rfl
+  rw [← step_equivalence, ← recorded_step_eq]
+  simp only [recordedStep, hr, hf, ne_eq, not_true_eq_false, if_false]
+  cases advance p r with
+  | error => rfl
+  | ok x => rfl
 
 def trace {α β : Type} (run : α → Except Err (α × β))
     (stop : α → Bool) : Nat → α → Except Err (α × List β)
@@ -652,11 +674,19 @@ theorem trace_equivalence (p : Env) (n : Nat) (r : Root) :
     | error => rfl
     | ok pair =>
       obtain ⟨next,v⟩ := pair
-      simp only [project]
+      simp only [project, observe]
       rw [← ih next]
       cases trace (vmStep p) (fun x => done (snapshot x)) n next with
       | error => rfl
       | ok result => obtain ⟨last,vs⟩ := result; rfl
+
+theorem recorded_trace_eq (p : Env) (n : Nat) (r : Root) :
+    project observeTrace (trace (recordedStep p) (fun x => done (snapshot x)) n r) =
+    trace (refStep p) done n (snapshot r) := by
+  rw [show recordedStep p = vmStep p from funext (recorded_step_eq p)]
+  exact trace_equivalence p n r
+
+#print axioms recorded_trace_eq
 
 #print axioms patch_refinement
 #print axioms recorder_callback
