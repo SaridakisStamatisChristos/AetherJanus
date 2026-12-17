@@ -1,4 +1,6 @@
-# Release readiness — unpublished candidate
+# Release readiness
+
+Version 1.0.0 was cut on 2026-12-17 by the owner's decision. The table below is the qualification record at that point; rows still marked pending were not run for this release and are not claimed.
 
 The specification requires A–J, K1–K3 and L for a full v1 release. K4 optional solver integration and K5 advanced formal refinement can remain documented limitations. This is a decision record, not a released version.
 

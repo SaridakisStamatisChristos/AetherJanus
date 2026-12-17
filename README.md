@@ -2,7 +2,7 @@
 
 Compute not only what is, but what could have been.
 
-Native Rust counterfactual computing kernel, CPU-only. Pre-1.0: not yet a published release. The v1.0 specification governs semantic behavior. No unrestricted host calls.
+Native Rust counterfactual computing kernel, CPU-only. Version 1.0.0; see [CHANGELOG.md](CHANGELOG.md). The v1.0 specification governs semantic behavior. No unrestricted host calls.
 
 `main` holds the full counterfactual kernel with exact guest arithmetic, independent certificates and scientific qualification. Mechanical verification of the implementation is research in progress on the `research/omega-mechanical-verification` branch and is not part of `main`. See docs/RELEASE_READINESS.md for release gates and docs/CONTINUATION.md and research/checkpoint.json for evidence.
 
@@ -12,7 +12,7 @@ cargo run -p janus-cli -- validate examples/assertion.json
 cargo run -p janus-cli -- run examples/assertion.json 10
 ```
 
-The archive-oriented CLI is implemented. Licensed under Apache-2.0 (see [LICENSE](LICENSE)); a final release is pending.
+The archive-oriented CLI is implemented. Licensed under Apache-2.0 (see [LICENSE](LICENSE)).
 
 
 ## Local quickstart

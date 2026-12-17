@@ -70,7 +70,7 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
 name = "janus-cert"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "janus-ir",
  "janus-ref",
@@ -81,7 +81,7 @@ dependencies = [
 
 [[package]]
 name = "janus-cli"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "janus-cert",
  "janus-history",
@@ -94,7 +94,7 @@ dependencies = [
 
 [[package]]
 name = "janus-exact"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "num-bigint",
  "num-integer",
@@ -105,7 +105,7 @@ dependencies = [
 
 [[package]]
 name = "janus-history"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "janus-cert",
  "janus-ir",
@@ -115,7 +115,7 @@ dependencies = [
 
 [[package]]
 name = "janus-ir"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "janus-exact",
  "serde",
@@ -125,7 +125,7 @@ dependencies = [
 
 [[package]]
 name = "janus-ref"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "janus-ir",
  "serde",
@@ -133,7 +133,7 @@ dependencies = [
 
 [[package]]
 name = "janus-store"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "janus-ir",
  "janus-ref",
@@ -141,7 +141,7 @@ dependencies = [
 
 [[package]]
 name = "janus-vm"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "janus-cert",
  "janus-history",
