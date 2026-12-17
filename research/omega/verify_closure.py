@@ -105,9 +105,9 @@ def verify_patch(args,out,manifest,save):
     ensures *final(pc)==next.0,*final(step)==next.1,
         *final(fuel)==next.2,*final(status)==next.3,
 """)
-    generated="use vstd::prelude::*;\nverus! {\n"+PATCH_SPECS+fold+meta+heap_decision(source)+"\n}\n"
+    generated="use vstd::prelude::*;\nverus! {\n"+PATCH_SPECS+fold+meta+heap_decision(source)+other_writes(source)+"\n}\n"
     qualify(args,out,manifest,save,"whole-patch-fold",generated,
-            ["patch_effects","patch_metadata"],4,
+            ["patch_effects","patch_metadata"],7,
             {"patch_effects":("        index += 1;","        index += 2;"),
              "patch_metadata":("*fuel = next.2;","*fuel = 0;")})
 
@@ -350,18 +350,125 @@ def advance_result(source):
             },"""
     if source.count(expected) != 1:
         raise ValueError("record advance callback drift")
-    # applied represents the observation for this state and the returned
-    # template only. Its value is irrelevant when evaluation fails.
-    return emit("fn advance_result<S,T,E,A>(evaluated:Result<T,E>, "
-                "applied:Result<(S,A),E>) -> (out:Result<(S,T),E>)", """
-    let t = match evaluated { Ok(t) => t, Err(e) => return Err(e) };
-    let next = match applied { Ok(pair) => pair.0, Err(e) => return Err(e) };
-    Ok((next,t))""", """
-    ensures out == match evaluated {
+    # Keep shared leaf operations aligned across the two interpreters.
+    # Rational reduction and ordering have different implementations.
+    ref = (ROOT / "crates/janus-ref/src/lib.rs").read_text()
+    for name in ("unary", "exact_op", "exact_error", "exact_result", "heap_value",
+                 "tape_selection", "checked_address", "assertion_status", "select_operand"):
+        pattern = rf"(?ms)^fn {name}(?:<|\().*?^\}}"
+        left, right = (re.findall(pattern, code) for code in (ref, source))
+        if len(left) != 1 or left != right:
+            raise ValueError(f"interpreter leaf divergence: {name}")
+    # Specialize the receiver to its two methods. Both methods get the
+    # same root, and application gets the exact template just evaluated.
+    step = """    pub fn step(&self, r: &Root) -> Result<(Root, Event), Error> {
+        let t = self.evaluate(r)?;
+        self.apply(r, &t)
+    }"""
+    if source.count(step) != 1:
+        raise ValueError("VM step sequencing drift")
+    body = source.split(expected.splitlines()[0] + "\n            |state| {\n")[1]
+    body = body.split("\n            },", 1)[0]
+    body = replace_once(body, "self.evaluate(state)?",
+        "match evaluate(state) { Ok(t) => t, Err(e) => return Err(e) }")
+    body = replace_once(body, "self.apply(state, &t)?.0",
+        "match apply(state, &t) { Ok(pair) => pair.0, Err(e) => return Err(e) }")
+    body = replace_once(body, "Ok::<_, Error>", "Ok::<_, E>")
+    return emit("""fn advance_result<S,T,E,A,F,G>(
+        state:&S, evaluate:F, apply:G,
+        Ghost(eval):Ghost<spec_fn(S)->Result<T,E>>,
+        Ghost(commit):Ghost<spec_fn(S,T)->Result<(S,A),E>>,
+    ) -> (out:Result<(S,T),E>)
+    where F:Fn(&S)->Result<T,E>, G:Fn(&S,&T)->Result<(S,A),E>""", body, """
+    requires
+        evaluate.requires((state,)),
+        forall |r:Result<T,E>| #[trigger] evaluate.ensures((state,),r) ==> r==eval(*state),
+        forall |t:&T| #[trigger] apply.requires((state,t)),
+        forall |t:&T,r:Result<(S,A),E>| #[trigger] apply.ensures((state,t),r)
+            ==> r==commit(*state,*t),
+    ensures out == match eval(*state) {
         Err(e) => Err(e),
-        Ok(t) => match applied {
+        Ok(t) => match commit(*state,t) {
             Err(e) => Err(e),
             Ok(pair) => Ok((pair.0,t)),
         },
+    },
+""")
+
+def other_writes(source):
+    # Observations at the trie call boundary. An absent register and a
+    # non-word cursor both map to Shape. The output capacity guard is
+    # established by patch_output_fits before either fold.
+    register = """|(mut next, mut bytes), (loc, v)| {
+                let loc = *loc;
+                if !v.within_guest_limits() {
+                    return Err(StoreError::Limit);
+                }
+                match loc {
+                    Location::Register(i) => {
+                        let old = next.register(i).ok_or(StoreError::Shape)?;
+                        if old.ty() != v.ty() {
+                            return Err(StoreError::Shape);
+                        }
+                        bytes += next.registers.patch_dense_cell(
+                            &mut next.dynamic_bytes,
+                            next.register_len,
+                            i,
+                            v.clone(),
+                            old.dynamic_bytes(),
+                        )?;
+                    }
+"""
+    cursor = """                    Location::Cursor => {
+                        let Value::U64(c) = v else {
+                            return Err(StoreError::Shape);
+                        };
+                        next.meta.cursor = *c;
+                    }
+                }
+"""
+    output = """emitted, |(mut next, mut bytes), item| {
+                if !item.value.within_guest_limits() {
+                    return Err(StoreError::Limit);
+                }
+                bytes += next.output.patch_dense_cell(
+                    &mut next.dynamic_bytes,
+                    next.output_len,
+                    next.output_len,
+                    item.clone(),
+                    0,
+                )?;
+                next.output_len += 1;
+"""
+    for fragment in (register, cursor, output):
+        if source.count(fragment) != 1:
+            raise ValueError("store callback drift")
+    return emit("fn register_decision(fits:bool, prior:Option<(u32,usize)>, ty:u32) "
+                "-> (out:Result<usize,bool>)", """
+    if !fits { return Err(true); }
+    let old = match prior { Some(v) => v, None => return Err(false) };
+    if old.0 != ty { return Err(false); }
+    Ok(old.1)""", """
+    ensures out == if !fits { Err(true) } else { match prior {
+        Some(v) => if v.0==ty { Ok(v.1) } else { Err(false) },
+        None => Err(false),
+    } },
+""") + emit("fn cursor_decision(fits:bool, word:Option<u64>) -> (out:Result<u64,bool>)", """
+    if !fits { return Err(true); }
+    let c = match word { Some(c) => c, None => return Err(false) };
+    Ok(c)""", """
+    ensures out == if !fits { Err(true) } else { match word {
+        Some(c) => Ok(c), None => Err(false),
+    } },
+""") + emit("fn append_decision(fits:bool, len:u32, succeeded:bool) "
+            "-> (out:Option<(u32,u32)>)", """
+    if !fits { return None; }
+    let index = len;
+    if !succeeded { return None; }
+    Some((index,len+1))""", """
+    requires len < u32::MAX,
+    ensures match out {
+        None => !fits || !succeeded,
+        Some(pair) => fits && succeeded && pair.0==len && pair.1 as int==len as int+1,
     },
 """)
