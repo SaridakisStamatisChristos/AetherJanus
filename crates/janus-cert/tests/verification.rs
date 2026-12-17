@@ -601,3 +601,66 @@ fn enormous_product_has_compact_exact_partition() {
         bytes.len()
     );
 }
+
+#[test]
+fn standalone_binary_binds_expected_problem_digest() {
+    use std::{fs, process::Command};
+    let (b, h, r) = fixture();
+    let Verdict::Verified(v) = verify(wire(&b, &h, &r).as_slice(), Limits::default(), None) else {
+        panic!("fixture rejected");
+    };
+    let hex: String = v
+        .problem_digest
+        .iter()
+        .map(|x| format!("{x:02x}"))
+        .collect();
+    // A valid certificate for a different problem: the cost-pruned choice's
+    // value changed, which no record depends on.
+    let mut other = b.clone();
+    other.manifest.domains[0].choices[3] = Choice::Set {
+        value: V::I64(13),
+        cost: 1,
+    };
+    let dir = std::env::temp_dir();
+    let id = std::process::id();
+    let good = dir.join(format!("janus-expect-{id}.jcert"));
+    let swapped = dir.join(format!("janus-expect-other-{id}.jcert"));
+    fs::write(&good, wire(&b, &h, &r)).unwrap();
+    fs::write(&swapped, wire(&other, &h, &r)).unwrap();
+    let run = |args: &[&std::ffi::OsStr]| {
+        Command::new(env!("CARGO_BIN_EXE_janus-verify"))
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let flag = std::ffi::OsStr::new("--expect-digest");
+    let digest = std::ffi::OsStr::new(&hex);
+
+    let plain = run(&[swapped.as_os_str()]);
+    assert!(
+        plain.status.success(),
+        "unbound check verifies the embedded problem"
+    );
+
+    let ok = run(&[good.as_os_str(), flag, digest]);
+    assert_eq!(ok.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&ok.stdout).contains(&format!("problem_digest={hex}")));
+    let ok_first = run(&[flag, digest, good.as_os_str()]);
+    assert_eq!(ok_first.status.code(), Some(0));
+
+    let mismatch = run(&[swapped.as_os_str(), flag, digest]);
+    assert_eq!(mismatch.status.code(), Some(1));
+    assert!(!String::from_utf8_lossy(&mismatch.stdout).contains("verified"));
+    assert!(String::from_utf8_lossy(&mismatch.stderr).contains("digest mismatch"));
+
+    let upper = hex.to_uppercase();
+    let ok_upper = run(&[good.as_os_str(), flag, std::ffi::OsStr::new(&upper)]);
+    assert_eq!(ok_upper.status.code(), Some(0));
+    for bad in [&hex[..63], "zz", ""] {
+        let malformed = run(&[good.as_os_str(), flag, std::ffi::OsStr::new(bad)]);
+        assert_eq!(malformed.status.code(), Some(2), "malformed digest {bad:?}");
+    }
+    assert_eq!(run(&[good.as_os_str(), flag]).status.code(), Some(2));
+    fs::remove_file(&good).unwrap();
+    fs::remove_file(&swapped).unwrap();
+}
