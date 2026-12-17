@@ -1030,8 +1030,8 @@ theorem path_eq (p : Env) (decode : Decode) (encode : Encode) :
   cases decode op x y with
   | none => rfl
   | some z =>
-    rw [Rational.checked_equivalence z.op z.a z.b z.c z.d z.limit z.work
-        z.hb z.hd z.hl z.ha' z.hb' z.hc' z.hd']
+    exact congrArg encode (Rational.checked_equivalence z.op z.a z.b z.c z.d z.limit z.work
+        z.hb z.hd z.hl z.ha' z.hb' z.hc' z.hd').symm
 
 theorem split_trace (p : Env) (decode : Decode) (encode : Encode) (n : Nat) (r : Root) :
     project observeTrace (trace (recordedStep (usingPath p decode encode Rational.reduced))
