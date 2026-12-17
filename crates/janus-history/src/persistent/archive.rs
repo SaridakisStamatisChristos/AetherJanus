@@ -300,6 +300,8 @@ impl Archive {
         }
         Ok(self.history.commit(b, n, HistoryEvent::Guest(e))?)
     }
+    /// Canonical `.janus` bytes (ADR 0007). Decoding them yields this archive
+    /// and encoding again yields the same bytes.
     pub fn encode(&self, limits: ArchiveLimits) -> AResult<Vec<u8>> {
         let h = &self.history;
         if h.objects.len() > limits.max_objects

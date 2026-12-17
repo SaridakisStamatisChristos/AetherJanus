@@ -1,5 +1,22 @@
 #![forbid(unsafe_code)]
-//! Independent dispatch and arithmetic; reference interpreter used only to validate initial snapshots.
+//! Optimized interpreter, reuse engine, causality analysis and inverse search.
+//!
+//! [`Vm`] evaluates every opcode with its own dispatch and arithmetic,
+//! independently of `janus-ref`, and steps directly on persistent roots. The
+//! reference [`janus_ref::Machine`] is used only to hold the program context
+//! and to validate imported snapshots, so the two interpreters can be compared
+//! against each other.
+//!
+//! - [`reuse`]: Verified Footprint Reuse (VFR). Records which locations a
+//!   segment read and wrote, and replays the segment on another root only
+//!   after checking that every read location holds the same values.
+//! - [`causality`]: which earlier writes and interventions an observed value
+//!   depends on, checked against reference transitions.
+//! - [`inverse`] and [`search`]: find the cheapest set of interventions that
+//!   reaches a goal, with deterministic parallel search.
+//! - [`certificates`]: emit evidence for those results, which `janus-cert`
+//!   checks without trusting this crate.
+//! - [`symbolic`]: bit-vector encodings for bounded symbolic checks.
 pub mod causality;
 pub mod certificates;
 pub mod inverse;
@@ -263,6 +280,7 @@ impl Segment {
     }
 }
 impl Vm {
+    /// Creates an optimized interpreter for a program and input tape.
     pub fn new(p: VerifiedProgram, tape: Vec<Item>) -> Result<Self, Error> {
         Ok(Self {
             context: Arc::new(Machine::new(p, tape)?),
@@ -276,6 +294,8 @@ impl Vm {
     ) -> Result<Root, Error> {
         self.import(&self.context.initial(registers, heap, fuel)?)
     }
+    /// Validates a full state with the reference checks and converts it into
+    /// a persistent root owned by this VM. Roots from another VM are rejected.
     pub fn import(&self, s: &State) -> Result<Root, Error> {
         self.context.validate(s)?;
         Ok(Root {
@@ -573,6 +593,8 @@ impl Vm {
             event,
         ))
     }
+    /// One guest transition using this crate's own evaluator. Must produce the
+    /// same state and event as `janus_ref::Machine::step`.
     pub fn step(&self, r: &Root) -> Result<(Root, Event), Error> {
         let t = self.evaluate(r)?;
         self.apply(r, &t)

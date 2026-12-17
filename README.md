@@ -2,9 +2,9 @@
 
 Compute not only what is, but what could have been.
 
-Native Rust counterfactual computing kernel, CPU-only. Work in progress, not a release. The v1.0 specification governs semantic behavior. No unrestricted host calls.
+Native Rust counterfactual computing kernel, CPU-only. Pre-1.0: not yet a published release. The v1.0 specification governs semantic behavior. No unrestricted host calls.
 
-Current tranche: full counterfactual kernel, exact guest integration and scientific qualification on the experimental branch. See docs/CONTINUATION.md and research/checkpoint.json for evidence and outstanding gates.
+`main` holds the full counterfactual kernel with exact guest arithmetic, independent certificates and scientific qualification. Mechanical verification of the implementation is research in progress on the `research/omega-mechanical-verification` branch and is not part of `main`. See docs/RELEASE_READINESS.md for release gates and docs/CONTINUATION.md and research/checkpoint.json for evidence.
 
 ```sh
 cargo test --workspace
@@ -12,10 +12,10 @@ cargo run -p janus-cli -- validate examples/assertion.json
 cargo run -p janus-cli -- run examples/assertion.json 10
 ```
 
-The archive-oriented CLI is implemented; final release and license decision remain pending.
+The archive-oriented CLI is implemented. Licensed under Apache-2.0 (see [LICENSE](LICENSE)); a final release is pending.
 
 
-## Local quickstart (development branch)
+## Local quickstart
 
 Build and test with the pinned Rust toolchain:
 
@@ -37,6 +37,7 @@ janus compare run.janus --left main --right alternative --json
 janus explain run.janus --branch alternative --observe reg:2 --json
 janus solve examples/assertion-problem.json --engine vfr --workers 1 --certificate proof.jcert
 janus verify examples/assertion-problem.json proof.jcert
+janus-verify proof.jcert --expect-digest <problem_digest>   # standalone checker
 janus archive attach run.janus proof.jcert
 janus archive verify run.janus --full
 janus bench --suite localized --seed 42 --output results.json
@@ -71,3 +72,7 @@ Recovery: verify the original archive with `janus archive verify FILE --full`; o
 Use `bigint` and `rational` register, heap and channel types in assembly, e.g. `const a, 340282366920938463463374607431768211456` or `const q, 1/3`. JSON values use `{"bigint":"18446744073709551616"}` and `{"rational":{"numerator":"1","denominator":"3"}}`. Exact programs use `janus-program-v2`; legacy fixed-width encodings are preserved. No implicit conversions; exact bitwise/shift and rational remainder are unsupported. Integer/rational widths, arithmetic work and dynamic payload are bounded, and host exhaustion is not a guest fault. CLI edit syntax supports `--set r0:bigint:18446744073709551616` and `--set r0:rational:1/3`.
 
 [Reproduction guide](docs/REPRODUCIBILITY.md) · [Preregistered experimental protocol](research/L_PREREGISTRATION.md) · [Prior-art comparison](research/L4_PRIOR_ART.md). No claim that trace-input matching is novel; no external benchmark victory or formal verification asserted.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).

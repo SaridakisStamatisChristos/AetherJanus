@@ -1,4 +1,10 @@
 #![forbid(unsafe_code)]
+//! Implementation of the `janus` command-line tool.
+//!
+//! Subcommands run programs into `.janus` archives, fork, edit, resume, inspect
+//! and compare branches, explain observations, solve repair problems with
+//! certificates and verify them. Reports are JSON on stdout and diagnostics are
+//! JSON on stderr; see the README for exit codes.
 use janus_cert as cert;
 use janus_history::{
     persistent::archive::{Archive, ArchiveError, ArchiveLimits},

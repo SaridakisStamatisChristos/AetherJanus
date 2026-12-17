@@ -1,4 +1,19 @@
 #![forbid(unsafe_code)]
+//! Typed guest programs: values, instructions, validation and canonical encodings.
+//!
+//! A program is a fixed set of typed registers, one typed heap with a capacity
+//! and default value, typed output channels and a list of instructions.
+//! [`VerifiedProgram`] is the only way to obtain an executable program: it is
+//! produced by [`VerifiedProgram::parse`] (JSON), [`VerifiedProgram::from_canonical`]
+//! (the canonical binary encoding) or [`assembly::compile`] (text assembly),
+//! and each of these checks types, register and channel references and jump
+//! targets before returning.
+//!
+//! Every program and value has exactly one canonical byte encoding, and
+//! decoding accepts only that encoding, so equal bytes mean equal programs.
+//! Digests used elsewhere (state identity, problem identity) are SHA-256 over
+//! these encodings. Exact `bigint` and `rational` values come from
+//! [`exact`] (re-exported `janus-exact`) and are bounded by [`EXACT_LIMITS`].
 pub mod assembly;
 pub mod decode;
 pub use janus_exact as exact;

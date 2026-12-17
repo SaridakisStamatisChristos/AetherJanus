@@ -1,5 +1,17 @@
 #![forbid(unsafe_code)]
-//! Exact scalar foundations. Integration into the guest Value/trace model is separate.
+//! Exact arbitrary-precision scalars for the guest: [`Int`] and [`Rational`].
+//!
+//! Both types are immutable and cheap to clone. Every constructor and
+//! operation takes [`Limits`] on operand size (`max_bits`) and estimated
+//! arithmetic work (`max_work`) and fails with [`Error::Limit`] instead of
+//! allocating without bound. Decimal parsing accepts only the canonical form:
+//! no leading zeros, no `+`, no `-0`; rationals must already be in lowest
+//! terms with a positive denominator. Arithmetic is backed by `num-bigint`.
+//!
+//! Rational arithmetic has two independently written paths, `Path::Reference`
+//! (direct formulas, then normalization) and `Path::Reduced` (gcd-reduced
+//! cross products), used by the reference and optimized interpreters
+//! respectively so that each checks the other.
 use num_bigint::{BigInt, Sign};
 use num_integer::Integer;
 use num_traits::Zero;

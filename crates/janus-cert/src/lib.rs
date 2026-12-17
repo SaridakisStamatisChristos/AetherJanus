@@ -1,5 +1,21 @@
 #![forbid(unsafe_code)]
-//! Independent certificate verification. No optimized VM, search, VFR or cache dependency.
+//! Independent verification of search certificates.
+//!
+//! A certificate claims that a witness reaches the goal at a stated cost
+//! (`Witness`), that the witness is the cheapest by cost and canonical rank
+//! (`Optimal`), that no assignment in the search domain reaches the goal
+//! (`Infeasible`), or reports an incomplete search (`Partial`). Its records
+//! must partition the whole domain. [`verify`] replays every evaluated
+//! candidate on the reference interpreter, checks that each cost-pruned subtree
+//! really is dominated, checks any symbolic unsatisfiability proofs with its
+//! own RUP checker, and recomputes all counts, keys and digests. It trusts
+//! nothing the solver reported.
+//!
+//! This crate depends only on `janus-ir`, `janus-ref`, serde and SHA-256, not on
+//! the optimized VM, histories, search or caches (ADR 0006). Without a
+//! [`Binding`], a successful check proves the claim for the problem embedded in
+//! the certificate. Pass the expected binding to [`verify`], or run
+//! `janus-verify CERT --expect-digest HEX`, to require a specific problem.
 pub mod symbolic_proof;
 use janus_ir::{Ty, Value, VerifiedProgram};
 use janus_ref::{decode_tape, Error as VmError, Item, Location, Machine, State, Status};
