@@ -609,11 +609,14 @@ fn standalone_binary_binds_expected_problem_digest() {
     let Verdict::Verified(v) = verify(wire(&b, &h, &r).as_slice(), Limits::default(), None) else {
         panic!("fixture rejected");
     };
-    let hex: String = v
+    let hex = v
         .problem_digest
         .iter()
-        .map(|x| format!("{x:02x}"))
-        .collect();
+        .fold(String::with_capacity(64), |mut s, x| {
+            use std::fmt::Write;
+            write!(s, "{x:02x}").unwrap();
+            s
+        });
     // A valid certificate for a different problem: the cost-pruned choice's
     // value changed, which no record depends on.
     let mut other = b.clone();
