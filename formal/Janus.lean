@@ -936,3 +936,110 @@ theorem overlay_reverse (base : Memory) (xs : List (Loc × Option Val)) :
 
 #print axioms overlay_reverse
 end Janus.Simulation
+
+namespace Janus.Simulation
+
+/- A register key and a heap key can have identical indices. Project a mixed
+   write history to the relevant root before interpreting tombstones. -/
+abbrev Entry := Loc × Option Val
+abbrev CellEdit := Nat × Option Val
+
+def regEdit : Entry → Option CellEdit
+  | (.reg i,v) => some (i,v)
+  | _ => none
+
+def heapEdit : Entry → Option CellEdit
+  | (.heap i,v) => some (i,v)
+  | _ => none
+
+def cursorAt (base : Option Val) : List Entry → Option Val
+  | [] => base
+  | (.cursor,v) :: _ => v
+  | _ :: xs => cursorAt base xs
+
+def rootAt (base : Nat → Option Val) (log : List CellEdit) : Nat → Option Val :=
+  log.foldl (fun m e q => if e.1 = q then e.2 else m q) base
+
+theorem root_snoc (base : Nat → Option Val) (xs : List CellEdit)
+    (key q : Nat) (v : Option Val) :
+    rootAt base (xs ++ [(key,v)]) q = if key = q then v else rootAt base xs q := by
+  unfold rootAt
+  rw [List.foldl_append]
+  rfl
+
+def splitView (base : Memory) (xs : List Entry) : Memory
+  | .reg i => rootAt (fun k => base (.reg k)) (xs.filterMap regEdit).reverse i
+  | .heap i => rootAt (fun k => base (.heap k)) (xs.filterMap heapEdit).reverse i
+  | .cursor => cursorAt (base .cursor) xs
+
+theorem split_lookup (base : Memory) (xs : List Entry) (q : Loc) :
+    splitView base xs q = lookup base xs q := by
+  induction xs with
+  | nil => cases q <;> rfl
+  | cons p tail ih =>
+    obtain ⟨k,v⟩ := p
+    cases q <;> cases k <;>
+      simp [splitView, regEdit, heapEdit, List.filterMap_cons, root_snoc,
+            cursorAt, lookup, eq_comm] at ih ⊢ <;> simp_all
+
+def fromRoots (s : Store) : Flat := ⟨splitView s.base s.log,s.revOutput.reverse⟩
+
+theorem materialized (s : Store) : fromRoots s = view s := by
+  have h : splitView s.base s.log = lookup s.base s.log := funext (split_lookup s.base s.log)
+  unfold fromRoots view
+  rw [h]
+
+theorem patch_roots (l : Layout) (s : Store) (ws : List Write) (os : List Item) :
+    project fromRoots (patch l s ws os) = direct l (fromRoots s) ws os := by
+  rw [show fromRoots = view from funext materialized]
+  exact patch_refinement l s ws os
+
+/- The decoder supplies validated rational operands. Non-rational operations
+   retain the surrounding environment's binary operation. -/
+structure Input where
+  op : Rational.Op
+  a : Int
+  b : Int
+  c : Int
+  d : Int
+  limit : Nat
+  work : Nat
+  hb : b ≠ 0
+  hd : d ≠ 0
+  hl : 1 ≤ limit
+  ha' : Rational.bits a ≤ limit
+  hb' : Rational.bits b ≤ limit
+  hc' : Rational.bits c ≤ limit
+  hd' : Rational.bits d ≤ limit
+
+abbrev Decode := Bin → Val → Val → Option Input
+abbrev Encode := Except Rational.Failure Rational.Pair → Except Nat Val
+abbrev Path := Rational.Op → Int → Int → Int → Int → Rational.Pair
+
+def usingPath (p : Env) (decode : Decode) (encode : Encode) (path : Path) : Env :=
+  {p with binary := fun op x y =>
+    match decode op x y with
+    | none => p.binary op x y
+    | some z => encode (Rational.checked path z.op z.a z.b z.c z.d z.limit z.work)}
+
+theorem path_eq (p : Env) (decode : Decode) (encode : Encode) :
+    usingPath p decode encode Rational.reduced = usingPath p decode encode Rational.direct := by
+  unfold usingPath
+  congr 1
+  funext op x y
+  cases decode op x y with
+  | none => rfl
+  | some z =>
+    rw [Rational.checked_equivalence z.op z.a z.b z.c z.d z.limit z.work
+        z.hb z.hd z.hl z.ha' z.hb' z.hc' z.hd']
+
+theorem split_trace (p : Env) (decode : Decode) (encode : Encode) (n : Nat) (r : Root) :
+    project observeTrace (trace (recordedStep (usingPath p decode encode Rational.reduced))
+      (fun x => done (snapshot x)) n r) =
+    trace (refStep (usingPath p decode encode Rational.direct)) done n (fromRoots r.1,r.2) := by
+  rw [path_eq, materialized]
+  exact recorded_trace_eq _ n r
+
+#print axioms patch_roots
+#print axioms split_trace
+end Janus.Simulation
