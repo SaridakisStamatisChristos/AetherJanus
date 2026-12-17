@@ -3,6 +3,7 @@ name = "janus-exact"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 
 [dependencies]
 num-bigint = "=0.4.6"

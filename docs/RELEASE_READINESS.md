@@ -12,7 +12,7 @@ The specification requires A–J, K1–K3 and L for a full v1 release. K4 option
 | L1–L3 | Frozen protocol, 100000 differential runs, complete 240 primary trials, storage/search trials | Passed on pinned experiment commits; raw artifact hashes verified |
 | L4 | Matched-history block baseline, cap sensitivity and prior-art limits | New controlled baseline and secondary experiment submitted, results pending |
 | L5 | Fresh locked release builds, independently verify CLI certificate, SDK smoke, packaged binary/source and SHA256SUMS | New candidate packaging workflow, results pending |
-| Licensing | Owner explicitly selects terms (spec proposes Apache-2.0) | Blocked: approval not given |
+| Licensing | Owner explicitly selects terms (spec proposes Apache-2.0) | Apache-2.0 selected by the owner on 2026-12-17; LICENSE added |
 | Publication | Owner authorizes promotion, fresh evidence, signed or checksummed platform artifacts | Not authorized |
 
 Do not label queued or cancelled jobs as passes. For a platform with no available runner, document the coverage gap, and do not distribute its binary as qualified. Continue implementation on the experimental branch. A failed performance hypothesis is not itself a correctness failure; all scientific limitations and unsuccessful runs must remain visible.
@@ -29,4 +29,4 @@ All four original downloads matched GitHub's published checksums and passed ZIP 
 
 ## Packaging
 
-The candidate workflow does not create a GitHub Release, tag or modify the license. It runs strict checks, release workspace tests, a CLI archive round trip, parallel certified repair and independent standalone verification, then subprocess SDK tests. Only successful jobs produce checksummed binaries, source archive, BUILD.json and reproduction metadata. Optional native extension is separately qualified; it is not included in this binary ZIP. Public distribution requires explicit approval and license.
+The candidate workflow does not create a GitHub Release, tag or modify the license (Apache-2.0, see LICENSE). It runs strict checks, release workspace tests, a CLI archive round trip, parallel certified repair and independent standalone verification, then subprocess SDK tests. Only successful jobs produce checksummed binaries, source archive, BUILD.json and reproduction metadata. Optional native extension is separately qualified; it is not included in this binary ZIP. Public distribution requires explicit approval and license.

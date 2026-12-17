@@ -3,6 +3,7 @@ name = "janus-ref"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 [dependencies]
 janus-ir.workspace = true
 serde.workspace = true
