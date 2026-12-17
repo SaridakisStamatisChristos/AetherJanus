@@ -712,8 +712,7 @@ theorem cancel_scale (k n d : Int) (hk : k > 0) :
     unfold Int.gcd
     rw [Int.natAbs_mul, Int.natAbs_mul, Nat.gcd_mul_left, Int.natCast_mul,
         Int.natAbs_of_nonneg (by omega : 0 ≤ k)]
-  unfold cancel
-  rw [hg, Int.mul_ediv_mul_of_pos _ _ hk, Int.mul_ediv_mul_of_pos _ _ hk]
+  simp only [cancel, hg, Int.mul_ediv_mul_of_pos _ _ hk]
 
 theorem normalize_scale (k : Int) (x : Pair) (hk : k > 0) :
     normalize (scale k x) = normalize x := by
@@ -807,3 +806,125 @@ theorem rational_equivalence (op : Op) (a b c d : Int) (hb : b ≠ 0) (hd : d �
 
 #print axioms rational_equivalence
 end Janus.Rational
+
+namespace Janus.Rational
+
+def bits (x : Int) := if x.natAbs = 0 then 0 else x.natAbs.log2 + 1
+
+theorem bits_le (x : Int) (n : Nat) : bits x ≤ n ↔ x.natAbs < 2^n := by
+  unfold bits
+  split
+  next h => rw [h]; exact iff_of_true (Nat.zero_le _) (Nat.pow_pos (by decide))
+  next h => exact Nat.log2_lt h
+
+theorem direct_bound (op : Op) (a b c d : Int) (w : Nat)
+    (ha : bits a ≤ w) (hb : bits b ≤ w) (hc : bits c ≤ w) (hd : bits d ≤ w) :
+    bits (direct op a b c d).1 ≤ 2*w+1 ∧ bits (direct op a b c d).2 ≤ 2*w+1 := by
+  have prod (x y : Int) (hx : bits x ≤ w) (hy : bits y ≤ w) :
+      (x*y).natAbs < 2^w * 2^w := by
+    rw [Int.natAbs_mul]
+    have h₁ := (bits_le x w).mp hx
+    have h₂ := (bits_le y w).mp hy
+    exact Nat.lt_of_le_of_lt (Nat.mul_le_mul_right _ (Nat.le_of_lt h₁))
+      (Nat.mul_lt_mul_of_pos_left h₂ (Nat.pow_pos (by decide)))
+  have ac := prod a c ha hc
+  have bd := prod b d hb hd
+  have ad := prod a d ha hd
+  have cb := prod c b hc hb
+  have bc := prod b c hb hc
+  have plus := Int.natAbs_add_le (a*d) (c*b)
+  have minus := Int.natAbs_sub_le (a*d) (c*b)
+  have power : 2^(2*w+1) = 2^w * 2^w * 2 := by
+    rw [show 2*w = w+w by omega, Nat.pow_succ, Nat.pow_add]
+  rw [bits_le, bits_le, power]
+  cases op <;> simp only [direct, Int.natAbs_zero] <;> omega
+
+theorem scale_bound (k x : Int) (hk : k > 0) : bits x ≤ bits (k*x) := by
+  apply (bits_le _ _).mpr
+  have h := (bits_le (k*x) _).mp (Nat.le_refl _)
+  rw [Int.natAbs_mul] at h
+  exact Nat.lt_of_le_of_lt (Nat.le_mul_of_pos_left _ (Int.natAbs_pos.mpr (by omega))) h
+
+def allowed (x : Pair) (limit work : Nat) : Prop :=
+  bits x.1 ≤ 2*limit+1 ∧ bits x.2 ≤ 2*limit+1 ∧
+  max (bits x.1) 1 * max (bits x.2) 1 * 4 ≤ work
+
+theorem budget (x : Pair) (w limit work : Nat) (hw : 1 ≤ w) (hl : w ≤ limit)
+    (pre : w*w*64 ≤ work) (ha : bits x.1 ≤ 2*w+1) (hb : bits x.2 ≤ 2*w+1) :
+    allowed x limit work := by
+  refine ⟨by omega,by omega,?_⟩
+  have h₁ : max (bits x.1) 1 ≤ 4*w := by omega
+  have h₂ : max (bits x.2) 1 ≤ 4*w := by omega
+  apply Nat.le_trans (Nat.mul_le_mul_right 4 (Nat.mul_le_mul h₁ h₂))
+  rw [show 4*w*(4*w)*4 = w*w*64 from by
+    change 4*w*(4*w)*4 = w*w*(4*4*4)
+    ac_rfl]
+  exact pre
+
+inductive Failure where
+  | invalidOp | divideByZero | limit
+
+def checked (path : Op → Int → Int → Int → Int → Pair) (op : Op)
+    (a b c d : Int) (limit work : Nat) : Except Failure Pair :=
+  if op = .rem then .error .invalidOp else
+  if op = .div ∧ c = 0 then .error .divideByZero else
+  let w := max (max (max (max (bits a) (bits b)) (bits c)) (bits d)) 1
+  if w*w*64 > work then .error .limit else
+  let x := path op a b c d
+  if bits x.1 > 2*limit+1 ∨ bits x.2 > 2*limit+1 ∨
+      max (bits x.1) 1 * max (bits x.2) 1 * 4 > work then .error .limit else
+  let y := normalize x
+  if bits y.1 > limit ∨ bits y.2 > limit then .error .limit else .ok y
+
+theorem checked_equivalence (op : Op) (a b c d : Int) (limit work : Nat)
+    (hb : b ≠ 0) (hd : d ≠ 0) (hl : 1 ≤ limit)
+    (ha' : bits a ≤ limit) (hb' : bits b ≤ limit)
+    (hc' : bits c ≤ limit) (hd' : bits d ≤ limit) :
+    checked direct op a b c d limit work = checked reduced op a b c d limit work := by
+  simp only [checked]
+  split
+  · rfl
+  split
+  · rfl
+  next h =>
+    have hc : op = .div → c ≠ 0 := fun e z => h ⟨e,z⟩
+    let w := max (max (max (max (bits a) (bits b)) (bits c)) (bits d)) 1
+    by_cases hw : w*w*64 > work
+    · simp only [hw, if_true]
+    have pre : w*w*64 ≤ work := by omega
+    have hw' : 1 ≤ w := by unfold w; omega
+    have lim : w ≤ limit := by unfold w; omega
+    obtain ⟨h₁,h₂⟩ := direct_bound op a b c d w (by unfold w; omega)
+      (by unfold w; omega) (by unfold w; omega) (by unfold w; omega)
+    have hD := budget (direct op a b c d) w limit work hw' lim pre h₁ h₂
+    obtain ⟨k,hk,hk'⟩ := factor op a b c d hb hd hc
+    rw [hk'] at h₁ h₂
+    have hR := budget (reduced op a b c d) w limit work hw' lim pre
+      (Nat.le_trans (scale_bound k _ hk) h₁) (Nat.le_trans (scale_bound k _ hk) h₂)
+    have guard (x : Pair) (hx : allowed x limit work) :
+        ¬ (bits x.1 > 2*limit+1 ∨ bits x.2 > 2*limit+1 ∨
+        max (bits x.1) 1 * max (bits x.2) 1 * 4 > work) := by
+      unfold allowed at hx
+      omega
+    simp only [hw, guard _ hD, guard _ hR, if_false, rational_equivalence op a b c d hb hd hc]
+
+#print axioms checked_equivalence
+end Janus.Rational
+
+namespace Janus.Simulation
+
+def chronological (base : Memory) (xs : List (Loc × Option Val)) : Memory :=
+  xs.foldl (fun m e q => if q = e.1 then e.2 else m q) base
+
+theorem overlay_reverse (base : Memory) (xs : List (Loc × Option Val)) :
+    chronological base xs.reverse = lookup base xs := by
+  induction xs with
+  | nil => rfl
+  | cons p tail ih =>
+    obtain ⟨k,v⟩ := p
+    unfold chronological at *
+    rw [List.reverse_cons, List.foldl_append, ih]
+    rfl
+
+#print axioms overlay_reverse
+end Janus.Simulation
