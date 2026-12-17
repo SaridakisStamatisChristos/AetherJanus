@@ -154,6 +154,11 @@ def verify_routing(args,out,manifest,save,group,crate):
 
 def verify_bigint(args,out,manifest,save):
     source=(ROOT / EXACT).read_text()
+    verify_rational_translation(source, (ROOT / "formal/Janus.lean").read_text())
+    for module, path in (("janus-ref","Reference"), ("janus-vm","Reduced")):
+        engine = (ROOT / f"crates/{module}/src/lib.rs").read_text()
+        if engine.count(f"a.binary(&b, exact_op(op), exact::Path::{path}, EXACT_LIMITS)") != 1:
+            raise ValueError(f"rational call drift: {module}")
     lock=(ROOT / "Cargo.lock").read_text()
     if 'name = "num-bigint"\nversion = "0.4.6"' not in lock:
         raise ValueError("bigint dependency version drift")
@@ -472,3 +477,65 @@ def other_writes(source):
         Some(pair) => fits && succeeded && pair.0==len && pair.1 as int==len as int+1,
     },
 """)
+
+
+def verify_rational_translation(source, lean):
+    """Fail closed on changes outside the small supported expression grammar.
+
+    Match control flow, checked budgets and sign handling literally. Translate
+    the Rust arithmetic RHSs into the definitions checked by Lean. The bridge
+    uses integer multiplication and exact gcd divisions, not an implementation
+    proof of num-bigint. No arbitrary Rust expressions are evaluated.
+    """
+    import hashlib
+    def section(text, start, end):
+        if text.count(start) != 1:
+            raise ValueError(f"rational source inventory: {start}")
+        return text.split(start,1)[1].split(end,1)[0]
+
+    def pin(fragment, digest):
+        if hashlib.sha256(fragment.encode()).hexdigest() != digest:
+            raise ValueError("unreviewed rational control flow or normalization")
+
+    binary = section(source, "pub fn binary(&self, rhs: &Self, op: Op, path:", "\n    }")
+    normalize = section(source, "fn normalize(", "\n    }")
+    pin(normalize, "a904e35b42af6c94cd2d38607c420a837415d6a2c5a09f81655be64841330ff1")
+    pattern = r"(?m)^            \(Path::Reference, Op::(Add|Sub|Mul|Div)\) => (\([a-d *+,-]+\)),"
+    arms = re.findall(pattern,binary)
+    if [op for op,_ in arms] != ["Add","Sub","Mul","Div"]:
+        raise ValueError("incomplete reference arithmetic")
+    shape = re.sub(pattern,r"direct \1",binary)
+    expressions = re.findall(r"(?m)^                    ([a-d *&+-]+)$",shape)
+    if len(expressions) != 2:
+        raise ValueError("incomplete reduced add/sub")
+    shape = re.sub(r"(?m)^                    ([a-d *&+-]+)$","numerator",shape)
+    cross = re.findall(r"(?m)^                (\(\([a-h /*&(),]+\))$",shape)
+    if len(cross) != 1:
+        raise ValueError("incomplete reduced product")
+    shape = shape.replace(cross[0],"product")
+    pin(shape, "be2b49686c597e7fe7d6ea8d7cd9c8689bf63901fbed3930b5599b3adb1ccc28")
+
+    def compact(t):
+        return "".join(t.split())
+    def translated(t):
+        return compact(t.replace("&dd","(d/g)").replace("&bd","(b/g)")
+                       .replace("&g","g").replace("&h","h"))
+    expected = " : Op) (a b c d : Int) : Pair := match op with "
+    for op,expr in arms:
+        expected += "| ." + op.lower() + " => " + translated(expr)
+    expected += """| .rem => (0,0)
+def cross (a b c d : Int) : Pair :=
+  let g : Int := Int.gcd a d
+  let h : Int := Int.gcd c b
+  """ + translated(cross[0]) + """
+def reduced (op : Op) (a b c d : Int) : Pair :=
+  let g : Int := Int.gcd b d
+  match op with
+  | .add => (""" + translated(expressions[0]) + """,(b/g)*d)
+  | .sub => (""" + translated(expressions[1]) + """,(b/g)*d)
+  | .mul => cross a b c d
+  | .div => cross a b d c
+  | .rem => (0,0)
+"""
+    if compact(section(lean,"def direct (op","theorem gcd_pos")) != compact(expected):
+        raise ValueError("Rust rational operations differ from Lean")
