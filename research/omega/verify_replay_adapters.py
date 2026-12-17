@@ -361,6 +361,69 @@ spec fn sparse_entry_fold<T>(entries:Seq<(u32,&T)>) -> Map<u32,T>
 """
 
 
+# Proof harness only. A chronological Vec is the reverse of the newest-first
+# log in Janus.Simulation.lookup. None is a tombstone, including when a
+# matching older binding is present. No assumptions about key uniqueness.
+OVERLAY_REFINEMENT = """
+spec fn overlay_at<T>(base:Link<T>, log:Seq<(u32,Option<T>)>, q:u32) -> Option<T>
+    decreases log.len(),
+{
+    if log.len()==0 { trie_read(base,q,0) }
+    else if log.last().0==q { log.last().1 }
+    else { overlay_at(base,log.drop_last(),q) }
+}
+
+fn refine_updates<T:Eq>(root:&mut Link<T>, mut log:Vec<(u32,Option<T>)>)
+    requires trie_wf(*old(root),0), obeys_concrete_eq::<T>(),
+    ensures trie_wf(*final(root),0),
+        forall |q:u32| #[trigger] trie_read(*final(root),q,0)==overlay_at(*old(root),log@,q),
+    decreases log.len(),
+{
+    let ghost before = *root;
+    let ghost entries = log@;
+    if log.len()>0 {
+        let (key,value) = log.pop().unwrap();
+        proof {
+            assert(log@ =~= entries.drop_last());
+            assert((key,value)==entries.last());
+        }
+        refine_updates(root,log);
+        let ghost prior = *root;
+        trie_update(root,key,value);
+        proof {
+            assert forall |q:u32| #[trigger] trie_read(*root,q,0)==overlay_at(before,entries,q) by {
+                reveal_with_fuel(overlay_at,2);
+                assert(trie_read(prior,q,0)==overlay_at(before,entries.drop_last(),q));
+                if key==q {} else {}
+            }
+        }
+    } else {
+        proof {
+            assert forall |q:u32| #[trigger] trie_read(*root,q,0)==overlay_at(before,entries,q) by {
+                reveal_with_fuel(overlay_at,1);
+            }
+        }
+    }
+}
+
+fn detached_overlay<T:Eq>(base:&Link<T>, log:Vec<(u32,Option<T>)>, query:u32)
+    -> (result:Link<T>)
+    requires trie_wf(*base,0), obeys_concrete_eq::<T>(),
+    ensures trie_wf(result,0),
+        forall |q:u32| #[trigger] trie_read(result,q,0)==overlay_at(*base,log@,q),
+        root_map_at(trie_root_map(result),query)==overlay_at(*base,log@,query),
+{
+    let mut root = trie_clone_link(base);
+    refine_updates(&mut root,log);
+    let observed = trie_lookup(&root,query,0);
+    proof {
+        assert(borrowed_payload(observed)==overlay_at(*base,log@,query));
+        trie_root_map_lookup(root,query);
+    }
+    root
+}
+"""
+
 def verify_trie(args, out, manifest, save):
     source = (ROOT / STORE).read_text()
     for token in ("trie_lookup(&self.root, key, 0).cloned()",
@@ -657,10 +720,10 @@ def verify_trie(args, out, manifest, save):
                  "use vstd::pervasive::obeys_clone_eq;\n"
                  "use vstd::laws_eq::obeys_concrete_eq;\nverus! {\n"
                  + declaration + TRIE_SPECS + ROOT_VIEWS + branch + lookup + clone_link + change + publish
-                 + update + payload + patch + build_dense + build_sparse + dense_patch + "\n}\n")
+                 + update + payload + patch + build_dense + build_sparse + dense_patch + OVERLAY_REFINEMENT + "\n}\n")
     qualify(args, out, manifest, save, "trie-structural", generated,
             ["trie_lookup", "trie_clone_link", "trie_change", "trie_replace_root",
-             "trie_update", "patch_cell", "trie_build_dense", "trie_build_sparse", "trie_patch_dense"], 17,
+             "trie_update", "patch_cell", "trie_build_dense", "trie_build_sparse", "trie_patch_dense"], 20,
             {"trie_lookup": ("trie_lookup(left, key, depth + 1)", "trie_lookup(right, key, depth + 1)"),
              "trie_clone_link": ("Some(Arc::clone(node))", "None"),
              "trie_change": ("let (left, sibling, allocated) = if !right {",
