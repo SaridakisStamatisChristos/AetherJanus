@@ -1,6 +1,16 @@
 #![forbid(unsafe_code)]
-//! Immutable ancestry, reversible deltas, and bounded checkpoint replay.
-//! Node IDs are local arena handles; portable content addresses belong to campaign D.
+//! Execution histories with branches, interventions and replay.
+//!
+//! A history records every machine state of a run as a parent-linked node.
+//! Branches can fork from any recorded node, apply typed edits (interventions)
+//! that are validated before they are committed, and resume execution, so one
+//! history holds the actual run and any number of counterfactual ones.
+//!
+//! The root module keeps a local arena with reversible deltas and periodic
+//! checkpoints. [`persistent`] stores states as shared persistent roots with
+//! content-addressed SHA-256 node IDs, and [`persistent::archive`] reads and
+//! writes the portable `.janus` file format (see ADR 0007). Node IDs in the
+//! root module are local handles; only the persistent IDs are portable.
 pub mod persistent;
 use janus_ir::Value;
 use janus_ref::{Error as VmError, Event, Item, Location, Machine, State, Status};

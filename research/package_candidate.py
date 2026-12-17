@@ -35,7 +35,7 @@ def main():
         platform=platform.platform(), architecture=platform.machine(),
         workflow_run=os.environ.get("GITHUB_RUN_ID"),
         workflow_job=os.environ.get("GITHUB_JOB"),
-        version="0.1.0-candidate", distribution="unpublished qualification artifact; license pending",
+        version="0.1.0-candidate", distribution="unpublished qualification artifact; Apache-2.0",
         requirements="locked release tests and independent CLI certificate verification succeeded before packaging",
     )
     (out/"BUILD.json").write_text(json.dumps(metadata,indent=2)+"\n",encoding="utf-8")

@@ -1,4 +1,17 @@
 #![forbid(unsafe_code)]
+//! Reference interpreter: the executable definition of guest semantics.
+//!
+//! [`Machine`] binds a verified program to an input tape. [`Machine::initial`]
+//! builds a starting [`State`], [`Machine::step`] performs exactly one guest
+//! transition and returns the next state with its observable [`Event`], and
+//! [`Machine::run`] steps until the machine stops. Faults (overflow, division
+//! by zero, bad addresses, empty tape, assertion failure, fuel exhaustion) are
+//! guest outcomes recorded in [`Status`]; they are not Rust errors. An [`Error`]
+//! means the host rejected the request, for example an invalid or foreign
+//! state ([`Machine::validate`]) or a resource limit.
+//!
+//! This crate is deliberately simple and is the oracle the optimized VM, the
+//! histories and the certificate checker are all compared against.
 use janus_ir::decode::{DecodeError, Reader};
 use janus_ir::{exact, sha256, Instr, Value, VerifiedProgram, EXACT_LIMITS, EXACT_VERSION};
 use serde::{Deserialize, Serialize};
@@ -104,6 +117,8 @@ pub struct Machine {
     tape_digest: [u8; 32],
 }
 impl Machine {
+    /// Binds a verified program to an input tape. Fails with `Error::Limit` if
+    /// the tape is too long or holds values beyond the guest limits.
     pub fn new(program: VerifiedProgram, tape: Vec<Item>) -> Result<Self, Error> {
         if tape.len() > MAX_TAPE
             || tape.iter().any(|t| !t.value.within_guest_limits())
@@ -131,6 +146,8 @@ impl Machine {
     pub fn tape(&self) -> &[Item] {
         &self.tape
     }
+    /// Starting state with the given registers (zero values if `None`), sparse
+    /// heap and fuel. The inputs are type- and limit-checked.
     pub fn initial(
         &self,
         registers: Option<Vec<Value>>,
@@ -199,6 +216,9 @@ impl Machine {
     ) -> Result<StateView, Error> {
         self.intervene(s, edits).map(StateView)
     }
+    /// Checks that `s` belongs to this program and tape and is well formed:
+    /// types, heap capacity, canonical sparse heap, exact-value limits, pc,
+    /// cursor and output bounds. Every other entry point calls this first.
     pub fn validate(&self, s: &State) -> Result<(), Error> {
         let p = self.program.program();
         if s.program_digest != self.program.digest()
@@ -349,6 +369,8 @@ impl Machine {
         }
         Ok(s)
     }
+    /// One guest transition. Guest faults are returned as a state whose
+    /// `status` records the fault; `Err` means the host rejected the request.
     pub fn step(&self, s: &State) -> Result<(State, Event), Error> {
         self.validate(s)?;
         if s.status != Status::Running {
@@ -584,6 +606,8 @@ impl Machine {
         }
         Ok((n, e))
     }
+    /// Steps until the status is no longer `Running` and returns every state,
+    /// starting with `initial`, within the `HISTORY_BYTES` trace budget.
     pub fn run(&self, initial: State) -> Result<Trace, Error> {
         let (trace, error) = self.run_recoverable(initial)?;
         match error {

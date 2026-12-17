@@ -1,5 +1,18 @@
 #![forbid(unsafe_code)]
-//! Immutable path-copy radix trees. The reference bridge scans owned snapshots.
+//! Persistent machine states built from immutable, path-copying radix tries.
+//!
+//! [`PersistentState`] stores registers, the sparse heap and the append-only
+//! output in binary `Arc` tries keyed by 32-bit indices. Updating one key
+//! copies at most one root-to-leaf path (33 nodes) and shares everything else,
+//! so many branches of one execution cost little more than their differences.
+//! Nodes are never mutated after construction, so earlier roots stay valid.
+//!
+//! [`PersistentState::patch`] applies a step's writes and outputs to a new
+//! root, [`PersistentState::derive`] builds a successor from a full `State`,
+//! and [`PersistentState::materialize`] converts back. Heap cells equal to the
+//! default value are not stored. This is a storage layer: callers must enforce
+//! guest semantics, and [`PersistentState::account`] reports logical bytes with
+//! shared nodes counted once, not process memory.
 use janus_ir::Value;
 use janus_ref::{Item, Location, State, Status, MAX_OUTPUT};
 use std::{
