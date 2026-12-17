@@ -105,9 +105,9 @@ def verify_patch(args,out,manifest,save):
     ensures *final(pc)==next.0,*final(step)==next.1,
         *final(fuel)==next.2,*final(status)==next.3,
 """)
-    generated="use vstd::prelude::*;\nverus! {\n"+PATCH_SPECS+fold+meta+"\n}\n"
+    generated="use vstd::prelude::*;\nverus! {\n"+PATCH_SPECS+fold+meta+heap_decision(source)+"\n}\n"
     qualify(args,out,manifest,save,"whole-patch-fold",generated,
-            ["patch_effects","patch_metadata"],3,
+            ["patch_effects","patch_metadata"],4,
             {"patch_effects":("        index += 1;","        index += 2;"),
              "patch_metadata":("*fuel = next.2;","*fuel = 0;")})
 
@@ -298,9 +298,70 @@ def verify_record(args,out,manifest,save):
         Err(error)=>record_model(entry,cap as nat,is_running,transition)==Err(error),
     },
 """)
-    generated="use vstd::prelude::*;\nverus! {\n"+RECORD_SPECS+walk+"\n}\n"
-    # The pinned Verus run reported four successful checks (the executable
-    # walk, sticky-terminal proof and specification checks). Retain the
-    # complete source and require that exact positive inventory plus mutation.
-    qualify(args,out,manifest,save,"recorder-walk",generated,["replay_record_walk"],3,
+    generated="use vstd::prelude::*;\nverus! {\n"+RECORD_SPECS+walk+advance_result(source)+"\n}\n"
+    # Include the source-anchored callback result lemma in the inventory.
+    qualify(args,out,manifest,save,"recorder-walk",generated,["replay_record_walk"],4,
             {"replay_record_walk":("templates.push(template);","let _ = template;")})
+
+# Auxiliary lemmas over observations. Keep these out of the production
+# body count. The translation checks the exact source fragment before
+# lowering method calls to observations and ? to explicit early returns.
+def heap_decision(source):
+    start = "                    Location::Heap(i) => {"
+    callback = source.split("|(mut next, mut bytes), (loc, v)| {")
+    if len(callback) != 2:
+        raise ValueError("write callback drift")
+    fragment = callback[1].split("                    Location::Cursor =>")[0]
+    expected = """                    Location::Heap(i) => {
+                        if i >= heap_capacity || v.ty() != heap_default.ty() {
+                            return Err(StoreError::Shape);
+                        }
+                        let old = next.heap_cell(i).map_or(0, |x| x.dynamic_bytes());
+                        let value = (v != &heap_default).then(|| v.clone());
+                        bytes += next
+                            .heap
+                            .patch_cell(&mut next.dynamic_bytes, i, value, old)?;
+                    }
+"""
+    if fragment.count(start) != 1 or not fragment.endswith(expected):
+        raise ValueError("heap write decision drift")
+    guard = expected.split("if ", 1)[1].split(" {", 1)[0]
+    guard = replace_once(guard, "v.ty() != heap_default.ty()", "!same_type")
+    return emit("fn heap_decision(i:u64, heap_capacity:u64, same_type:bool, "
+                "is_default:bool, previous:Option<usize>) -> (out:Option<(bool,usize)>)",
+                """    if """ + guard + """ { return None; }
+    let old = match previous { None => 0, Some(n) => n };
+    Some((!is_default, old))""", """
+    ensures match out {
+        None => i >= heap_capacity || !same_type,
+        Some((present,old)) => i < heap_capacity && same_type
+            && present == !is_default
+            && old == match previous { None => 0, Some(n) => n },
+    },
+""")
+
+
+def advance_result(source):
+    expected = """            |state| state.status() == Status::Running,
+            |state| {
+                let t = self.evaluate(state)?;
+                let next = self.apply(state, &t)?.0;
+                Ok::<_, Error>((next, t))
+            },"""
+    if source.count(expected) != 1:
+        raise ValueError("record advance callback drift")
+    # applied represents the observation for this state and the returned
+    # template only. Its value is irrelevant when evaluation fails.
+    return emit("fn advance_result<S,T,E,A>(evaluated:Result<T,E>, "
+                "applied:Result<(S,A),E>) -> (out:Result<(S,T),E>)", """
+    let t = match evaluated { Ok(t) => t, Err(e) => return Err(e) };
+    let next = match applied { Ok(pair) => pair.0, Err(e) => return Err(e) };
+    Ok((next,t))""", """
+    ensures out == match evaluated {
+        Err(e) => Err(e),
+        Ok(t) => match applied {
+            Err(e) => Err(e),
+            Ok(pair) => Ok((pair.0,t)),
+        },
+    },
+""")
