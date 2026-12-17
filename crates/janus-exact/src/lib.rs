@@ -488,4 +488,58 @@ mod omega_dependency_tests {
             }
         }
     }
+
+    #[test]
+    fn rational_paths_agree_at_work_and_result_boundaries() {
+        let make = |n: i64, d: i64| {
+            let limits = Limits::default();
+            let int = |x: i64| Int::from_bigint(BigInt::from(x), limits).unwrap();
+            Rational::new(int(n), int(d), limits).unwrap()
+        };
+        let values = [
+            make(0, 1),
+            make(1, 1),
+            make(-1, 1),
+            make(-7, 12),
+            make(5, 18),
+            make(12, 7),
+            make(255, 256),
+            make(256, 255),
+            make(i64::MAX, 2),
+            make(i64::MIN, 3),
+        ];
+        for x in &values {
+            for y in &values {
+                let w = [
+                    x.numerator.0.bits(),
+                    x.denominator.0.bits(),
+                    y.numerator.0.bits(),
+                    y.denominator.0.bits(),
+                ]
+                .into_iter()
+                .max()
+                .unwrap();
+                let cost = w * w * 64;
+                for op in [Op::Add, Op::Sub, Op::Mul, Op::Div, Op::Rem] {
+                    for max_bits in [w, 2 * w + 1] {
+                        for max_work in [cost - 1, cost, cost + 1] {
+                            let limits = Limits { max_bits, max_work };
+                            let direct = x.binary(y, op, Path::Reference, limits);
+                            let reduced = x.binary(y, op, Path::Reduced, limits);
+                            assert_eq!(direct, reduced, "{x:?} {op:?} {y:?} {limits:?}");
+                            if op == Op::Rem {
+                                assert_eq!(direct, Err(Error::Type));
+                            } else if op == Op::Div && y.is_zero() {
+                                assert_eq!(direct, Err(Error::DivideByZero));
+                            } else if max_work < cost {
+                                assert_eq!(direct, Err(Error::Limit));
+                            } else if max_bits > w {
+                                assert!(direct.is_ok());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
