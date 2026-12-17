@@ -692,3 +692,118 @@ theorem recorded_trace_eq (p : Env) (n : Nat) (r : Root) :
 #print axioms recorder_callback
 #print axioms trace_equivalence
 end Janus.Simulation
+
+namespace Janus.Rational
+
+abbrev Pair := Int × Int
+
+def cancel (n d : Int) : Pair :=
+  let g : Int := Int.gcd n d
+  (n / g, d / g)
+
+def normalize (x : Pair) : Pair :=
+  if x.2 < 0 then cancel (-x.1) (-x.2) else cancel x.1 x.2
+
+def scale (k : Int) (x : Pair) : Pair := (k*x.1,k*x.2)
+
+theorem cancel_scale (k n d : Int) (hk : k > 0) :
+    cancel (k*n) (k*d) = cancel n d := by
+  have hg : (Int.gcd (k*n) (k*d) : Int) = k * (Int.gcd n d : Int) := by
+    unfold Int.gcd
+    rw [Int.natAbs_mul, Int.natAbs_mul, Nat.gcd_mul_left, Int.natCast_mul,
+        Int.natAbs_of_nonneg (by omega : 0 ≤ k)]
+  unfold cancel
+  rw [hg, Int.mul_ediv_mul_of_pos _ _ hk, Int.mul_ediv_mul_of_pos _ _ hk]
+
+theorem normalize_scale (k : Int) (x : Pair) (hk : k > 0) :
+    normalize (scale k x) = normalize x := by
+  by_cases h : x.2 < 0
+  · have hn := Int.mul_neg_of_pos_of_neg hk h
+    simp only [normalize, scale, h, hn, if_true, ← Int.mul_neg]
+    exact cancel_scale k _ _ hk
+  · have hn := Int.mul_nonneg (by omega : 0 ≤ k) (by omega : 0 ≤ x.2)
+    simp only [normalize, scale, h, show ¬ k*x.2 < 0 by omega, if_false]
+    exact cancel_scale k _ _ hk
+
+inductive Op where
+  | add | sub | mul | div | rem
+  deriving DecidableEq
+
+def direct (op : Op) (a b c d : Int) : Pair :=
+  match op with
+  | .add => (a*d+c*b,b*d)
+  | .sub => (a*d-c*b,b*d)
+  | .mul => (a*c,b*d)
+  | .div => (a*d,b*c)
+  | .rem => (0,0)
+
+def cross (a b c d : Int) : Pair :=
+  let g : Int := Int.gcd a d
+  let h : Int := Int.gcd c b
+  ((a/g)*(c/h),(b/h)*(d/g))
+
+def reduced (op : Op) (a b c d : Int) : Pair :=
+  let g : Int := Int.gcd b d
+  match op with
+  | .add => (a*(d/g)+c*(b/g),(b/g)*d)
+  | .sub => (a*(d/g)-c*(b/g),(b/g)*d)
+  | .mul => cross a b c d
+  | .div => cross a b d c
+  | .rem => (0,0)
+
+theorem gcd_pos (a b : Int) (hb : b ≠ 0) : (Int.gcd a b : Int) > 0 := by
+  have h := Nat.gcd_pos_of_pos_right a.natAbs (Int.natAbs_pos.mpr hb)
+  unfold Int.gcd
+  omega
+
+theorem cross_factor (a b c d : Int) (hb : b ≠ 0) (hd : d ≠ 0) :
+    ∃ k : Int, k > 0 ∧ (a*c,b*d) = scale k (cross a b c d) := by
+  let g : Int := Int.gcd a d
+  let h : Int := Int.gcd c b
+  have ha : g*(a/g) = a := Int.mul_ediv_cancel_of_dvd Int.gcd_dvd_left
+  have hd' : g*(d/g) = d := Int.mul_ediv_cancel_of_dvd Int.gcd_dvd_right
+  have hc : h*(c/h) = c := Int.mul_ediv_cancel_of_dvd Int.gcd_dvd_left
+  have hb' : h*(b/h) = b := Int.mul_ediv_cancel_of_dvd Int.gcd_dvd_right
+  refine ⟨g*h, Int.mul_pos (gcd_pos a d hd) (gcd_pos c b hb), ?_⟩
+  change (a*c,b*d) = (g*h*((a/g)*(c/h)),g*h*((b/h)*(d/g)))
+  apply Prod.ext
+  · change a*c = _
+    calc
+      _ = (g*(a/g))*(h*(c/h)) := by rw [ha,hc]
+      _ = g*h*((a/g)*(c/h)) := by ac_rfl
+  · change b*d = _
+    calc
+      _ = (h*(b/h))*(g*(d/g)) := by rw [hb',hd']
+      _ = g*h*((b/h)*(d/g)) := by ac_rfl
+
+theorem factor (op : Op) (a b c d : Int) (hb : b ≠ 0) (hd : d ≠ 0)
+    (hc : op = .div → c ≠ 0) :
+    ∃ k : Int, k > 0 ∧ direct op a b c d = scale k (reduced op a b c d) := by
+  let g : Int := Int.gcd b d
+  have h₁ : g*(a*(d/g)) = a*d := by
+    rw [Int.mul_left_comm, Int.mul_ediv_cancel_of_dvd (Int.gcd_dvd_right (a:=b) (b:=d))]
+  have h₂ : g*(c*(b/g)) = c*b := by
+    rw [Int.mul_left_comm, Int.mul_ediv_cancel_of_dvd (Int.gcd_dvd_left (a:=b) (b:=d))]
+  have h₃ : g*((b/g)*d) = b*d := by
+    rw [← Int.mul_assoc, Int.mul_ediv_cancel_of_dvd (Int.gcd_dvd_left (a:=b) (b:=d))]
+  cases op with
+  | mul => exact cross_factor a b c d hb hd
+  | div => exact cross_factor a b d c hb (hc rfl)
+  | rem => exact ⟨1,by decide,by simp [direct, scale, reduced]⟩
+  | add =>
+    refine ⟨g,gcd_pos b d hd,?_⟩
+    change (a*d+c*b,b*d) = (g*(a*(d/g)+c*(b/g)),g*((b/g)*d))
+    rw [Int.mul_add,h₁,h₂,h₃]
+  | sub =>
+    refine ⟨g,gcd_pos b d hd,?_⟩
+    change (a*d-c*b,b*d) = (g*(a*(d/g)-c*(b/g)),g*((b/g)*d))
+    rw [Int.mul_sub,h₁,h₂,h₃]
+
+theorem rational_equivalence (op : Op) (a b c d : Int) (hb : b ≠ 0) (hd : d ≠ 0)
+    (hc : op = .div → c ≠ 0) :
+    normalize (direct op a b c d) = normalize (reduced op a b c d) := by
+  obtain ⟨k,hk,h⟩ := factor op a b c d hb hd hc
+  rw [h,normalize_scale k _ hk]
+
+#print axioms rational_equivalence
+end Janus.Rational
