@@ -735,6 +735,27 @@ def verify_trie(args, out, manifest, save):
              "trie_build_sparse": ("trie_update(&mut root, key, Some(copied));", "let _ = copied;"),
              "trie_patch_dense": ("patch_cell(root, bytes, key, Some(value), previous, replacement)",
                                   "patch_cell(root, bytes, key, None, previous, replacement)")})
+    # Exercise the new adapter itself. Do not count this proof harness as
+    # another production body. A deletion remains legal, but dropping a
+    # nonempty write must violate last-write-wins at its key.
+    mutant = out / "overlay_drop_value.rs"
+    harness = replace_once(OVERLAY_REFINEMENT, "trie_update(root,key,value);",
+                           "trie_update(root,key,None);")
+    mutant.write_text(replace_once(generated, OVERLAY_REFINEMENT, harness))
+    code, log = arithmetic.verify(args.verus.resolve(), mutant, out / "overlay_drop_value.log")
+    start = generated.index("fn refine_updates<T:")
+    end = generated.index("fn detached_overlay<T:", start)
+    first = generated[:start].count("\n") + 1
+    last = generated[:end].count("\n")
+    lines = re.findall(r"-->\s+[^\n]*overlay_drop_value\.rs:(\d+):\d+", log)
+    rejected = (code != 0 and re.search(r"verification results::\s*\d+ verified,\s*[1-9]\d* errors", log)
+                and re.search(r"postcondition|assertion failed", log, re.I)
+                and not re.search(r"error\[E\d+\]|cannot find|could not compile", log)
+                and any(first <= int(line) <= last for line in lines))
+    manifest["engines"]["trie-structural"]["overlay_drop_value"] = "REJECTED" if rejected else "FAIL"
+    save()
+    if not rejected:
+        raise SystemExit("overlay correspondence mutation was not deductively rejected")
 
 
 RECORDER_BRIDGE = """
