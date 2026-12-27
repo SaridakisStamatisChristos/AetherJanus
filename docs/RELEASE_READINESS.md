@@ -1,23 +1,19 @@
-# Release readiness
+# Release status
 
-Version 1.0.0 was cut on 2026-12-17 by the owner's decision. The table below is the qualification record at that point; rows still marked pending were not run for this release and are not claimed.
+1.0.0 was released on 2026-12-17 under Apache-2.0 by the owner's decision. This table records what each qualification area rests on. "CI" means the workflows that run on `main` and on every pull request.
 
-The specification requires A–J, K1–K3 and L for a full v1 release. K4 optional solver integration and K5 advanced formal refinement can remain documented limitations. This is a decision record, not a released version.
-
-| Area | Evidence/acceptance criterion | Status at 2026-12-16 checkpoint |
+| Area | Evidence | Status |
 |---|---|---|
-| A–I | Locked tests, golden vectors, strict fmt/Clippy, certificates and differential tests | Previously passed on checkpoint 0f9d5cd8 |
-| J | Archive semantic replay, subprocess and optional native bindings, cross-platform tests | Linux and Windows passed; macOS queued |
-| K1–K3 | Exact arithmetic, near-limit footprint substitution, parallel certificates | Strict qualification passed on 0f9d5cd8 |
-| K4 | Optional bit-vector solver adapter | Not shipped |
-| K5 | Checked bounded model; formal Rust refinement unavailable | Bounded evidence only |
-| L1–L3 | Frozen protocol, 100000 differential runs, complete 240 primary trials, storage/search trials | Passed on pinned experiment commits; raw artifact hashes verified |
-| L4 | Matched-history block baseline, cap sensitivity and prior-art limits | New controlled baseline and secondary experiment submitted, results pending |
-| L5 | Fresh locked release builds, independently verify CLI certificate, SDK smoke, packaged binary/source and SHA256SUMS | New candidate packaging workflow, results pending |
-| Licensing | Owner explicitly selects terms (spec proposes Apache-2.0) | Apache-2.0 selected by the owner on 2026-12-17; LICENSE added |
-| Publication | Owner authorizes promotion, fresh evidence, signed or checksummed platform artifacts | Not authorized |
+| A–I | Locked tests, golden vectors, strict fmt/Clippy, certificates, differential tests | Passed in CI for 1.0.0 |
+| J | Archive semantic replay, subprocess and native Python bindings | Passed in CI for 1.0.0 on Linux, Windows and macOS |
+| K1–K3 | Exact arithmetic, near-limit footprint substitution, parallel certificates | Passed on 0f9d5cd8; in CI from 1.0.1 |
+| K4 | Checked symbolic certificates for fixed-width programs; optional untrusted Z3 adapter | Shipped. Z3 cross-check and fuzzing against brute force in CI from 1.0.1 |
+| K5 | Lean proofs of the trace model and the proof calculus | Checked in CI from 1.0.1. The Rust implementation itself is not formally verified |
+| L1–L3 | Frozen protocol, 100,000 differential runs, 240 primary trials, storage/search trials | Passed on pinned experiment commits; raw artifact hashes verified |
+| L4 | Matched-history block baseline and cap sensitivity | Completed, run 49779405456. Comparison with external systems was not done |
+| L5 | Release builds, CLI certificate round trip, SDK smoke test, checksummed packages | Completed for 5248f523 on Linux x64/ARM64, Windows and macOS, run 49779405369. Runs for `v*` tags from 1.0.1 |
 
-Do not label queued or cancelled jobs as passes. For a platform with no available runner, document the coverage gap, and do not distribute its binary as qualified. Continue implementation on the experimental branch. A failed performance hypothesis is not itself a correctness failure; all scientific limitations and unsuccessful runs must remain visible.
+A failed performance hypothesis is not a correctness failure; limitations and unsuccessful runs stay visible. Do not distribute a binary for a platform whose packaging job did not pass.
 
 ## Evidence retention
 
@@ -31,4 +27,4 @@ All four original downloads matched GitHub's published checksums and passed ZIP 
 
 ## Packaging
 
-The candidate workflow does not create a GitHub Release, tag or modify the license (Apache-2.0, see LICENSE). It runs strict checks, release workspace tests, a CLI archive round trip, parallel certified repair and independent standalone verification, then subprocess SDK tests. Only successful jobs produce checksummed binaries, source archive, BUILD.json and reproduction metadata. Optional native extension is separately qualified; it is not included in this binary ZIP. Public distribution requires explicit approval and license.
+Pushing a `v*` tag runs the packaging workflow: strict checks, release-mode tests, a CLI archive round trip, a parallel certified repair, standalone verification and the SDK tests. Passing jobs upload checksummed binaries with LICENSE, CHANGELOG, BUILD.json and reproduction metadata, plus a source archive. The workflow does not create a GitHub Release; the owner attaches the artifacts. The optional native Python extension is qualified separately and is not in the binary ZIP.

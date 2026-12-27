@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
       - run: cargo test --workspace --locked
       - run: cargo run --locked -p janus-cli -- validate examples/assertion.json
       - run: cargo run --locked -p janus-cli -- run examples/assertion.json 10
@@ -26,7 +26,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
       - run: cargo test --workspace --locked
       - run: cargo run --locked -p janus-cli -- validate examples/assertion.json
       - run: cargo run --locked -p janus-cli -- run examples/assertion.json 10

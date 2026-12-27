@@ -556,6 +556,13 @@ impl Vm {
         })
     }
     fn apply(&self, r: &Root, t: &Template) -> Result<(Root, Event), Error> {
+        let next = self.advance_root(r, t)?;
+        let mut event = t.event.clone();
+        event.status = next.status();
+        Ok((next, event))
+    }
+    /// The successor root alone, for callers that do not need the event.
+    fn advance_root(&self, r: &Root, t: &Template) -> Result<Root, Error> {
         self.owned(r)?;
         if r.status() != Status::Running || r.fuel() == 0 || r.pc() != t.event.pc {
             return Err(Error::Invariant);
@@ -583,15 +590,10 @@ impl Vm {
                 },
             )
             .map_err(storage_error)?;
-        let mut event = t.event.clone();
-        event.status = status;
-        Ok((
-            Root {
-                state,
-                owner: self.context.clone(),
-            },
-            event,
-        ))
+        Ok(Root {
+            state,
+            owner: self.context.clone(),
+        })
     }
     /// One guest transition using this crate's own evaluator. Must produce the
     /// same state and event as `janus_ref::Machine::step`.
@@ -630,7 +632,7 @@ impl Vm {
             if let Some(i) = &t.event.emitted {
                 segment.output.push(i.clone());
             }
-            state = self.apply(&state, &t)?.0;
+            state = self.advance_root(&state, &t)?;
             segment.templates.push(t);
         }
         Ok((state, segment))

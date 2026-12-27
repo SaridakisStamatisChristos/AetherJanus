@@ -427,7 +427,7 @@ impl History {
         }
         let delta = Delta::between(a, &n)?;
         let checkpoint = matches!(&event, HistoryEvent::Intervention(_))
-            || n.step % self.limits.checkpoint_period == 0;
+            || n.step.is_multiple_of(self.limits.checkpoint_period);
         let event_bytes = match &event {
             HistoryEvent::Guest(e) => {
                 128 + (e.reads.len() + e.writes.len()) * 64

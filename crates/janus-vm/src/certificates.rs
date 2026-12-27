@@ -187,7 +187,7 @@ fn tail(b: &cert::Binding, mut rank: u128, records: &mut Vec<cert::Record>) -> i
     }
     while rank < suffix[0] {
         let depth = (0..=d.len())
-            .find(|&i| rank % suffix[i] == 0)
+            .find(|&i| rank.is_multiple_of(suffix[i]))
             .ok_or_else(invalid)?;
         let mut prefix = Vec::new();
         let mut cost = 0u128;

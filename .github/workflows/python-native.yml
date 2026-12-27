@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
       - run: cargo fmt --manifest-path bindings/python-native/Cargo.toml -- --check
       - run: cargo build --locked --manifest-path bindings/python-native/Cargo.toml
       - name: Install local extension and test

@@ -183,7 +183,7 @@ impl Span {
         }
         let mut r = self.entry.clone();
         for t in self.segment.templates.iter().take(offset) {
-            r = vm.apply(&r, t)?.0;
+            r = vm.advance_root(&r, t)?;
         }
         Ok(r)
     }
@@ -505,8 +505,8 @@ impl Engine {
                 Err(Error::Limit) if !s.is_empty() => break,
                 Err(e) => return Err(e),
             };
-            let next = match self.vm.apply(&state, &t) {
-                Ok((n, _)) => n,
+            let next = match self.vm.advance_root(&state, &t) {
+                Ok(n) => n,
                 Err(Error::Limit) if !s.is_empty() => break,
                 Err(e) => return Err(e),
             };
@@ -551,7 +551,7 @@ impl Engine {
             && !(cfg.policy == Policy::Adaptive
                 && site.misses >= 8
                 && site.hits == 0
-                && site.misses % 8 != 0);
+                && !site.misses.is_multiple_of(8));
         if cache {
             if let Some(segment) = self.lookup(r, cap)? {
                 let end = self.vm.apply_final(r, &segment, cap)?;
@@ -589,7 +589,7 @@ impl Engine {
         // Avoid cache churn under sustained misses without shrinking the execution span.
         let admit = cfg.policy != Policy::AdaptiveStable
             || site.miss_streak < 32
-            || site.miss_streak % 8 == 0;
+            || site.miss_streak.is_multiple_of(8);
         if cache && admit {
             self.insert(r, segment.clone());
         }

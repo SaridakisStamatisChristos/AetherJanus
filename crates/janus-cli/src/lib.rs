@@ -445,8 +445,80 @@ fn report_exit(report: &Json, args: &Args) -> Result<()> {
     }
     Ok(())
 }
+/// Printed by `janus help`, `--help` and `-h`.
+pub const USAGE: &str = "\
+janus - counterfactual computing kernel
+
+USAGE: janus COMMAND [ARGUMENTS] [OPTIONS]
+
+Programs and archives
+  validate PROGRAM [--json]
+      Check a program and print its digest.
+  run PROGRAM --fuel N --out FILE [--initial FILE] [--tape FILE] [--engine E]
+      Run a program and save its full history as a .janus archive.
+  inspect ARCHIVE [--branch NAME] [--step N] [--boundary B]
+      Show the state at a step (default: the head of main).
+  fork ARCHIVE --name NEW [--branch NAME] [--step N] [--boundary B]
+      Start a new branch from a recorded step.
+  edit ARCHIVE --set TARGET:TYPE:VALUE... [--branch NAME]
+      Change registers or heap cells at the head, e.g. --set r1:i64:11.
+  resume ARCHIVE [--branch NAME] [--engine E]
+      Continue a branch until it stops.
+  compare ARCHIVE --left NAME --right NAME
+      Show where and how two branches differ.
+  explain ARCHIVE --observe WHAT [--branch NAME]
+      Trace what an observed value depends on, e.g. --observe reg:2.
+  archive verify ARCHIVE --full
+      Replay every transition and certificate in an archive.
+  archive attach ARCHIVE CERTIFICATE
+      Verify a certificate and store it in the archive.
+
+Repairs and certificates
+  solve PROBLEM [--certificate FILE] [--engine E] [--workers 1-64]
+        [--max-candidates N]
+      Find the cheapest edits that reach the goal by search.
+  verify PROBLEM CERTIFICATE
+      Check a certificate against a problem.
+  symbolic-prove PROBLEM --certificate FILE [--choices FILE]
+      Prove without enumeration that no repair exists or, with --choices, that
+      the given repair is the cheapest. Fixed-width programs only.
+
+Diagnostics
+  symbolic-cnf PROBLEM                       Formula the checker rebuilds
+  symbolic-export PROBLEM                    SMT-LIB for an external solver
+  symbolic-check PROBLEM --choices FILE [--certificate FILE]
+  symbolic-state PROBLEM --choices FILE
+  symbolic-execution PROBLEM
+  bench --suite localized --seed N --output FILE
+
+OPTIONS
+  --engine E      reference, checkpoint, exact, vfr, adaptive, adaptive-stable
+  --boundary B    unique, before_intervention, after_intervention
+  --json          Accepted by most commands; reports are JSON already
+  --fail-on-guest-fault  Exit 7 if the guest faults (run, resume)
+  -h, --help      Show this help
+  -V, --version   Show the version
+
+EXIT CODES
+  0 success               4 verification failure
+  2 malformed request     5 incomplete search or verification
+  3 host or resource      6 feasible, not proven
+                          7 guest fault (with --fail-on-guest-fault)
+
+`janus-verify CERTIFICATE [--expect-digest HEX]` checks certificates standalone.
+";
+/// Runs one `janus` command. Errors carry the process exit code.
 pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
-    let cmd=raw.first().ok_or_else(||err(2,"usage: janus validate|run|inspect|fork|edit|resume|compare|explain|solve|verify|archive|bench"))?;
+    let is_help = |s: &str| matches!(s, "--help" | "-h");
+    let Some(cmd) = raw.first() else {
+        return Err(err(2, "missing command; run `janus --help`"));
+    };
+    if cmd == "help" || raw.iter().any(|s| is_help(s)) {
+        return write!(out, "{USAGE}").map_err(|e| err(3, e));
+    }
+    if matches!(cmd.as_str(), "--version" | "-V") {
+        return writeln!(out, "janus {}", env!("CARGO_PKG_VERSION")).map_err(|e| err(3, e));
+    }
     let args = Args::new(&raw[1..])?;
     match cmd.as_str() {
         "symbolic-cnf" => {
@@ -931,7 +1003,7 @@ pub fn execute(raw: &[String], out: &mut dyn Write) -> Result<()> {
             )?;
             print(out, result)?;
         }
-        _ => return Err(err(2, "unknown command")),
+        _ => return Err(err(2, "unknown command; run `janus --help`")),
     }
     Ok(())
 }

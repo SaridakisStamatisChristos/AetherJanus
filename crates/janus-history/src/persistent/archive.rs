@@ -329,10 +329,9 @@ impl Archive {
                 chain.push(k);
                 at = h.parent(k)?;
             }
-            let mut d = at.map_or(0, |p| depth[&p] + 1);
-            for k in chain.into_iter().rev() {
+            let first = at.map_or(0, |p| depth[&p] + 1);
+            for (d, k) in (first..).zip(chain.into_iter().rev()) {
                 depth.insert(k, d);
-                d += 1;
             }
         }
         let mut ids: Vec<_> = h.objects.keys().copied().collect();

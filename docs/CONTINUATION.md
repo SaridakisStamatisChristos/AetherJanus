@@ -1,3 +1,5 @@
+> **Historical log.** Written during development, before 1.0.0. Statements such as "pending", "queued", "no merge" or "license pending" describe the moment they were written. For the current state see [RELEASE_READINESS.md](RELEASE_READINESS.md).
+
 # AetherJanus continuation — experimental exact guest integration
 
 Specification v1.0; branch `feature/counterfactual-kernel`. Main anchor `8d59711d2ed63accdf002c7797f9df9313117294` (README only). No merge or release authorization. License remains pending owner approval.

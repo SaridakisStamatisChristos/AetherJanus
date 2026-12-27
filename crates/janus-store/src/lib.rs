@@ -2,8 +2,9 @@
 //! Persistent machine states built from immutable, path-copying radix tries.
 //!
 //! [`PersistentState`] stores registers, the sparse heap and the append-only
-//! output in binary `Arc` tries keyed by 32-bit indices. Updating one key
-//! copies at most one root-to-leaf path (33 nodes) and shares everything else,
+//! output in binary `Arc` tries. A trie is only as deep as its largest key
+//! needs (3 levels for 7 registers) and grows on demand. Updating one key
+//! copies at most one root-to-leaf path and shares everything else,
 //! so many branches of one execution cost little more than their differences.
 //! Nodes are never mutated after construction, so earlier roots stay valid.
 //!
@@ -25,13 +26,19 @@ enum Node<T> {
     Branch(Link<T>, Link<T>),
     Leaf(T),
 }
+/// A binary radix trie that is only as deep as its largest key so far needs.
 #[derive(Clone)]
 struct Trie<T> {
     root: Link<T>,
+    /// Key bits addressable by `root`. Grows on demand and never shrinks.
+    depth: u32,
 }
 impl<T> Default for Trie<T> {
     fn default() -> Self {
-        Self { root: None }
+        Self {
+            root: None,
+            depth: 0,
+        }
     }
 }
 fn node_bytes<T>() -> usize {
@@ -57,9 +64,18 @@ impl Payload for i32 {
     }
 }
 impl<T: Clone + Eq + Payload> Trie<T> {
+    fn in_range(&self, key: u32) -> bool {
+        u64::from(key) >> self.depth == 0
+    }
     fn get(&self, key: u32) -> Option<T> {
+        self.peek(key).cloned()
+    }
+    fn peek(&self, key: u32) -> Option<&T> {
+        if !self.in_range(key) {
+            return None;
+        }
         let mut n = self.root.as_deref();
-        for bit in (0..32).rev() {
+        for bit in (0..self.depth).rev() {
             n = match n? {
                 Node::Branch(a, b) => {
                     if key & (1 << bit) == 0 {
@@ -72,22 +88,33 @@ impl<T: Clone + Eq + Payload> Trie<T> {
             };
         }
         match n? {
-            Node::Leaf(v) => Some(v.clone()),
+            Node::Leaf(v) => Some(v),
             Node::Branch(..) => None,
         }
     }
+    /// Returns the logical bytes allocated.
     fn set(&mut self, key: u32, value: Option<T>) -> usize {
-        if self.get(key) == value {
+        if self.peek(key) == value.as_ref() {
             return 0;
+        }
+        let mut allocated = 0;
+        // Existing keys have zeros in the new high bits, so the old root
+        // becomes the low child of each added level and stays shared.
+        while !self.in_range(key) {
+            if let Some(low) = self.root.take() {
+                self.root = Some(Arc::new(Node::Branch(Some(low), None)));
+                allocated += 1;
+            }
+            self.depth += 1;
         }
         fn change<T: Clone>(
             old: &Link<T>,
             key: u32,
             value: Option<T>,
-            depth: u32,
+            level: u32,
             allocated: &mut usize,
         ) -> Link<T> {
-            if depth == 32 {
+            if level == 0 {
                 return value.map(|v| {
                     *allocated += 1;
                     Arc::new(Node::Leaf(v))
@@ -97,10 +124,10 @@ impl<T: Clone + Eq + Payload> Trie<T> {
                 Some(Node::Branch(a, b)) => (a.clone(), b.clone()),
                 _ => (None, None),
             };
-            if key & (1 << (31 - depth)) == 0 {
-                a = change(&a, key, value, depth + 1, allocated);
+            if key & (1 << (level - 1)) == 0 {
+                a = change(&a, key, value, level - 1, allocated);
             } else {
-                b = change(&b, key, value, depth + 1, allocated);
+                b = change(&b, key, value, level - 1, allocated);
             }
             if a.is_none() && b.is_none() {
                 None
@@ -110,22 +137,21 @@ impl<T: Clone + Eq + Payload> Trie<T> {
             }
         }
         let payload = value.as_ref().map_or(0, Payload::payload_bytes);
-        let mut allocated = 0;
-        self.root = change(&self.root, key, value, 0, &mut allocated);
+        self.root = change(&self.root, key, value, self.depth, &mut allocated);
         allocated * node_bytes::<T>() + payload
     }
     fn each(&self, mut f: impl FnMut(u32, T)) {
-        fn visit<T: Clone>(n: &Link<T>, key: u32, depth: u32, f: &mut impl FnMut(u32, T)) {
+        fn visit<T: Clone>(n: &Link<T>, key: u32, level: u32, f: &mut impl FnMut(u32, T)) {
             match n.as_deref() {
                 None => {}
                 Some(Node::Leaf(v)) => f(key, v.clone()),
                 Some(Node::Branch(a, b)) => {
-                    visit(a, key, depth + 1, f);
-                    visit(b, key | (1 << (31 - depth)), depth + 1, f);
+                    visit(a, key, level - 1, f);
+                    visit(b, key | (1 << (level - 1)), level - 1, f);
                 }
             }
         }
-        visit(&self.root, 0, 0, &mut f);
+        visit(&self.root, 0, self.depth, &mut f);
     }
     fn account(&self, seen: &mut BTreeSet<usize>) -> usize {
         fn visit<T: Payload>(n: &Link<T>, seen: &mut BTreeSet<usize>) -> usize {
@@ -393,6 +419,52 @@ mod tests {
                 assert_eq!(m, oracle);
             }
         }
+    }
+    #[test]
+    fn growth_keeps_old_roots_and_every_key() {
+        let mut keys = vec![
+            0,
+            1,
+            2,
+            3,
+            4,
+            7,
+            8,
+            1 << 20,
+            (1 << 31) - 1,
+            1 << 31,
+            u32::MAX,
+        ];
+        // Growing from small to large, from large to small, and past a deletion.
+        for reversed in [false, true] {
+            if reversed {
+                keys.reverse();
+            }
+            let mut t = Trie::default();
+            let mut old = Vec::new();
+            for (n, &k) in keys.iter().enumerate() {
+                assert!(t.set(k, Some(n as i32)) > 0);
+                assert_eq!(t.set(k, Some(n as i32)), 0);
+                old.push(t.clone());
+            }
+            assert_eq!(t.depth, 32);
+            for (n, t) in old.iter().enumerate() {
+                for (m, &k) in keys.iter().enumerate() {
+                    assert_eq!(t.get(k), (m <= n).then_some(m as i32));
+                }
+            }
+            let mut seen = Vec::new();
+            t.each(|k, _| seen.push(k));
+            assert!(seen.is_sorted() && seen.len() == keys.len());
+            for &k in &keys {
+                t.set(k, None);
+            }
+            assert!(t.root.is_none());
+            assert_eq!(t.set(u32::MAX, None), 0);
+        }
+        let mut small = Trie::default();
+        small.set(6, Some(1));
+        assert_eq!((small.depth, small.get(14)), (3, None));
     }
     #[test]
     fn sharing_and_output_prefix() {

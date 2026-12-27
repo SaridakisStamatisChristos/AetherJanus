@@ -280,7 +280,7 @@ fn branches_share_storage() {
         separate += alone.bytes;
     }
     // Path copying: each one-cell edit adds at most one root-to-leaf path
-    // (33 nodes for 32-bit keys) and shares everything else with the base.
+    // (at most 33 nodes for 32-bit keys) and shares everything else with the base.
     assert!(shared.unique_nodes - base_nodes <= branches.len() * 33);
     assert!(
         shared.bytes * 2 < separate,
