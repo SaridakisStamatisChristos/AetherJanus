@@ -667,3 +667,13 @@ fn standalone_binary_binds_expected_problem_digest() {
     fs::remove_file(&good).unwrap();
     fs::remove_file(&swapped).unwrap();
 }
+#[test]
+fn missing_tail_records_are_rejected() {
+    let (b, h, r) = fixture();
+    for keep in 0..r.len() {
+        assert_eq!(
+            verify(wire(&b, &h, &r[..keep]).as_slice(), Limits::default(), None),
+            Verdict::Rejected(VerifyError::Invalid("incomplete partition"))
+        );
+    }
+}
