@@ -46,6 +46,10 @@ fn parse_args(args: &[OsString]) -> Option<(&OsString, Option<[u8; 32]>)> {
 
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args_os().skip(1).collect();
+    if args.iter().any(|a| a == "--help" || a == "-h") {
+        println!("{USAGE}\n\nWithout --expect-digest, success only means the claim holds for the problem\nembedded in the certificate. Exit codes: 0 verified, 1 rejected, 2 usage or\nunreadable file, 3 resource limit.");
+        return ExitCode::SUCCESS;
+    }
     let Some((path, expected)) = parse_args(&args) else {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
