@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.0.1 — unreleased
+
+No change to guest semantics, encodings, digests, archives or certificates.
+
+### Added
+- Seeded fuzz tests that compare symbolic certificate verdicts with brute-force
+  replay, for mixed fixed-width programs, Boolean programs and wide arithmetic.
+  Previously `cargo test` covered this code only with one toy formula.
+- A test that certificates with missing final records are rejected.
+- CI on `main` and pull requests now runs the exact-arithmetic oracle, bounded
+  model checks, Z3 cross-checks, extended fuzzing and Lean proofs.
+- `janus --help` and `--version`, and `janus-verify --help`.
+
+### Changed
+- Persistent tries are only as deep as their keys require. In the fork
+  benchmark, uncached execution is 4 to 6 times faster and Verified Footprint
+  Reuse 5 to 6 times faster.
+- The pinned and minimum Rust version is now 1.100.1 (was 1.85.1).
+- Packaging runs on `v*` tags.
+
+### Fixed
+- Binary bundles now include LICENSE and CHANGELOG.
+- Documentation that still described 1.0.0 as unreleased, and speedup figures
+  given without their baseline.
+
 ## 1.0.0 — 2026-12-17
 
 First versioned release of the AetherJanus counterfactual computing kernel.
