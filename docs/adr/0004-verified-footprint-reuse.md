@@ -21,3 +21,15 @@ Induct over logical instruction index in a trusted recorded segment. Equal entry
 The 1000-fork fixture is run separately for each of three real workloads (arithmetic, heap load/store, conditional branching), with a shared four-instruction prefix, differing irrelevant register, and identical dependency footprint. The six modes are fresh reference, checkpointed reference, optimized cache off, whole-state memo, fixed VFR and adaptive VFR. All compare complete final state; optimized modes retain identical compact spans per fork, dropping after validation, and expand the last fork outside the timed interval. Reference modes construct full snapshot traces. Cold cache setup of the first segment is included; compilation, checkpoint and root import are excluded. Timings are illustrative single CI executions, not a general scientific speed claim. Compare optimized off against VFR for identical trace representation. Full trace retention and expansion costs, RSS, dense/no-reuse timings, randomized run order, repetitions, segment cap sweep, prior art and formal refinement belong to subsequent campaigns.
 
 Raw observed rows are in research/f5-fork-experiment-49668474986.json. No novelty or universal performance claim.
+
+## Which baseline the speedups use
+
+The published 17–23x figures compare VFR with this VM's own uncached mode, which isolates the effect of the cache. In 1.0.0 that mode was also 5–8 times slower than the reference interpreter, mainly because of trie depth, so the figures overstated the gain over simply re-running the program. The same fixture (1000 forks, one 2-core Linux machine, Rust 1.100.1, median of three runs, milliseconds):
+
+| Workload | Reference | Uncached, 1.0.0 | VFR, 1.0.0 | Uncached, 1.0.1 | VFR, 1.0.1 |
+|---|---:|---:|---:|---:|---:|
+| arithmetic | 71 | 541 | 13.8 | 105 | 2.5 |
+| memory | 90 | 615 | 16.4 | 105 | 2.7 |
+| branching | 71 | 370 | 10.7 | 89 | 2.1 |
+
+Reference mode keeps full snapshots and the others keep compact spans, so this is not a matched-history comparison. The fixture is also favorable: forks differ only in a register the program never reads. Programs whose forks change values that are read reuse less or nothing.
