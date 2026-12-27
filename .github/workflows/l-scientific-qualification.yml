@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install 1.85.1 --profile minimal --component rustfmt --component clippy
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt --component clippy
       - run: cargo test --release --locked -p janus-vm --test differential -- --nocapture
       - run: cargo test --release --locked -p janus-vm --test differential full_seeded_differential -- --ignored --nocapture
       - run: cargo test --release --locked -p janus-vm --test exact_pipeline -- --nocapture
@@ -29,7 +29,7 @@ jobs:
         kind: [arithmetic, memory, branching]
     steps:
       - uses: actions/checkout@v4
-      - run: rustup toolchain install 1.85.1 --profile minimal
+      - run: rustup toolchain install 1.100.1 --profile minimal
       - run: cargo build --release --locked -p janus-vm --example scientific
       - run: python3 research/scientific_trials.py --binary target/release/examples/scientific --kind ${{ matrix.kind }} --output research/results/smoke
       - run: python3 research/scientific_trials.py --binary target/release/examples/scientific --kind ${{ matrix.kind }} --output research/results/full --full

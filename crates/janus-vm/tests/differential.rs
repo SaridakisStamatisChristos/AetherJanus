@@ -629,8 +629,8 @@ fn generated_suite(program_count: usize, all_policies: bool) {
                 V::U64(rng.next() % 10),
                 V::U64(rng.next() % 65),
                 V::U64(0),
-                V::Bool(rng.next() % 2 == 0),
-                V::Bool(rng.next() % 2 == 0),
+                V::Bool(rng.next().is_multiple_of(2)),
+                V::Bool(rng.next().is_multiple_of(2)),
                 V::Bool(false),
             ];
             let fuel = 1 + rng.next() % 32;

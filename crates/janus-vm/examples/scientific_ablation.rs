@@ -38,7 +38,9 @@ fn main() {
     let count: u64 = args[5].parse().unwrap();
     let trial: i32 = args[6].parse().unwrap();
     let cap: usize = args[7].parse().unwrap();
-    assert!((1..=1000).contains(&forks) && (2..=10_000).contains(&count) && count % 2 == 0);
+    assert!(
+        (1..=1000).contains(&forks) && (2..=10_000).contains(&count) && count.is_multiple_of(2)
+    );
     let loc = match regime.as_str() {
         "localized" => Location::Register(0),
         "dense" => Location::Register(1),
